@@ -1,5 +1,5 @@
 import { installBookLinks, prepareBookChapters, restoreBookLocations, isInteractiveSwipeTarget, displayWithResumeRecovery } from './book-navigation.js';
-import { get, put, remove } from './storage.js';
+import { get, put, remove, storageSummary } from './storage.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => {
@@ -2248,6 +2248,22 @@ await save();applyAppearance();render();toast('Backup restored')
     btn('Request persistent storage', safe(async () => toast(await navigator.storage?.persist?.() ? 'Persistent storage enabled.' : 'Your browser manages storage automatically. Keep regular backups.')))
   );
   c.append(local);
+
+  const storageCard = el('div', undefined, 'card');
+  const status = el('p', 'Checking browser storage…');
+  status.setAttribute('role', 'status');
+  const refreshStorage = async () => {
+    const summary = await storageSummary(navigator.storage);
+    const mb = bytes => (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
+    status.textContent = summary
+      ? mb(summary.usage) + ' used · ' + mb(summary.available) + ' estimated available'
+      : 'Storage estimates are unavailable in this browser.';
+  };
+  storageCard.append(el('h2', 'Browser storage'),
+    el('p', 'Approximate usage for this website, including offline caches. Available space is an estimate, not a guarantee.'),
+    status, btn('Refresh storage estimate', refreshStorage));
+  c.append(storageCard);
+  refreshStorage();
 }
 
 function keys(e) {
