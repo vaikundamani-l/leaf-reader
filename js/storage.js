@@ -72,3 +72,15 @@ export async function remove(key) {
     }
   });
 }
+
+// Estimates cover the entire origin, including caches, not just imported books.
+export async function storageSummary(storage) {
+  try {
+    const estimate = await storage?.estimate?.();
+    if (!estimate || !Number.isFinite(estimate.usage) || !Number.isFinite(estimate.quota) ||
+        estimate.usage < 0 || estimate.quota <= 0) return null;
+    return { usage: estimate.usage, quota: estimate.quota, available: Math.max(0, estimate.quota - estimate.usage) };
+  } catch {
+    return null;
+  }
+}
