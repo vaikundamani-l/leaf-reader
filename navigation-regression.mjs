@@ -52,3 +52,9 @@ attempts=[];
 await assert.rejects(displayWithResumeRecovery(async target=>{attempts.push(target);throw Error('broken')},undefined),/broken/);
 assert.deepEqual(attempts,[undefined]);
 console.log('PASS saved position recovery, cancellation and bounded retry');
+
+const {storageSummary}=await import('./js/storage.js');
+assert.deepEqual(await storageSummary({estimate:async()=>({usage:20,quota:100})}),{usage:20,quota:100,available:80});
+assert.deepEqual(await storageSummary({estimate:async()=>({usage:120,quota:100})}),{usage:120,quota:100,available:0});
+for(const storage of [undefined,{}, {estimate:async()=>({usage:0,quota:0})},{estimate:async()=>({usage:-1,quota:100})},{estimate:async()=>({usage:NaN,quota:100})},{estimate:async()=>{throw Error('denied')}}])assert.equal(await storageSummary(storage),null);
+console.log('PASS browser storage estimates and unavailable API handling');
