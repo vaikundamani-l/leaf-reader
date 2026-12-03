@@ -47,6 +47,12 @@ Live Demo: https://vaikundamani-l.github.io/leaf-reader/
 - WCAG 2.2 AA compliant contrast ratios across all default themes.
 - Full keyboard navigation and ARIA landmarks/roles.
 
+### 📲 Installable App
+- Install Leaf Reader from **Settings → Install app**, or use the browser's **Install app / Add to Home screen** command.
+- Runs in a standalone app window on supported Android, Chrome, Edge, Windows, Linux, and macOS devices.
+- On iPhone and iPad, open Leaf Reader in Safari and choose **Share → Add to Home Screen**.
+- The app shell works offline after its first successful load; imported EPUBs remain in local browser storage.
+
 ## Running Locally
 
 From the project root:

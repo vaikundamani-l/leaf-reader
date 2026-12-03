@@ -16,7 +16,22 @@ console.log('✓ PASS: Content Security Policy configuration');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
 assert.equal(manifest.name, 'Leaf Reader');
 assert.equal(manifest.display, 'standalone');
-assert.ok(manifest.icons && manifest.icons.length > 0, 'Manifest must have icons');
+assert.equal(manifest.id, './');
+assert.ok(manifest.icons.some(icon => icon.sizes === '192x192' && icon.type === 'image/png'), 'Manifest must have a 192px PNG icon');
+assert.ok(manifest.icons.some(icon => icon.sizes === '512x512' && icon.type === 'image/png'), 'Manifest must have a 512px PNG icon');
+assert.ok(manifest.icons.some(icon => icon.purpose === 'maskable'), 'Manifest must have a maskable icon');
+for (const icon of manifest.icons) {
+  assert.ok(fs.existsSync(path.join(__dirname, '..', icon.src)), `Manifest icon must exist: ${icon.src}`);
+}
+assert.ok(indexHtml.includes('rel="apple-touch-icon"'), 'iOS home-screen icon must be configured');
+assert.ok(indexHtml.includes('apple-mobile-web-app-capable'), 'iOS standalone mode must be configured');
+const appSource = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+assert.ok(appSource.includes("addEventListener('beforeinstallprompt'"), 'Install prompt must be captured for the Settings action');
+assert.ok(appSource.includes("addEventListener('appinstalled'"), 'Successful installation must update app state');
+const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
+for (const icon of manifest.icons) {
+  assert.ok(serviceWorkerSource.includes(`'${icon.src}'`), `App icon must be cached for offline use: ${icon.src}`);
+}
 console.log('✓ PASS: Web App Manifest structure and icons');
 
 // 3. Test Dictionary Word Cleaner

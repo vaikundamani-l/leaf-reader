@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Leaf Reader">
+  <rect width="512" height="512" fill="#38654e"/>
+  <path d="M154 158c57 0 87 22 102 46 15-24 45-46 102-46v196c-47 0-76 12-102 36-26-24-55-36-102-36V158Z" fill="#f7f8f4"/>
+  <path d="M256 204v186" fill="none" stroke="#38654e" stroke-width="12" stroke-linecap="round"/>
+  <path d="M175 194c31 2 52 10 66 24M175 232c31 2 52 10 66 24M175 270c31 2 52 10 66 24M337 194c-31 2-52 10-66 24M337 232c-31 2-52 10-66 24M337 270c-31 2-52 10-66 24" fill="none" stroke="#b8c9b6" stroke-width="9" stroke-linecap="round"/>
+</svg>
