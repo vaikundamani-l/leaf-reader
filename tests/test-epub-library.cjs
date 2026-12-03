@@ -6,14 +6,14 @@ const JSZip = require('../vendor/jszip.min.js');
 console.log('--- RUNNING EPUB INTEGRITY TESTS ---');
 
 const sampleFiles = [
-  'room.epub',
-  'alice.epub',
-  'siddhartha.epub',
-  'pride.epub',
-  'walden.epub',
-  'garden.epub',
-  'Sattam_Arivom_Tamil_Legal_Guide.epub',
-  'Bhagavad-Gita-Tamil-Children-Friendly.epub'
+  'personal-development-economics/room.epub',
+  'children-fairy-tales/alice.epub',
+  'philosophy-psychology/siddhartha.epub',
+  'literature/pride.epub',
+  'philosophy-psychology/walden.epub',
+  'children-fairy-tales/garden.epub',
+  'law/Sattam_Arivom_Tamil_Legal_Guide.epub',
+  'children-fairy-tales/Bhagavad-Gita-Tamil-Children-Friendly.epub'
 ];
 
 async function testAllEpubs() {

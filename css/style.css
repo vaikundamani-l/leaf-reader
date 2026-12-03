@@ -255,6 +255,24 @@ p.subtitle {
   color: var(--accent);
   font-weight: 600;
 }
+.category-filter {
+  display: flex;
+  justify-content: flex-end;
+  margin: -12px 0 24px;
+}
+.category-filter label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.category-filter select {
+  min-width: 240px;
+  background: transparent;
+  font-size: 12px;
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -866,6 +884,12 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
     padding: 0 17px;
   }
   .tabs button { flex: none; font-size: 11px; padding: 0 0 9px; }
+  .category-filter {
+    justify-content: stretch;
+    margin: 0 0 18px;
+  }
+  .category-filter label { width: 100%; }
+  .category-filter select { width: 100%; min-width: 0; height: 42px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 19px 13px; }
   .cover { height: auto; aspect-ratio: 0.72; padding: clamp(12px, 4vw, 20px) 9px; }
   .cover .cover-title { font-size: clamp(16px, 5vw, 22px) !important; }

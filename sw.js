@@ -1,4 +1,4 @@
-const CACHE = 'leaf-v17';
+const CACHE = 'leaf-v18';
 const ASSETS = [
   './',
   'index.html',
@@ -12,13 +12,13 @@ const ASSETS = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
-  'library/room.epub',
-  'library/alice.epub',
-  'library/siddhartha.epub',
-  'library/pride.epub',
-  'library/walden.epub',
-  'library/garden.epub',
-  'library/Sattam_Arivom_Tamil_Legal_Guide.epub'
+  'library/personal-development-economics/room.epub',
+  'library/children-fairy-tales/alice.epub',
+  'library/philosophy-psychology/siddhartha.epub',
+  'library/literature/pride.epub',
+  'library/philosophy-psychology/walden.epub',
+  'library/children-fairy-tales/garden.epub',
+  'library/law/Sattam_Arivom_Tamil_Legal_Guide.epub'
 ];
 
 self.addEventListener('install', event => {
