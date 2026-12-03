@@ -3106,29 +3106,6 @@ jobs:
           Y2FsLWZpcnN0IiwKICAgICJ0dHMiLAogICAgImFjY2Vzc2liaWxpdHkiCiAgXSwKICAiYXV0aG9y
           IjogIlZhaWt1bmRhbWFuaSBMIiwKICAibGljZW5zZSI6ICJNSVQiCn0K
           PACKAGE_DATA
-          base64 --decode > .github/workflows/pages.yml <<'PAGES_DATA'
-          bmFtZTogRGVwbG95IExlYWYgUmVhZGVyCm9uOgogIHB1c2g6CiAgICBicmFuY2hlczogW21haW5d
-          CiAgd29ya2Zsb3dfZGlzcGF0Y2g6CnBlcm1pc3Npb25zOgogIGNvbnRlbnRzOiByZWFkCiAgcGFn
-          ZXM6IHdyaXRlCiAgaWQtdG9rZW46IHdyaXRlCmNvbmN1cnJlbmN5OgogIGdyb3VwOiBwYWdlcwog
-          IGNhbmNlbC1pbi1wcm9ncmVzczogZmFsc2UKam9iczoKICBkZXBsb3k6CiAgICBydW5zLW9uOiB1
-          YnVudHUtbGF0ZXN0CiAgICBlbnZpcm9ubWVudDoKICAgICAgbmFtZTogZ2l0aHViLXBhZ2VzCiAg
-          ICAgIHVybDogJHt7IHN0ZXBzLmRlcGxveW1lbnQub3V0cHV0cy5wYWdlX3VybCB9fQogICAgc3Rl
-          cHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEB2NAogICAgICAtIHVzZXM6IGFjdGlv
-          bnMvY29uZmlndXJlLXBhZ2VzQHY1CiAgICAgIC0gbmFtZTogU2V0dXAgTm9kZS5qcwogICAgICAg
-          IHVzZXM6IGFjdGlvbnMvc2V0dXAtbm9kZUB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBub2Rl
-          LXZlcnNpb246IDIyCiAgICAgIC0gbmFtZTogUnVuIFF1YWxpdHkgJiBSZWdyZXNzaW9uIFRlc3Rz
-          CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBub2RlIG5hdmlnYXRpb24tcmVncmVzc2lvbi5tanMK
-          ICAgICAgICAgIG5vZGUgcmVncmVzc2lvbi5janMKICAgICAgICAgIG5vZGUgdGVzdHMvdGVzdC11
-          bml0LXNlY3VyaXR5LmNqcwogICAgICAgICAgbm9kZSB0ZXN0cy90ZXN0LWVwdWItbGlicmFyeS5j
-          anMKICAgICAgICAgIG5vZGUgdGVzdHMvdGVzdC1saWJyYXJ5LWNhdGVnb3JpZXMuY2pzCiAgICAg
-          IC0gbmFtZTogQ29sbGVjdCBzdGF0aWMgYXBwCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBta2Rp
-          ciBfc2l0ZQogICAgICAgICAgY3AgaW5kZXguaHRtbCBtYW5pZmVzdC5qc29uIHN3LmpzIF9zaXRl
-          LwogICAgICAgICAgY3AgLVIgY3NzIGpzIHZlbmRvciBsaWJyYXJ5IGljb25zIF9zaXRlLwogICAg
-          ICAgICAgdG91Y2ggX3NpdGUvLm5vamVreWxsCiAgICAgIC0gdXNlczogYWN0aW9ucy91cGxvYWQt
-          cGFnZXMtYXJ0aWZhY3RAdjMKICAgICAgICB3aXRoOgogICAgICAgICAgcGF0aDogX3NpdGUKICAg
-          ICAgLSB1c2VzOiBhY3Rpb25zL2RlcGxveS1wYWdlc0B2NAogICAgICAgIGlkOiBkZXBsb3ltZW50
-          Cg==
-          PAGES_DATA
       - name: Move EPUB files into category folders
         shell: bash
         run: |
@@ -3178,6 +3155,7 @@ jobs:
         run: |
           set -euo pipefail
           rm .github/workflows/organize-library.yml
+          rm -rf screenshots
           git config user.name "Leaf Reader Library Bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A
