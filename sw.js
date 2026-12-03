@@ -1,4 +1,4 @@
-const CACHE = 'leaf-v16';
+const CACHE = 'leaf-v17';
 const ASSETS = [
   './',
   'index.html',
@@ -9,6 +9,9 @@ const ASSETS = [
   'vendor/epub.min.js',
   'vendor/jszip.min.js',
   'manifest.json',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
   'library/room.epub',
   'library/alice.epub',
   'library/siddhartha.epub',

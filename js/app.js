@@ -17,6 +17,21 @@ let current = null, book = null, rendition = null, selected = null;
 let view = 'library', query = '', sort = 'recent', list = false, filter = 'all';
 let activity = Date.now();
 let statsPeriod = 'daily';
+let deferredInstallPrompt = null;
+
+const isInstalledApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (view === 'settings') render();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  toast('Leaf Reader installed.');
+  if (view === 'settings') render();
+});
 
 let prefs = {
   font: 'Georgia',
@@ -2155,6 +2170,31 @@ function settingsPage(c) {
     btn('Customize appearance', appearance, 'primary')
   );
   c.append(box);
+
+  const installCard = el('div', undefined, 'card');
+  const installed = isInstalledApp();
+  installCard.append(
+    el('h2', installed ? 'Leaf Reader is installed' : 'Install Leaf Reader'),
+    el('p', installed
+      ? 'You are using Leaf Reader as an app. Your library remains stored on this device.'
+      : 'Add Leaf Reader to your home screen or desktop for a full-screen app experience and quicker access.')
+  );
+  if (!installed) {
+    installCard.append(btn('Install app', safe(async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        render();
+        return;
+      }
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      toast(isIOS
+        ? 'In Safari, tap Share, then Add to Home Screen.'
+        : 'Open your browser menu and choose Install app or Add to Home screen.');
+    }), 'primary'));
+  }
+  c.append(installCard);
 
   const backup = el('div', undefined, 'card');
   backup.append(
