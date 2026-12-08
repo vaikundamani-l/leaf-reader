@@ -1,17 +1,33 @@
 name: Deploy Leaf Reader
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run complete quality & regression suite
+        run: npm test
   deploy:
+    if: github.event_name != 'pull_request'
+    needs: quality
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -19,16 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Run Quality & Regression Tests
-        run: |
-          node navigation-regression.mjs
-          node regression.cjs
-          node tests/test-unit-security.cjs
-          node tests/test-epub-library.cjs
       - name: Collect static app
         run: |
           mkdir _site
