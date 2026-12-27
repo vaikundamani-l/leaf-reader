@@ -1,5 +1,6 @@
+import { dayKey, readingHistory, periods, duration, languageOf, searchFor, shelfBooks, markdown } from './reading.js';
 import { installBookLinks, prepareBookChapters, restoreBookLocations, isInteractiveSwipeTarget, displayWithResumeRecovery } from './book-navigation.js';
-import { get, put, remove, storageSummary } from './storage.js';
+import { get, put, remove, storageSummary, downloadedIds } from './storage.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => {
@@ -15,7 +16,14 @@ let firstDisplay;
 let books = [], annotations = [], vocabulary = [], sessions = [];
 let current = null, book = null, rendition = null, selected = null;
 let view = 'library', query = '', sort = 'recent', list = false, filter = 'all', category = '';
+let downloads = new Set();
+let collection = '', language = '', statusFilter = '', refining = false;
 let activity = Date.now();
+function noteActivity() {
+  const now = Date.now();
+  if (now - activity > 120000) flushReading(now);
+  activity = now;
+}
 let statsPeriod = 'daily';
 let deferredInstallPrompt = null;
 
@@ -34,6 +42,7 @@ window.addEventListener('appinstalled', () => {
 });
 
 let prefs = {
+  goal: 20, list: false, sort: 'recent',
   font: 'Georgia',
   size: 19,
   line: 1.7,
@@ -292,7 +301,9 @@ function writeRoute(route, replace = false) {
 function showShelf(nextView) {
   const fromDialog = Boolean(currentRoute()?.dialog);
   if (view === nextView && !fromDialog) return;
+  if (view !== nextView) resetFilters();
   view = nextView;
+  window.scrollTo(0, 0);
   writeRoute(shelfRoute(), fromDialog);
   $('#dialog')?.close();
   render();
@@ -324,6 +335,7 @@ async function restoreRoute(route) {
     writeRoute(route, true);
   }
   $('#reader-back').hidden = route.depth < 2;
+  if (view !== route.view) resetFilters();
   view = route.view;
   const entry = route.bookId && books.find(book => book.id === route.bookId);
   if (!entry) {
@@ -370,6 +382,7 @@ function dialog(title) {
     d.showModal();
   }
   sizeMobileDialog();
+  if (current) { flushReading(); lastReadingTick = 0; }
   return bodyEl;
 }
 
@@ -435,6 +448,7 @@ function cover(b) {
   c.style.color = b.ink || '#344c3a';
   if (b.cover && typeof b.cover === 'string' && (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(b.cover) || /^blob:/i.test(b.cover))) {
     const img = el('img');
+    img.loading = 'lazy';
     img.src = b.cover;
     img.alt = b.title ? `Cover of ${b.title}` : '';
     c.append(img);
@@ -449,7 +463,14 @@ function cover(b) {
 }
 
 function render() {
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('[data-view]').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === view);
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  $('#mobile-more').classList.toggle('active', !['library','reading','annotations'].includes(view));
+  $('#breadcrumb').textContent = new Date().toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+  updateGoal();
   const countEl = $('#count');
   if (countEl) countEl.textContent = books.length;
   const c = $('#content');
@@ -461,127 +482,116 @@ function render() {
   else savedPage(c);
 }
 
-function renderLibrary(c) {
-  const heading = {
-    library: 'A little space to get lost.',
-    reading: 'Pick up where you left off.',
-    favorites: 'The books you come back to.',
-    completed: 'Every ending, a new beginning.'
-  };
-  c.append(el('h1', heading[view] || heading.library), el('p', 'Your stories, your pace. Make yourself at home.', 'subtitle'));
+function selectControl(label, options, value, onChange) {
+  const input = el('select');
+  input.setAttribute('aria-label', label);
+  for (const [key, text] of options) input.add(new Option(text, key));
+  input.value = value;
+  input.onchange = () => onChange(input.value);
+  return input;
+}
 
-  const last = [...books].filter(b => b.opened).sort((a, b) => b.opened - a.opened)[0] || books[0];
+function resetFilters() {
+  query = category = collection = language = statusFilter = '';
+  filter = 'all';
+}
+
+function renderLibrary(c) {
+  const heading = {library: 'My library', reading: 'Currently reading', favorites: 'Favorites', completed: 'Completed'};
+  c.append(el('h1', heading[view]));
+  const recent = books.filter(b => !b.completed && b.opened).sort((a,b) => b.opened - a.opened);
+  const last = recent[0] || books.find(b => b.later && !b.completed) || books.find(b => !b.completed);
   if (last && view === 'library') {
     const hero = el('section', undefined, 'hero'), info = el('div');
-    info.append(
-      el('p', last.opened ? 'CONTINUE YOUR JOURNEY' : 'A GOOD PLACE TO BEGIN', 'eyebrow'),
-      el('h2', last.title),
-      el('p', last.author)
-    );
-    const bar = el('div', undefined, 'hero-progress'), fill = el('i');
-    fill.style.width = Math.min(100, Math.max(0, last.progress || 0)) + '%';
-    bar.append(fill);
-    info.append(
-      bar,
-      el('p', last.opened ? `${Math.round(last.progress || 0)}% read · Your place is saved` : 'Open a sample, or import a book of your own'),
-      btn(last.opened ? 'Continue reading  →' : 'Start reading  →', () => enterReader(last), 'primary')
-    );
-    hero.append(cover(last), info, el('div', '❧', 'hero-art'));
+    const action = btn(last.opened ? 'Continue reading →' : 'Start reading →', () => enterReader(last), 'primary');
+    info.append(el('p', last.opened ? 'PICK UP WHERE YOU LEFT OFF' : last.later ? 'READ LATER' : 'FROM YOUR SHELF', 'eyebrow'),
+      el('h2', last.title), el('p', last.author));
+    if (last.opened) {
+      const bar = el('progress');
+      bar.max = 100;
+      bar.value = last.progress || 0;
+      bar.setAttribute('aria-label', 'Book progress');
+      info.append(bar, el('p', [Math.round(bar.value) + '% read', last.chapter].filter(Boolean).join(' · ')));
+    }
+    info.append(action);
+    hero.append(cover(last), info);
     c.append(hero);
   }
 
-  const tools = el('div', undefined, 'tools'), right = el('div', undefined, 'tools-right');
-  tools.append(el('h2', view === 'library' ? 'Your bookshelf' : view === 'reading' ? 'Currently reading' : view === 'favorites' ? 'Favorites' : 'Completed'));
-
+  const tools = el('div', undefined, 'tools');
   const search = el('input');
   search.type = 'search';
   search.placeholder = 'Search books, authors, categories…';
   search.value = query;
   search.setAttribute('aria-label', 'Search your books');
   search.oninput = () => { query = search.value; drawGrid(); };
-
-  const order = el('select');
-  order.setAttribute('aria-label', 'Sort books');
-  for (const [v, t] of [['recent', 'Recently added'], ['opened', 'Recently opened'], ['title', 'Title A–Z'], ['author', 'Author A–Z'], ['progress', 'Reading progress']]) {
-    const o = el('option', t);
-    o.value = v;
-    order.append(o);
-  }
-  order.value = sort;
-  order.onchange = () => { sort = order.value; drawGrid(); };
-
+  const panel = el('div', undefined, 'refine');
+  panel.id = 'refine';
+  panel.hidden = !refining;
+  const toggle = btn('Filters', () => {
+    refining = !refining;
+    panel.hidden = !refining;
+    toggle.setAttribute('aria-expanded', String(refining));
+  });
+  toggle.id = 'refine-toggle';
+  toggle.setAttribute('aria-expanded', String(refining));
+  toggle.setAttribute('aria-controls', panel.id);
   const layout = btn(list ? '▦' : '☰', () => {
     list = !list;
+    prefs.list = list;
+    save();
     render();
-    $('#shelf-layout')?.focus();
+    $('#shelf-layout').focus();
   });
   layout.id = 'shelf-layout';
   layout.title = list ? 'Switch to grid view' : 'Switch to list view';
   layout.setAttribute('aria-label', layout.title);
-  right.append(search, order, layout);
-  tools.append(right);
-  c.append(tools);
+  tools.append(search, toggle, layout);
+  c.append(tools, panel);
+  const control = (label, options, value, change) => {
+    field(panel, label, selectControl(label, options, value, v => { change(v); drawGrid(); }));
+  };
+  control('Sort books', [['recent','Recently added'], ['opened','Recently opened'], ['title','Title A–Z'],
+    ['author','Author A–Z'], ['progress','Reading progress']], sort, v => { prefs.sort = sort = v; save(); });
+  const unique = field => [...new Set(books.map(field).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+  const categories = unique(b => b.category);
+  const collections = unique(b => b.collection);
+  if (!categories.includes(category)) category = '';
+  if (!collections.includes(collection)) collection = '';
+  if (categories.length) control('Filter by category', [['','All categories'], ...categories.map(v => [v, v])], category, v => category = v);
+  if (collections.length) control('Collection', [['','All collections'], ...collections.map(v => [v, v])], collection, v => collection = v);
+  const codes = unique(languageOf);
+  if (!codes.includes(language)) language = '';
+  control('Language', [['','All languages'], ...codes.map(v => [v, langs[v] || v])], language, v => language = v);
+  if (view === 'library' || view === 'favorites') control('Status', [['','Any progress'], ['unread','Unread'],
+    ['started','In progress'], ['finished','Completed']], statusFilter, v => statusFilter = v);
 
-  const tabs = el('div', undefined, 'tabs');
-  for (const [v, t] of [['all', 'All books'], ['own', 'My imports'], ['demo', 'Sample shelf']]) {
-    tabs.append(btn(t, () => { filter = v; render(); }, filter === v ? 'active' : ''));
+  const tabs = el('div', undefined, 'tabs shelf-tabs');
+  for (const [v, t] of [['all', 'All books'], ['later','Read later'], ['offline','Offline'], ['own', 'My imports'], ['demo', 'Catalogue']]) {
+    const tab = btn(t, () => {
+      filter = v;
+      for (const item of tabs.children) {
+        item.classList.toggle('active', item === tab);
+        item.setAttribute('aria-pressed', String(item === tab));
+      }
+      drawGrid();
+    }, filter === v ? 'active' : '');
+    tab.setAttribute('aria-pressed', String(filter === v));
+    tabs.append(tab);
   }
   c.append(tabs);
-
-  const categories = [...new Set(books.map(b => b.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  if (categories.length) {
-    const categoryBar = el('div', undefined, 'category-filter');
-    const categoryLabel = el('label');
-    categoryLabel.append(el('span', 'Category'));
-    const categorySelect = el('select');
-    categorySelect.setAttribute('aria-label', 'Filter by category');
-    const allCategories = el('option', `All categories (${books.length})`);
-    allCategories.value = '';
-    categorySelect.append(allCategories);
-    categories.forEach(name => {
-      const count = books.filter(book => book.category === name).length;
-      const option = el('option', `${name} (${count})`);
-      option.value = name;
-      categorySelect.append(option);
-    });
-    categorySelect.value = category;
-    categorySelect.onchange = () => { category = categorySelect.value; drawGrid(); };
-    categoryLabel.append(categorySelect);
-    categoryBar.append(categoryLabel);
-    c.append(categoryBar);
-  }
-
-  const collections = [...new Set(books.map(b => b.collection).filter(Boolean))];
-  if (collections.length) {
-    const cs = el('select');
-    cs.setAttribute('aria-label', 'Filter by collection');
-    const all = el('option', 'All collections');
-    all.value = '';
-    cs.append(all);
-    collections.forEach(t => {
-      const o = el('option', t);
-      o.value = t;
-      cs.append(o);
-    });
-    cs.value = window.leafCollection || '';
-    cs.onchange = () => { window.leafCollection = cs.value; drawGrid(); };
-    c.append(cs);
-  }
-
   const summary = el('div', undefined, 'shelf-summary');
   const count = el('span');
   count.id = 'shelf-count';
   count.setAttribute('role', 'status');
   const reset = btn('Clear filters', () => {
-    query = category = window.leafCollection = '';
-    filter = 'all';
+    resetFilters();
     render();
-    $('.tools input')?.focus();
+    $('.tools input').focus();
   });
   reset.id = 'shelf-reset';
   summary.append(count, reset);
   c.append(summary);
-
   const grid = el('div');
   grid.id = 'books';
   c.append(grid);
@@ -593,60 +603,89 @@ function drawGrid() {
   if (!grid) return;
   grid.className = list ? 'list' : 'grid';
   grid.replaceChildren();
-
-  const terms = query.normalize().toLowerCase().split(/\s+/).filter(Boolean);
-  const filtered = terms.length > 0 || !!category || !!window.leafCollection || filter !== 'all';
-  const matches = b => {
-    if (!terms.length) return true;
-    const fields = [b.title, b.author, b.category, b.collection].join(' ').normalize().toLowerCase();
-    return terms.every(term => fields.includes(term));
-  };
-  let shown = books.filter(b =>
-    (!category || b.category === category) &&
-    (!window.leafCollection || b.collection === window.leafCollection) &&
-    (view !== 'favorites' || b.favorite) &&
-    (view !== 'completed' || b.completed) &&
-    (view !== 'reading' || (b.opened && !b.completed)) &&
-    (filter !== 'own' || !b.demo) &&
-    (filter !== 'demo' || b.demo) &&
-    matches(b)
-  );
-
+  const state = {category, collection, language, status: statusFilter, filter, view, query, sort};
+  const shown = shelfBooks(books, state, downloads);
+  const applied = [category, collection, language, statusFilter].filter(Boolean).length;
+  $('#refine-toggle').textContent = applied ? 'Filters (' + applied + ')' : 'Filters';
   $('#shelf-count').textContent = shown.length + (shown.length === 1 ? ' book' : ' books');
-  $('#shelf-reset').hidden = !filtered;
-  shown.sort((a, b) => {
-    if (sort === 'opened') return (b.opened || 0) - (a.opened || 0);
-    if (sort === 'title') return (a.title || '').localeCompare(b.title || '');
-    if (sort === 'author') return (a.author || '').localeCompare(b.author || '');
-    if (sort === 'progress') return (b.progress || 0) - (a.progress || 0);
-    return (b.added || 0) - (a.added || 0);
-  });
-
+  const refined = query.trim() || applied;
+  $('#shelf-reset').hidden = !refined && filter === 'all';
+  const fragment = document.createDocumentFragment();
   for (const b of shown) {
     const card = el('article', undefined, 'book');
     const open = btn('', () => enterReader(b), 'book-open');
+    open.setAttribute('aria-label', 'Open ' + b.title + ' by ' + b.author);
     const details = el('div');
     details.append(el('h3', b.title || 'Untitled Book'), el('p', b.author || 'Unknown Author'));
-    open.append(cover(b), details);
-
+    const jacket = cover(b);
+    if (b.later) jacket.append(el('span', 'Later', 'ribbon'));
+    open.append(jacket, details);
     const meta = el('div', undefined, 'book-meta');
-    meta.append(
-      el('span', b.demo ? 'SAMPLE · ' + (b.opened ? Math.round(b.progress || 0) + '% read' : 'EPUB') : b.completed ? 'COMPLETED' : b.opened ? Math.round(b.progress || 0) + '% read' : 'READY TO READ'),
-      btn(b.favorite ? '♥' : '♡', async () => { b.favorite = !b.favorite; await save(); render(); }),
-      btn('•••', () => bookMenu(b))
-    );
+    const local = !b.demo || downloads.has(b.id);
+    const stateLabel = b.completed ? 'Finished' : b.opened ? Math.round(b.progress || 0) + '%' : local ? 'Offline' : 'EPUB';
+    const fav = btn(b.favorite ? '♥' : '♡', safe(async () => {
+      b.favorite = !b.favorite;
+      await save();
+      if (view === 'favorites') return drawGrid();
+      fav.textContent = b.favorite ? '♥' : '♡';
+      fav.setAttribute('aria-label', b.favorite ? 'Remove favorite' : 'Add favorite');
+      fav.setAttribute('aria-pressed', String(!!b.favorite));
+    }));
+    fav.setAttribute('aria-pressed', String(!!b.favorite));
+    meta.append(el('span', stateLabel), fav, btn('•••', () => bookMenu(b)));
     card.append(open, meta);
-    grid.append(card);
+    fragment.append(card);
   }
-
+  grid.append(fragment);
   if (!shown.length) {
-    const emptyBox = el('div', undefined, 'empty');
-    emptyBox.append(
-      el('p', filtered ? 'No books match. Try fewer keywords or clear the filters.' : view === 'favorites' ? 'No favorite books yet. Tap ♡ on any book to add it.' : view === 'completed' ? 'No completed books yet. Finished books will appear here.' : view === 'reading' ? 'No books currently in progress. Pick any book to begin reading.' : 'No books here yet. Import an EPUB or explore sample stories to start your next chapter.'),
-      btn('＋ Import an EPUB', () => $('#files')?.click(), 'primary')
-    );
-    grid.append(emptyBox);
+    const empty = el('div', undefined, 'empty');
+    const hints = {later: 'Open a book’s ••• menu and choose Read later.', offline: 'Import a book or choose Save offline in a book’s ••• menu.',
+      own: 'Import an EPUB to see it here.', demo: 'No catalogue books here.'};
+    const views = {favorites: 'Tap ♡ on a book to add it to Favorites.', completed: 'Finished books will appear here.',
+      reading: 'Open a book to start reading.', library: 'Import an EPUB to get started.'};
+    empty.append(el('p', refined ? 'No matches. Try fewer keywords or clear the filters.' : hints[filter] || views[view]));
+    if (!refined && (filter === 'own' || filter === 'offline' || !books.length)) {
+      empty.append(btn('＋ Import an EPUB', () => $('#files').click(), 'primary'));
+    }
+    grid.append(empty);
   }
+}
+
+const pendingDownloads = new Set();
+function downloadButton(b) {
+  const label = () => downloads.has(b.id) ? 'Remove offline copy' : 'Save offline';
+  const button = btn(label(), async () => {
+    if (pendingDownloads.has(b.id)) return;
+    pendingDownloads.add(b.id);
+    button.disabled = true;
+    const removing = downloads.has(b.id);
+    button.textContent = removing ? 'Removing…' : 'Saving…';
+    try {
+      if (removing) {
+        await remove('offline:' + b.id);
+        downloads.delete(b.id);
+      } else {
+        const bytes = await fetchCatalogue(b);
+        const archive = await JSZip.loadAsync(bytes);
+        if (!archive.file('META-INF/container.xml')) throw Error('Invalid EPUB download.');
+        if (!books.includes(b)) return;
+        await put('offline:' + b.id, bytes);
+        downloads.add(b.id);
+      }
+      if (button.isConnected) $('#dialog').close();
+      if (!current) render();
+      toast(removing ? 'Offline copy removed. Reading progress kept.' : 'Saved for offline reading.');
+    } catch (error) {
+      button.textContent = 'Retry · ' + label();
+      const message = error.name === 'QuotaExceededError' ? 'Not enough browser storage.' : error.message;
+      if (button.isConnected) button.after(el('p', message, 'muted'));
+      else toast(message);
+    } finally {
+      button.disabled = false;
+      pendingDownloads.delete(b.id);
+    }
+  });
+  return button;
 }
 
 function promptDialog(title, label, defaultValue, onConfirm) {
@@ -674,6 +713,13 @@ function bookMenu(b) {
   d.className = 'stack';
   d.append(el('p', [b.author, b.publisher, b.language].filter(Boolean).join(' · ')));
   d.append(
+    btn(b.later ? 'Remove from Read later' : 'Read later', safe(async () => {
+      b.later = !b.later;
+      await save();
+      $('#dialog').close();
+      render();
+    })),
+    b.demo ? downloadButton(b) : el('small', 'Imported · Available offline'),
     btn('Set collection', () => {
       promptDialog('Set collection', 'Collection name:', b.collection || '', name => {
         b.collection = name;
@@ -697,11 +743,16 @@ function bookMenu(b) {
       $('#dialog')?.close();
     }),
     btn('Remove from this device', async () => {
+      if (pendingDownloads.has(b.id)) {
+        d.append(el('p', 'Wait for the offline download to finish first.'));
+        return;
+      }
       if (!confirm('Remove this book and its annotations from this device?')) return;
       if (b.demo) {
         try { localStorage.setItem('removed_' + b.id, '1'); } catch {}
       }
-      await remove(b.id);
+      await remove(b.demo ? 'offline:' + b.id : b.id);
+      downloads.delete(b.id);
       books = books.filter(x => x.id !== b.id);
       annotations = annotations.filter(x => x.bookId !== b.id);
       await save();
@@ -915,6 +966,8 @@ async function updateReaderStatus(loc) {
   } catch {}
   if (book !== statusBook || current !== statusCurrent) return;
   current.chapter = chapterName;
+  $('#reader-progress').value = current.progress || 0;
+  updateBookmark();
   const hasLocs = Boolean(book.locations?.length());
   let pageInfo = '';
   if (hasLocs && loc?.start?.cfi) {
@@ -929,7 +982,9 @@ async function updateReaderStatus(loc) {
   }
   const pos = $('#position');
   if (pos) {
-    pos.textContent = `${chapterName ? chapterName + ' · ' : ''}${pageInfo}${Math.round(current.progress || 0)}%`;
+    const label = `${chapterName ? chapterName + ' · ' : ''}${pageInfo}${Math.round(current.progress || 0)}%`;
+    pos.title = label;
+    pos.replaceChildren(el('span', label));
   }
 }
 
@@ -1034,6 +1089,24 @@ function disposeReader() {
   else dispose();
 }
 
+async function fetchCatalogue(b) {
+  let response;
+  try { response = await fetch('library/' + b.path); }
+  catch { throw Error('Connect to the internet or choose a book from Offline.'); }
+  if (response.ok === false) throw Error('This book could not be downloaded. Try again later.');
+  return response.arrayBuffer();
+}
+
+async function bookBytes(b) {
+  if (!b.demo) return get(b.id);
+  if (b.id && downloads.has(b.id)) {
+    const bytes = await get('offline:' + b.id);
+    if (bytes) return bytes;
+    downloads.delete(b.id);
+  }
+  return fetchCatalogue(b);
+}
+
 async function openBook(b, startAt = b.cfi) {
   const request = ++readerRequest;
   let openedBook;
@@ -1044,6 +1117,7 @@ async function openBook(b, startAt = b.cfi) {
     document.body.style.overflow = 'hidden';
     selected = null;
     $('#reader-title').textContent = b.title;
+    $('#reader-progress').value = b.progress || 0;
     $('#position').textContent = 'Opening book…';
     const loader = $('#reader-loading');
     if (loader) {
@@ -1053,7 +1127,7 @@ async function openBook(b, startAt = b.cfi) {
     }
     disposeReader();
 
-    const data = b.demo ? await (await fetch('library/' + b.path)).arrayBuffer() : await get(b.id);
+    const data = await bookBytes(b);
     if (!active()) return;
     if (!data) throw Error('Book data is missing. Please import it again.');
 
@@ -1104,7 +1178,7 @@ async function openBook(b, startAt = b.cfi) {
       }
 
       doc.addEventListener('keydown', keys);
-      doc.addEventListener('pointerdown', () => { activity = Date.now(); });
+      doc.addEventListener('pointerdown', () => { expandTools(false); noteActivity(); });
 
       updateReadingGestures(contents);
       let touchStart;
@@ -1126,7 +1200,7 @@ async function openBook(b, startAt = b.cfi) {
         const vertical = prefs.flow === 'paginated' && Math.abs(dy) >= 48 && Math.abs(dy) > Math.abs(dx) * 1.5;
         if (!horizontal && !vertical) return;
         if (e.cancelable) e.preventDefault();
-        activity = Date.now();
+        noteActivity();
         const rtl = openedBook.package?.metadata?.direction === 'rtl';
         const forward = horizontal ? (rtl ? dx > 0 : dx < 0) : dy < 0;
         if (forward) rendition?.next();
@@ -1222,7 +1296,8 @@ async function openBook(b, startAt = b.cfi) {
       save();
     })().catch(() => {});
 
-    activity = Date.now();
+    noteActivity();
+    syncReading();
   } catch (e) {
     if (!active()) return;
     const loader = $('#reader-loading');
@@ -1233,6 +1308,10 @@ async function openBook(b, startAt = b.cfi) {
 }
 
 function closeReader() {
+  flushReading();
+  lastReadingTick = 0;
+  setTimer(0);
+  expandTools(false);
   readerRequest++;
   if (document.fullscreenElement === document.documentElement) document.exitFullscreen()?.catch(() => {});
   $('#reader').hidden = true;
@@ -1248,6 +1327,59 @@ function closeReader() {
   render();
 }
 
+const moreTools = $('#reader-more');
+function expandTools(expanded) {
+  moreTools.setAttribute('aria-expanded', String(expanded));
+}
+moreTools.onclick = () => expandTools(moreTools.getAttribute('aria-expanded') !== 'true');
+document.addEventListener('click', event => {
+  if (!moreTools.contains(event.target)) expandTools(false);
+});
+
+let sleepDeadline = 0;
+let sleepTick;
+function updateTimer() {
+  const seconds = Math.ceil((sleepDeadline - Date.now()) / 1000);
+  if (sleepDeadline && seconds <= 0) {
+    setTimer(0);
+    stopTTS();
+    if ($('#dialog').open && $('#dialog-body').classList.contains('tts-panel')) $('#dialog').close();
+    toast('Sleep timer finished.');
+    return;
+  }
+  const label = sleepDeadline ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Timer';
+  $('#timer').textContent = label;
+  $('#timer').setAttribute('aria-label', sleepDeadline ? 'Sleep timer · ' + label : 'Sleep timer');
+  moreTools.classList.toggle('timed', !!sleepDeadline);
+  const status = $('#timer-status');
+  if (status) status.textContent = sleepDeadline ? 'Time left · ' + label : 'Timer off';
+}
+
+function setTimer(minutes) {
+  clearInterval(sleepTick);
+  sleepDeadline = minutes ? Date.now() + minutes * 60000 : 0;
+  if (minutes) sleepTick = setInterval(updateTimer, 1000);
+  updateTimer();
+}
+
+function timerControl() {
+  const group = el('div', undefined, 'timer-group');
+  const status = el('span', undefined, 'muted');
+  status.id = 'timer-status';
+  const options = el('div', undefined, 'swatches');
+  for (const minutes of [5, 15, 30, 60, 0]) {
+    options.append(btn(minutes ? minutes + ' min' : 'Off', () => setTimer(minutes)));
+  }
+  group.append(status, options);
+  return group;
+}
+$('#timer').onclick = () => {
+  const d = dialog('Sleep timer');
+  d.className = '';
+  d.append(el('p', 'At the end of the countdown, read aloud stops and your book stays open.'), timerControl());
+  updateTimer();
+};
+
 const closeReaderBtn = $('#close-reader');
 if (closeReaderBtn) closeReaderBtn.onclick = () => {
   const depth = currentRoute()?.depth;
@@ -1255,9 +1387,9 @@ if (closeReaderBtn) closeReaderBtn.onclick = () => {
   else closeReader();
 };
 const prevBtn = $('#previous');
-if (prevBtn) prevBtn.onclick = () => { activity = Date.now(); rendition?.prev(); };
+if (prevBtn) prevBtn.onclick = () => { noteActivity(); rendition?.prev(); };
 const nextBtn = $('#next');
-if (nextBtn) nextBtn.onclick = () => { activity = Date.now(); rendition?.next(); };
+if (nextBtn) nextBtn.onclick = () => { noteActivity(); rendition?.next(); };
 const focusBtn = $('#focus');
 if (focusBtn) {
   focusBtn.hidden = !document.fullscreenEnabled;
@@ -1277,7 +1409,9 @@ if (posEl) {
   posEl.tabIndex = 0;
   posEl.setAttribute('role', 'button');
   posEl.setAttribute('aria-label', 'Jump to page number or percentage');
-  posEl.onkeydown = e => { if (e.key === 'Enter') posEl.click(); };
+  posEl.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); posEl.click(); }
+  };
 }
 
 function updateReadingGestures(contents) {
@@ -1304,7 +1438,9 @@ function applyAppearance() {
     const contrast = (Math.max(background, foreground) + 0.05) / (Math.min(background, foreground) + 0.05);
     if (contrast < 4.5) fg = background >= 0.179 ? '#000000' : '#ffffff';
   }
-  const dark = ['dark', 'oled'].includes(prefs.theme);
+  const dark = custom ? colorLuminance(bg) < 0.179 : ['dark', 'oled'].includes(prefs.theme);
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  $('meta[name="theme-color"]').content = bg;
   const muted = custom ? fg : dark ? '#a9b7a8' : prefs.theme === 'sepia' ? '#705943' : '#556557';
   document.documentElement.style.setProperty('--bg', bg);
   document.documentElement.style.setProperty('--text', fg);
@@ -1407,6 +1543,18 @@ function appearance() {
     sw.append(b);
   });
   d.append(sw);
+  const presets = el('div', undefined, 'swatches presets');
+  for (const [label, size, line, margin] of [['Compact',16,1.5,12],['Balanced',19,1.7,20],['Large print',24,1.9,16]]) {
+    presets.append(btn(label, () => {
+      Object.assign(prefs, {size, line, margin});
+      applyAppearance();
+      save();
+      appearance();
+    }));
+  }
+  d.append(el('h3','Type presets'), presets);
+  const advanced = el('details');
+  advanced.append(el('summary', 'Spacing, alignment and custom colors'));
 
   for (const [label, key, min, max, step] of [
     ['Font size', 'size', 12, 32, 1],
@@ -1424,8 +1572,12 @@ function appearance() {
     i.max = max;
     i.step = step;
     i.value = prefs[key];
-    field(d, label, i);
+    const container = key === 'size' || key === 'line' ? d : advanced;
+    field(container, label, i);
+    const output = el('output', i.value);
+    i.parentElement.append(output);
     i.oninput = () => {
+      output.value = i.value;
       prefs[key] = +i.value;
       applyAppearance();
       save();
@@ -1442,7 +1594,7 @@ function appearance() {
   ['left', 'justify', 'center'].forEach(t => align.append(el('option', t)));
   align.value = prefs.align;
   align.onchange = () => { prefs.align = align.value; applyAppearance(); save(); };
-  field(d, 'Text alignment', align);
+  field(advanced, 'Text alignment', align);
 
   for (const [key, label, defaultColor] of [['customBg', 'Custom page color', '#f7f8f4'], ['customFg', 'Custom text color', '#263d31']]) {
     const input = el('input');
@@ -1454,9 +1606,9 @@ function appearance() {
       applyAppearance();
       save();
     };
-    field(d, label, input);
+    field(advanced, label, input);
   }
-  d.append(el('p', 'Custom text uses black or white when the selected colors have low contrast.', 'muted'));
+  advanced.append(el('p', 'Custom text uses black or white when the selected colors have low contrast.', 'muted'));
 
   const mode = el('select');
   for (const [v, t] of [['paginated', 'Pages'], ['scrolled-doc', 'Continuous scroll']]) {
@@ -1487,6 +1639,7 @@ function appearance() {
     save();
   };
   field(d, 'Page layout', spread);
+  d.append(advanced);
   d.append(el('p', 'Your preferences and reading position are saved automatically.', 'muted'));
 }
 
@@ -1543,7 +1696,7 @@ if (tocBtn) {
     d.append(el('h3', 'Your bookmarks'));
     const bms = annotations.filter(a => a.bookId === current.id && a.type === 'bookmark');
     if (!bms.length) {
-      d.append(el('p', 'No bookmarks saved yet. Use the ♧ button while reading.', 'muted'));
+      d.append(el('p', 'No bookmarks saved yet. Use the bookmark button while reading.', 'muted'));
     } else {
       bms.forEach(a => d.append(btn(a.text, safe(() => jumpReading(a.cfi)))));
     }
@@ -1651,11 +1804,17 @@ async function addAnnotation(type) {
   };
   annotations.push(a);
   if (type !== 'bookmark') paint(a);
+  else updateBookmark();
   await save();
   $('#selection').hidden = true;
   toast(type === 'bookmark' ? 'Bookmark saved' : 'Passage saved');
 }
 
+function updateBookmark() {
+  const marked = annotations.some(a => a.type === 'bookmark' && a.bookId === current?.id && a.cfi === current?.cfi);
+  $('#bookmark').classList.toggle('marked', marked);
+  $('#bookmark').title = marked ? 'Page bookmarked' : 'Bookmark this page';
+}
 const bookmarkBtn = $('#bookmark');
 if (bookmarkBtn) bookmarkBtn.onclick = () => addAnnotation('bookmark');
 
@@ -1717,13 +1876,16 @@ function playNextTTSChunk(onUpdate) {
   if (ttsState.voice) u.voice = ttsState.voice;
   u.rate = ttsState.rate || 1;
 
+  u.onstart = () => { if (ttsState.activeUtterance === u) noteActivity(); };
   u.onend = () => {
+    if (ttsState.activeUtterance !== u) return;
     if (!ttsState.playing || ttsState.paused) return;
     ttsState.chunkIndex++;
     playNextTTSChunk(onUpdate);
   };
 
   u.onerror = e => {
+    if (ttsState.activeUtterance !== u) return;
     if (e.error === 'canceled' || e.error === 'interrupted') return;
     ttsState.chunkIndex++;
     playNextTTSChunk(onUpdate);
@@ -1779,6 +1941,7 @@ function openTTSDialog(initialText) {
       playPauseBtn.textContent = '▶ Play';
       window.speechSynthesis.pause();
     }
+    syncReading();
   }, 'primary');
 
   const nextBtn = btn('⏭', () => {
@@ -1843,7 +2006,11 @@ function openTTSDialog(initialText) {
   field(settingsRow, 'Voice:', voiceSelect);
   field(settingsRow, 'Speed:', speedSelect);
 
-  d.append(preview, statusLine, controls, settingsRow);
+  const timer = el('details');
+  timer.append(el('summary','Sleep timer'), timerControl());
+  d.append(preview, statusLine, controls, settingsRow, timer);
+  updateTimer();
+  syncReading();
 
   function updateUI(sentence, idx, total) {
     preview.textContent = sentence || '';
@@ -2130,247 +2297,222 @@ if (searchBookBtn) {
   };
 }
 
-function savedPage(c) {
-  const isV = view === 'vocabulary';
-  c.append(
-    el('h1', isV ? 'Words worth keeping.' : 'Your thoughts, between the lines.'),
-    el('p', isV ? 'Build a vocabulary from the books you love.' : 'Highlights, notes, and bookmarks from your reading.', 'subtitle')
-  );
-
-  const search = el('input');
-  search.type = 'search';
-  search.placeholder = 'Search saved passages';
-  search.setAttribute('aria-label', 'Search saved passages');
-  search.oninput = () => {
-    for (const card of c.querySelectorAll('.card')) {
-      card.hidden = !card.textContent.toLowerCase().includes(search.value.toLowerCase());
+function studyCards(items) {
+  const deck = [...items];
+  const d = dialog('Vocabulary practice');
+  d.className = 'stack study';
+  let position = 0;
+  function show() {
+    const item = deck[position];
+    if (!item) {
+      d.replaceChildren(el('h3', 'Practice complete'), el('p', items.length + ' words reviewed.'),
+        btn('Done', () => $('#dialog').close(), 'primary'));
+      return;
     }
-  };
-  c.append(search);
-
-  const items = isV ? vocabulary : annotations;
-  if (!items.length) {
-    c.append(el('div', isV ? 'Select a word while reading, then choose Dictionary or Translate.' : 'Select a passage to highlight it or add a note.', 'empty'));
+    const reveal = btn('Show meaning', () => {
+      const again = btn('Review again', () => { deck.push(item); position++; show(); });
+      reveal.replaceWith(el('p', item.definition, 'definition'), again,
+        btn('Got it', () => { position++; show(); }, 'primary'));
+      again.focus();
+    }, 'primary');
+    const progress = el('p', (deck.length - position) + ' left · ' + (item.book || 'Vocabulary'), 'muted');
+    progress.setAttribute('role', 'status');
+    d.replaceChildren(progress, el('h2', item.word), reveal);
+    reveal.focus();
   }
-
-  for (const a of items) {
-    const card = el('article', undefined, 'card');
-    card.append(
-      el('small', isV ? (a.book || 'Book') : (books.find(b => b.id === a.bookId)?.title || 'Book')),
-      el('h3', isV ? a.word : (a.type ? a.type.toUpperCase() : 'ANNOTATION')),
-      el('p', isV ? a.definition : a.text)
-    );
-    if (a.note) card.append(el('p', a.note));
-
-    if (!isV) {
-      const colors = el('div', undefined, 'swatches');
-      if (a.type !== 'bookmark') {
-        for (const color of ['#e2c86b', '#87bf83', '#7daed8', '#e49ab8', '#b49bd5', '#eab078']) {
-          const b = btn('●', () => {
-            a.color = color;
-            save();
-            render();
-          });
-          b.style.color = color;
-          b.setAttribute('aria-label', 'Highlight color ' + color);
-          colors.append(b);
-        }
-      }
-      card.append(colors);
-      card.append(
-        btn('Go to passage', async () => {
-          const b = books.find(b => b.id === a.bookId);
-          if (b) await enterReader(b, a.cfi);
-        }),
-        btn('Edit note', () => {
-          promptDialog('Edit note', 'Note:', a.note || '', note => {
-            a.note = note;
-            save();
-            render();
-          });
-        })
-      );
-    }
-
-    card.append(btn('Delete', () => {
-      if (!confirm('Delete this ' + (isV ? 'word' : 'item') + '?')) return;
-      if (isV) vocabulary = vocabulary.filter(x => x.id !== a.id);
-      else annotations = annotations.filter(x => x.id !== a.id);
-      save();
-      render();
-    }));
-    c.append(card);
-  }
-
-  if (items.length) {
-    c.append(btn('Export ' + (isV ? 'vocabulary' : 'annotations'), () => download(JSON.stringify(items, null, 2), 'leaf-' + view + '.json'), 'primary'));
-  }
+  show();
 }
 
-function calculateReadingStreak() {
-  const days = [...new Set(sessions.filter(s => s.seconds >= 60).map(s => s.day))].sort().reverse();
-  if (!days.length) return 0;
-  const today = new Date().toLocaleDateString('en-CA');
-  const yesterday = new Date(Date.now() - 86400000).toLocaleDateString('en-CA');
-  if (days[0] !== today && days[0] !== yesterday) return 0;
-
-  let streak = 1;
-  let checkDate = new Date(days[0]);
-  for (let i = 1; i < days.length; i++) {
-    checkDate.setDate(checkDate.getDate() - 1);
-    const expected = checkDate.toLocaleDateString('en-CA');
-    if (days[i] === expected) streak++;
-    else break;
+function savedPage(c) {
+  const isV = view === 'vocabulary';
+  const items = isV ? vocabulary : annotations;
+  c.append(el('h1', isV ? 'Words worth keeping.' : 'Your thoughts, between the lines.'),
+    el('p', isV ? 'Review saved words and translations.' : 'Highlights, notes and bookmarks.', 'subtitle'));
+  if (!items.length) {
+    c.append(el('div', isV ? 'Select a word while reading, then choose Dictionary or Translate.' : 'Select a passage to highlight it or add a note.', 'empty'));
+    return;
   }
-  return streak;
+  const titles = new Map(books.map(b => [b.id, b.title]));
+  const titleFor = a => isV ? a.book || 'Book' : titles.get(a.bookId) || 'Book';
+  const sourceFor = a => isV ? titleFor(a) : a.bookId;
+  const sources = new Map(items.map(a => [sourceFor(a), titleFor(a)]));
+  const controls = el('div', undefined, 'saved-tools');
+  const search = el('input');
+  search.type = 'search';
+  search.placeholder = isV ? 'Search words and meanings' : 'Search saved passages';
+  search.setAttribute('aria-label', search.placeholder);
+  search.oninput = draw;
+  const source = selectControl('Source book', [['','All books'], ...sources], '', draw);
+  const type = selectControl('Type', [['','All types'],['note','Notes'],['highlight','Highlights'],['bookmark','Bookmarks']], '', draw);
+  controls.append(search, source);
+  if (!isV) controls.append(type);
+  const results = el('div', undefined, 'saved-results');
+  const actions = el('div', undefined, 'saved-actions');
+  const count = el('span', undefined, 'muted');
+  count.setAttribute('role','status');
+  c.append(controls, actions, results);
+
+  function draw() {
+    const matches = searchFor(search.value);
+    const visible = items.filter(a => (!source.value || sourceFor(a) === source.value) &&
+      (!type.value || (type.value === 'note' ? a.note || a.type === 'note' : a.type === type.value)) &&
+      matches([titleFor(a), a.word, a.text, a.note, a.definition])).sort((a,b) => (b.created || 0) - (a.created || 0));
+    count.textContent = visible.length + ' of ' + items.length;
+    actions.replaceChildren(count);
+    results.replaceChildren();
+    if (!visible.length) {
+      results.append(el('p', 'No matches. Try a different book or search phrase.', 'empty'));
+      return;
+    }
+    if (isV) actions.append(btn('Practice', () => studyCards(visible), 'primary'));
+    actions.append(btn('Export', () => {
+      const d = dialog('Export ' + visible.length + (isV ? ' words' : ' entries'));
+      d.className = 'stack';
+      const name = 'leaf-' + view;
+      d.append(el('p', 'Only the current results will be exported.'),
+        btn('Markdown (.md)', () => download(markdown(visible, titleFor, isV), name + '.md', 'text/markdown;charset=utf-8')),
+        btn('JSON (.json)', () => download(JSON.stringify(visible, null, 2), name + '.json')));
+    }));
+    for (const a of visible) {
+      const card = el('article', undefined, 'card saved-entry');
+      card.append(el('small', titleFor(a)), el('h3', isV ? a.word : (a.type || 'annotation').toUpperCase()),
+        el('p', isV ? a.definition : a.text));
+      if (a.note) card.append(el('p', a.note, 'reflection'));
+      if (!isV) {
+        card.append(btn('Go to passage', () => {
+          const b = books.find(b => b.id === a.bookId);
+          if (b) return enterReader(b, a.cfi);
+        }), btn('Edit note', () => {
+          promptDialog('Edit note', 'Note', a.note || '', note => {
+            a.note = note;
+            save();
+            draw();
+          });
+        }));
+        if (a.type !== 'bookmark') {
+          const colors = el('div', undefined, 'swatches');
+          for (const color of ['#e2c86b','#87bf83','#7daed8','#e49ab8','#b49bd5','#eab078']) {
+            const swatch = btn('●', () => {
+              a.color = color;
+              save();
+              draw();
+            });
+            swatch.style.color = color;
+            swatch.setAttribute('aria-label', 'Highlight color ' + color);
+            swatch.setAttribute('aria-pressed', String(a.color === color));
+            colors.append(swatch);
+          }
+          const chooser = el('details');
+          chooser.append(el('summary', 'Highlight color'), colors);
+          card.append(chooser);
+        }
+      }
+      card.append(btn('Delete', safe(async () => {
+        if (!confirm('Delete this ' + (isV ? 'word' : 'item') + '?')) return;
+        items.splice(items.indexOf(a), 1);
+        await save();
+        if (!items.length) return render();
+        if (!items.some(item => sourceFor(item) === sourceFor(a))) {
+          for (const option of [...source.options]) if (option.value === sourceFor(a)) option.remove();
+        }
+        draw();
+      }), 'delete-entry'));
+      results.append(card);
+    }
+  }
+  draw();
+}
+
+function updateGoal() {
+  const today = readingHistory(sessions).today;
+  $('#daily-goal').textContent = 'Today · ' + Math.floor(today / 60) + ' / ' + prefs.goal + ' min';
+  $('#daily-goal').classList.toggle('achieved', today >= prefs.goal * 60);
+}
+
+function goalEditor() {
+  const d = dialog('Daily reading goal');
+  d.className = 'stack';
+  const form = el('form', undefined, 'stack');
+  const input = el('input');
+  input.type = 'number';
+  input.min = 1;
+  input.max = 240;
+  input.required = true;
+  input.value = prefs.goal;
+  field(form, 'Minutes per day', input);
+  const submit = btn('Save goal', null, 'primary');
+  submit.type = 'submit';
+  form.append(submit);
+  form.onsubmit = safe(async e => {
+    e.preventDefault();
+    prefs.goal = input.valueAsNumber;
+    await save();
+    $('#dialog').close();
+    render();
+  });
+  d.append(form);
+  input.focus();
 }
 
 function stats(c) {
-  c.append(
-    el('h1', 'A little reading adds up.'),
-    el('p', 'Real reading time, measured only while reading is active.', 'subtitle')
-  );
-
-  const totalSeconds = sessions.reduce((s, x) => s + (x.seconds || 0), 0);
-  const totalMinutes = Math.floor(totalSeconds / 60);
-  const totalHours = (totalMinutes / 60).toFixed(1);
-  const streak = calculateReadingStreak();
-
+  const {total, streak, days, perBook, today} = readingHistory(sessions);
+  c.append(el('h1', 'Reading insights'), el('p', 'Read for at least one minute a day to keep your streak.', 'subtitle'));
+  const goal = el('div', undefined, 'card goal-card');
+  const bar = el('progress');
+  bar.max = prefs.goal * 60;
+  bar.value = today;
+  bar.setAttribute('aria-label', 'Daily reading goal');
+  goal.append(el('h2', today >= bar.max ? 'Daily goal reached' : 'Today’s reading'),
+    btn('Edit goal', goalEditor), bar, el('span', duration(today) + ' of ' + prefs.goal + ' min'));
+  c.append(goal);
   const row = el('div', undefined, 'stats');
   for (const [val, label] of [
-    [String(books.filter(b => !b.demo).length), 'Your imported books'],
-    [String(books.filter(b => b.completed).length), 'Books completed'],
-    [`${totalHours}h`, `${totalMinutes} minutes read`],
-    [`${streak} ${streak === 1 ? 'day' : 'days'}`, 'Current streak']
+    [String(books.filter(b => !b.demo).length), 'Imported books'],
+    [String(books.filter(b => b.completed).length), 'Completed'],
+    [duration(total), 'Time read'],
+    [streak + (streak === 1 ? ' day' : ' days'), 'Current streak']
   ]) {
     const box = el('div', undefined, 'card');
     box.append(el('strong', val), el('span', label));
     row.append(box);
   }
   c.append(row);
-
-  // Period Tabs: Daily, Weekly, Monthly
-  const periodTabs = el('div', undefined, 'tabs');
-  for (const [p, t] of [['daily', 'Daily (Last 14 days)'], ['weekly', 'Weekly (Last 8 weeks)'], ['monthly', 'Monthly (Last 6 months)']]) {
-    periodTabs.append(btn(t, () => { statsPeriod = p; render(); }, statsPeriod === p ? 'active' : ''));
+  const tabs = el('div', undefined, 'tabs');
+  for (const [key, name] of [['daily','14 days'], ['weekly','8 weeks'], ['monthly','6 months']]) {
+    const tab = btn(name, () => { statsPeriod = key; render(); $('.tabs .active').focus(); }, statsPeriod === key ? 'active' : '');
+    tab.setAttribute('aria-pressed', String(statsPeriod === key));
+    tabs.append(tab);
   }
-  c.append(periodTabs);
-
-  if (statsPeriod === 'daily') {
-    c.append(el('h2', 'Daily reading history'));
-    const grouped = {};
-    sessions.forEach(s => { grouped[s.day] = (grouped[s.day] || 0) + (s.seconds || 0); });
-    const sortedDays = Object.keys(grouped).sort().slice(-14);
-    const maxSec = Math.max(1, ...Object.values(grouped));
-
-    if (!sortedDays.length) {
-      c.append(el('p', 'Open a book to begin tracking your reading journey.', 'muted'));
-    } else {
-      for (const day of sortedDays) {
-        const sec = grouped[day];
-        const r = el('div', undefined, 'card');
-        const min = Math.floor(sec / 60);
-        r.append(el('div', undefined, 'chart-bar-row'));
-        r.firstChild.append(
-          el('span', day),
-          (() => {
-            const pr = el('progress');
-            pr.max = maxSec;
-            pr.value = sec;
-            return pr;
-          })(),
-          el('strong', `${min}m`)
-        );
-        c.append(r);
-      }
-    }
-  } else if (statsPeriod === 'weekly') {
-    c.append(el('h2', 'Weekly reading summary'));
-    const weekly = {};
-    sessions.forEach(s => {
-      const d = new Date(s.day + 'T00:00:00');
-      const startOfWeek = new Date(d);
-      startOfWeek.setDate(d.getDate() - d.getDay());
-      const key = startOfWeek.toLocaleDateString('en-CA');
-      weekly[key] = (weekly[key] || 0) + (s.seconds || 0);
-    });
-    const sortedWeeks = Object.keys(weekly).sort().slice(-8);
-    const maxSec = Math.max(1, ...Object.values(weekly));
-
-    if (!sortedWeeks.length) {
-      c.append(el('p', 'No weekly sessions recorded yet.', 'muted'));
-    } else {
-      for (const week of sortedWeeks) {
-        const sec = weekly[week];
-        const hours = (sec / 3600).toFixed(1);
-        const r = el('div', undefined, 'card');
-        r.append(el('div', undefined, 'chart-bar-row'));
-        r.firstChild.append(
-          el('span', `Week of ${week}`),
-          (() => {
-            const pr = el('progress');
-            pr.max = maxSec;
-            pr.value = sec;
-            return pr;
-          })(),
-          el('strong', `${hours}h`)
-        );
-        c.append(r);
-      }
-    }
-  } else {
-    c.append(el('h2', 'Monthly reading summary'));
-    const monthly = {};
-    sessions.forEach(s => {
-      const key = s.day.slice(0, 7); // YYYY-MM
-      monthly[key] = (monthly[key] || 0) + (s.seconds || 0);
-    });
-    const sortedMonths = Object.keys(monthly).sort().slice(-6);
-    const maxSec = Math.max(1, ...Object.values(monthly));
-
-    if (!sortedMonths.length) {
-      c.append(el('p', 'No monthly sessions recorded yet.', 'muted'));
-    } else {
-      for (const month of sortedMonths) {
-        const sec = monthly[month];
-        const hours = (sec / 3600).toFixed(1);
-        const r = el('div', undefined, 'card');
-        r.append(el('div', undefined, 'chart-bar-row'));
-        r.firstChild.append(
-          el('span', month),
-          (() => {
-            const pr = el('progress');
-            pr.max = maxSec;
-            pr.value = sec;
-            return pr;
-          })(),
-          el('strong', `${hours}h`)
-        );
-        c.append(r);
-      }
-    }
+  c.append(tabs);
+  const rows = periods(days, statsPeriod);
+  const max = Math.max(1, ...rows.map(([,seconds]) => seconds));
+  const chart = el('div', undefined, 'card history');
+  chart.append(el('h2', duration(rows.reduce((n, [,sec]) => n + sec, 0)) + ' this period'));
+  for (const [key, seconds] of rows.reverse()) {
+    const label = (statsPeriod === 'weekly' ? 'Week of ' : '') + key;
+    const line = el('div', undefined, 'chart-bar-row');
+    const progress = el('progress');
+    progress.max = max;
+    progress.value = seconds;
+    progress.setAttribute('aria-label', label + ' · ' + duration(seconds));
+    line.append(el('span', label), progress, el('strong', duration(seconds)));
+    chart.append(line);
   }
-
-  // Book breakdown
-  const activeBooks = books.filter(b => sessions.some(s => s.bookId === b.id));
-  if (activeBooks.length) {
-    c.append(el('h2', 'Reading time per book'));
-    for (const b of activeBooks) {
-      const bSec = sessions.filter(s => s.bookId === b.id).reduce((s, x) => s + (x.seconds || 0), 0);
-      const bMin = Math.floor(bSec / 60);
-      const card = el('div', undefined, 'card');
-      card.append(
-        el('h3', b.title),
-        el('p', `${bMin} minutes total · ${Math.round(b.progress || 0)}% read ${b.completed ? '· Completed' : ''}`, 'muted')
-      );
-      c.append(card);
-    }
+  c.append(chart);
+  const active = books.filter(b => perBook.has(b.id)).sort((a,b) => perBook.get(b.id) - perBook.get(a.id));
+  if (active.length) c.append(el('h2', 'All-time reading by book'));
+  for (const b of active) {
+    const card = el('div', undefined, 'card');
+    card.append(el('h3', b.title), el('p', duration(perBook.get(b.id)) + ' · ' + Math.round(b.progress || 0) + '% read', 'muted'),
+      btn('Open book', () => enterReader(b)));
+    c.append(card);
   }
 }
 
 function restorePreferences(prefs, restored = {}) {
   if (!restored || typeof restored !== 'object') return;
   const ranges = {
+    goal: [1, 240],
     size: [12, 32],
     line: [1.2, 2.4],
     width: [360, 1100],
@@ -2384,7 +2526,10 @@ function restorePreferences(prefs, restored = {}) {
     const value = restored[key];
     if (typeof value === 'number' && Number.isFinite(value)) prefs[key] = Math.max(min, Math.min(max, value));
   }
+  if (typeof restored.list === 'boolean') prefs.list = restored.list;
+  if (Number.isFinite(restored.goal)) prefs.goal = Math.round(prefs.goal);
   const allowed = {
+    sort: ['recent','title','author','progress','opened'],
     font: ['Georgia', 'Arial', 'Times New Roman', 'serif', 'sans-serif'],
     target: Object.keys(langs),
     spread: ['none', 'auto'],
@@ -2413,6 +2558,17 @@ function settingsPage(c) {
     btn('Customize appearance', appearance, 'primary')
   );
   c.append(box);
+
+  const localBooks = el('div', undefined, 'card');
+  localBooks.append(el('h2', 'Offline library'),
+    el('p', books.filter(b => !b.demo).length + ' imports · ' + downloads.size + ' saved catalogue books'),
+    el('p', 'Choose Save offline from a book’s ••• menu. Offline copies stay in this browser and can be downloaded again after restoring a backup.'),
+    btn('View offline books', () => {
+      showShelf('library');
+      filter = 'offline';
+      render();
+    }), btn('Daily goal · ' + prefs.goal + ' min', goalEditor));
+  c.append(localBooks);
 
   const installCard = el('div', undefined, 'card');
   const installed = isInstalledApp();
@@ -2486,6 +2642,11 @@ function settingsPage(c) {
       throw Error('Invalid backup structure.');
     }
 
+    for (const session of data.sessions) {
+      if (typeof session?.id !== 'string' || typeof session.day !== 'string' || !Number.isFinite(session.seconds) || session.seconds < 0) {
+        throw Error('Invalid reading session.');
+      }
+    }
     for (const b of data.books) {
       if (typeof b.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(b.id) || typeof b.title !== 'string' || typeof b.author !== 'string' || !Number.isFinite(b.added)) {
         throw Error('Invalid book data.');
@@ -2502,23 +2663,40 @@ function settingsPage(c) {
     if (!confirm('Merge this backup into your library? Existing records will be kept.')) return;
 
     const idMap=new Map();
-for(const b of data.books){
- const existing=books.find(x=>x.id===b.id||(b.hash&&x.hash===b.hash));
- if(existing){idMap.set(b.id,existing.id);continue}
- if(!b.demo)await put(b.id,await z.file('books/'+b.id+'.epub').async('arraybuffer'));
- books.push(b);idMap.set(b.id,b.id);
-}
-for(const a of data.annotations){
- const bookId=idMap.get(a.bookId)||a.bookId;
- if(books.some(b=>b.id===bookId)&&!annotations.some(x=>x.id===a.id))annotations.push({...a,bookId});
-}
-for(const v of data.vocabulary)if(!vocabulary.some(x=>x.id===v.id))vocabulary.push(v);
-for(const session of data.sessions){
- const bookId=idMap.get(session.bookId)||session.bookId;
- if(books.some(b=>b.id===bookId)&&!sessions.some(x=>x.id===session.id))sessions.push({...session,bookId});
-}
-restorePreferences(prefs,data.prefs);
-await save();applyAppearance();render();toast('Backup restored')
+    for (const b of data.books) {
+      const existing = books.find(x => x.id === b.id || (b.hash && x.hash === b.hash));
+      if (existing) {
+        // A fresh device already has catalogue entries. Only fill missing state.
+        if (existing.demo && b.demo) {
+          if (!existing.opened && existing.completed === undefined) {
+            for (const key of ['opened', 'cfi', 'chapter', 'progress', 'completed']) {
+              if (b[key] !== undefined) existing[key] = b[key];
+            }
+          }
+          for (const key of ['favorite', 'later', 'collection']) {
+            if (existing[key] === undefined && b[key] !== undefined) existing[key] = b[key];
+          }
+        }
+        idMap.set(b.id, existing.id);
+        continue;
+      }
+      if (!b.demo) await put(b.id, await z.file('books/' + b.id + '.epub').async('arraybuffer'));
+      books.push(b);
+      idMap.set(b.id, b.id);
+    }
+    for (const a of data.annotations) {
+      const bookId = idMap.get(a.bookId) || a.bookId;
+      if (books.some(b => b.id === bookId) && !annotations.some(x => x.id === a.id)) annotations.push({...a, bookId});
+    }
+    for (const v of data.vocabulary) if (!vocabulary.some(x => x.id === v.id)) vocabulary.push(v);
+    for (const session of data.sessions) {
+      const bookId = idMap.get(session.bookId) || session.bookId;
+      if (books.some(b => b.id === bookId) && !sessions.some(x => x.id === session.id)) sessions.push({...session, bookId});
+    }
+    restorePreferences(prefs, data.prefs);
+    await save();applyAppearance();render();toast('Backup restored');
+    list = prefs.list;
+    sort = prefs.sort;
   });
 
   backup.append(btn('Restore backup', () => file.click()), file);
@@ -2550,8 +2728,16 @@ await save();applyAppearance();render();toast('Backup restored')
 }
 
 function keys(e) {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || $('#dialog')?.open) return;
-  if (!current) return;
+  if (!current) {
+    if (e.key === '/' && $('.tools input, .saved-tools input')) {
+      e.preventDefault();
+      $('.tools input, .saved-tools input').focus();
+    }
+    return;
+  }
+  if (e.key === ' ' && e.target.closest?.('button, a, summary')) return;
   if (e.key === 'ArrowRight' || (e.key === ' ' && !e.shiftKey) || e.key === 'PageDown') {
     e.preventDefault();
     rendition?.next();
@@ -2561,6 +2747,7 @@ function keys(e) {
     rendition?.prev();
   }
   if (e.key === 'Escape') {
+    expandTools(false);
     $('#selection').hidden = true;
   }
   if (e.key.toLowerCase() === 't') $('#toc')?.click();
@@ -2569,26 +2756,57 @@ function keys(e) {
   if (e.key.toLowerCase() === 'f') $('#focus')?.click();
   if (e.key.toLowerCase() === 'g') { e.preventDefault(); jumpPageDialog(); }
   if (e.key.toLowerCase() === 'l') { e.preventDefault(); openTTSDialog(selected?.text || null); }
-  activity = Date.now();
+  noteActivity();
 }
 
 document.addEventListener('keydown', keys);
-document.addEventListener('pointerdown', () => { activity = Date.now(); });
+document.addEventListener('pointerdown', () => { noteActivity(); });
 
-setInterval(() => {
-  if (!current || document.hidden || Date.now() - activity > 120000) return;
-  const day = new Date().toLocaleDateString('en-CA');
-  let s = sessions.find(s => s.day === day && s.bookId === current.id);
-  if (!s) {
-    s = { id: uid(), day, bookId: current.id, seconds: 0 };
-    sessions.push(s);
+// Charge only elapsed foreground reading time. Flush short sessions on close,
+// backgrounding and dialogs, and split any tick that crosses local midnight.
+let lastReadingTick = 0;
+function flushReading(now = Date.now()) {
+  if (!lastReadingTick || !current) return;
+  let start = lastReadingTick;
+  const end = Math.min(now, activity + 120000);
+  lastReadingTick = now;
+  if (end <= start) return;
+  while (start < end) {
+    const date = new Date(start);
+    const day = dayKey(date);
+    const next = Math.min(end, date.setHours(24, 0, 0, 0));
+    let record = sessions.find(s => s.day === day && s.bookId === current.id);
+    if (!record) {
+      record = {id: uid(), day, bookId: current.id, seconds: 0};
+      sessions.push(record);
+    }
+    record.seconds += (next - start) / 1000;
+    start = next;
   }
-  s.seconds += 15;
   save();
-}, 15000);
+}
+
+function syncReading() {
+  flushReading();
+  lastReadingTick = current && rendition && !firstDisplay && !document.hidden &&
+    (!$('#dialog').open || ($('#dialog-body').classList.contains('tts-panel') && ttsState.playing && !ttsState.paused))
+    ? Date.now() : 0;
+}
+document.addEventListener('visibilitychange', () => {
+  syncReading();
+  if (!document.hidden) {
+    if (sleepDeadline) updateTimer();
+    if (!current) updateGoal();
+  }
+});
+window.addEventListener('pagehide', () => { flushReading(); lastReadingTick = 0; });
+window.addEventListener('pageshow', () => syncReading());
+$('#dialog').addEventListener('close', syncReading);
+setInterval(syncReading, 15000);
 
 try {
   const data = await get('meta');
+  downloads = await downloadedIds().catch(() => new Set());
   if (data) {
     books = data.books || [];
     annotations = data.annotations || [];
@@ -2611,10 +2829,12 @@ try {
     }
     if (catalogueUpdated) await save();
   } else {
-    books = demos;
+    books = demos.map(b => ({ ...b }));
     if (matchMedia('(prefers-color-scheme: dark)').matches) prefs.theme = 'dark';
     await save();
   }
+  list = prefs.list;
+  sort = prefs.sort;
   applyAppearance();
   const route = currentRoute();
   if (route) await restoreRoute(route);

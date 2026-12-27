@@ -292,11 +292,56 @@ async function runE2ETests() {
       }
       assert.fail(message);
     }
+    // At the minimum supported width, exercise the real controls and IndexedDB.
+    const clickText = (selector, text) => evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})]
+      .find(node => node.textContent.trim() === ${JSON.stringify(text)}).click()`);
+    const dialogClosed = '!document.querySelector("#dialog").open && !history.state.leafReader.dialog';
+    await evaluate('document.querySelector("#refine-toggle").click()');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'No horizontal overflow at 320px');
+    assert.equal(await evaluate(`(() => {
+      const language = document.querySelector('.refine select[aria-label="Language"]');
+      language.value = 'ta';
+      language.dispatchEvent(new Event('change'));
+      const input = document.querySelector('.tools input');
+      input.value = 'சட்டம்';
+      input.dispatchEvent(new Event('input'));
+      return document.querySelectorAll('#books .book').length > 0 && !document.querySelector('#shelf-reset').hidden;
+    })()`), true);
+    await evaluate('document.querySelector("#shelf-reset").click(); document.querySelector("#refine-toggle").click()');
+    const options = `[...document.querySelectorAll('#books article')].find(card => card.textContent.includes('Slowing Down'))
+      .querySelector('[aria-label="Book options"]').click()`;
+    await evaluate(options);
+    await clickText('#dialog button', 'Read later');
+    await expectEventually(dialogClosed, 'Adding to Read later should close the menu');
+    await clickText('.shelf-tabs button', 'Read later');
+    assert.equal(await evaluate('document.querySelectorAll("#books .book").length'), 1);
+    await evaluate(options);
+    await clickText('#dialog button', 'Save offline');
+    await expectEventually(dialogClosed, 'Saving an EPUB to local storage should complete');
+    await clickText('.shelf-tabs button', 'Offline');
+    assert.equal(await evaluate('document.querySelectorAll("#books .book").length'), 1);
+    assert.equal(await evaluate(`import('./js/storage.js').then(async storage =>
+      (await storage.downloadedIds()).has('demo-room') && (await storage.get('offline:demo-room')).byteLength > 0)`), true);
+    await clickText('.shelf-tabs button', 'All books');
+    console.log('✓ PASS: Narrow filters, Tamil search, Read later and IndexedDB downloads');
+
+
     await evaluate(`
       [...document.querySelectorAll('#books .book-open')]
         .find(button => button.textContent.includes('Slowing Down')).click();
     `);
     await expectEventually('!document.querySelector("#reader").hidden && document.querySelector("#reader-loading").hidden', 'Reader should render');
+
+    await evaluate('document.querySelector("#reader-more").click()');
+    assert.equal(await evaluate('document.querySelector("#timer").getBoundingClientRect().width > 0'), true);
+    await evaluate('document.querySelector("#timer").click()');
+    await clickText('.timer-group button', '5 min');
+    assert.match(await evaluate('document.querySelector("#timer-status").textContent'), /Time left/);
+    await clickText('.timer-group button', 'Off');
+    assert.equal(await evaluate('document.querySelector("#timer-status").textContent'), 'Timer off');
+    await evaluate('document.querySelector("#dismiss").click()');
+    await expectEventually(dialogClosed, 'Closing sleep timer should restore reader history');
+
 
     await evaluate('document.querySelector("#position").click()');
     await expectEventually('!document.querySelector("#jump-page-form option[value=percent]").disabled', 'Percentage mode should become available');
@@ -390,6 +435,23 @@ async function runE2ETests() {
     await expectEventually('!document.querySelector("#reader").hidden && document.querySelector("#reader-loading").hidden', 'Browser Forward should reopen the book');
     assert.deepEqual(consoleErrors, [], 'Back during opening must not cause reader errors');
     console.log('✓ PASS: Browser Back and Forward across dialogs, TOC jumps, reader, and shelves');
+
+    await evaluate('document.querySelector("#close-reader").click()');
+    await expectEventually('document.querySelector("#reader").hidden', 'Close reader for note filters');
+    await evaluate('document.querySelector("nav [data-view=annotations]").click()');
+    await evaluate(`(() => {
+      const selector = document.querySelector('.saved-tools [aria-label="Type"]');
+      selector.value = 'note';
+      selector.dispatchEvent(new Event('change'));
+    })()`);
+    assert.match(await evaluate('document.querySelector(".saved-results").textContent'), /Mobile note regression test/);
+    await evaluate('document.querySelector("#daily-goal").click(); document.querySelector(".goal-card button").click()');
+    await evaluate('document.querySelector("#dialog input").value = 35; document.querySelector("#dialog form").requestSubmit()');
+    await expectEventually(dialogClosed, 'Saving daily target should return to insights');
+    assert.equal(await evaluate('document.querySelector(".goal-card progress").max'), 2100);
+    assert.equal(await evaluate('document.querySelectorAll(".history .chart-bar-row").length'), 14);
+    assert.deepEqual(consoleErrors, [], 'Reader tools and notebook must run without uncaught errors');
+    console.log('✓ PASS: Sleep timer, notebook filtering, calendar windows and reading goals');
 
     // Check for JavaScript console errors
     console.log('\n--- JAVASCRIPT CONSOLE AUDIT ---');

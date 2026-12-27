@@ -4,6 +4,14 @@ A buildless, high-performance, distraction-free EPUB reader web application buil
 
 Live Demo: https://vaikundamani-l.github.io/leaf-reader/
 
+## What's new in 1.2
+
+- **Library** — Search across titles, authors, categories and collections. Press `/` to focus search. Open Filters for language, status, category, collection and sort order. List/grid layout and sorting persist on this device.
+- **Read later and Offline** — Open a catalogue book’s ••• menu to add it to Read later or save a local EPUB. The Offline tab lists imports and explicitly saved books. Removing the offline copy keeps the shelf entry, notes and position. Browser storage can be cleared or evicted. After restoring a backup, download catalogue copies again.
+- **Reader** — Follow the progress bar, use Compact, Balanced or Large print presets, and expand advanced typography when needed. On phones, the ••• menu contains search, listen, fullscreen where supported and the sleep timer. The timer stops speech without closing the book. Closing the reader cancels the timer. Browser background throttling may delay it.
+- **Notebook and Vocabulary** — Filter by book and annotation type, search saved text, export results as Markdown or JSON, and review words with flashcards. Practice results last for the current round.
+- **Reading insights** — Set a daily goal from 1 to 240 minutes (default 20). The streak combines all books read for at least one minute per local day. Charts include days without reading, Sunday-based weeks and calendar months. Hidden, loading and idle time are excluded from active reading.
+
 ## Features
 
 ### 📖 Reading Experience
@@ -70,6 +78,7 @@ Leaf Reader comes with an automated test suite covering regression checks, secur
 npm test
 
 # Run individual test suites
+npm run test:reading     # Shelf, exports, offline reads and calendar calculations
 npm run test:regression  # Backup ID remapping, preferences, SW offline fallback
 npm run test:unit        # Security, CSP, Manifest, TTS chunker, word cleaner, streak
 npm run test:epub        # EPUB container, OPF, and Tamil text integrity

@@ -1,9 +1,11 @@
-const CACHE = 'leaf-v19';
+const CACHE = 'leaf-v20';
 const ASSETS = [
   './',
   'index.html',
   'css/style.css',
+  'css/grove.svg',
   'js/app.js',
+  'js/reading.js',
   'js/book-navigation.js',
   'js/storage.js',
   'vendor/epub.min.js',
