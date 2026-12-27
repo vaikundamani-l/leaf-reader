@@ -1057,3 +1057,31 @@ body.dark .tts-preview { background: #29382b; color: #dce4da; }
 @media (prefers-reduced-motion: no-preference) {
   button { transition: background 0.15s, transform 0.15s; }
 }
+
+.shelf-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#shelf-reset { min-height: 44px; color: var(--accent); text-decoration: underline; }
+#shelf-reset[hidden] { display: none; }
+@media (max-width: 760px) {
+  .tools { flex-direction: column; align-items: stretch; }
+  .tools .tools-right {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 8px;
+  }
+  .tools .tools-right input { grid-column: 1 / -1; }
+  .tools .tools-right :is(input, select, button) {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 44px;
+    font-size: 16px;
+  }
+}
