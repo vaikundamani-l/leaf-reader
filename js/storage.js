@@ -84,3 +84,13 @@ export async function storageSummary(storage) {
     return null;
   }
 }
+
+// Only read keys at startup. Downloaded books can be many MB each.
+export async function downloadedIds() {
+  const d = (await db) || dbInstance || await openDB();
+  return new Promise((resolve, reject) => {
+    const req = d.transaction('data').objectStore('data').getAllKeys(IDBKeyRange.bound('offline:', 'offline:\uffff'));
+    req.onsuccess = () => resolve(new Set(req.result.map(key => key.slice('offline:'.length))));
+    req.onerror = () => reject(req.error);
+  });
+}

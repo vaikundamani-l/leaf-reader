@@ -20,32 +20,32 @@
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="#library" aria-label="Leaf Reader Library"><span>◒</span> leaf<span class="brand-sub">READER</span></a>
+    <a class="brand" href="#library" aria-label="Leaf Reader Library"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 21 15 9M5 18Q0 4 21 3q0 21-16 15Z" /></svg> leaf<span class="brand-sub">READER</span></a>
     <button id="import" class="primary" aria-label="Import EPUB books">＋ Import books</button>
     <input id="files" type="file" accept=".epub" multiple hidden>
     <p class="eyebrow">YOUR SPACE</p>
     <nav aria-label="Navigation">
-      <button data-view="library" class="active" aria-label="My library">▤ <span>My library</span><small id="count">0</small></button>
-      <button data-view="reading" aria-label="Currently reading">◷ <span>Currently reading</span></button>
-      <button data-view="favorites" aria-label="Favorites">♡ <span>Favorites</span></button>
-      <button data-view="completed" aria-label="Completed">✓ <span>Completed</span></button>
+      <button data-view="library" class="active" aria-label="My library"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 4v16M8 4v16M13 4v16M17 4l4 16" /></svg> <span>My library</span><small id="count">0</small></button>
+      <button data-view="reading" aria-label="Currently reading"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14" /></svg> <span>Reading</span></button>
+      <button data-view="favorites" aria-label="Favorites"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 21 3.5 12C-1 6 7 0 12 7c5-7 13-1 8.5 5Z" /></svg> <span>Favorites</span></button>
+      <button data-view="completed" aria-label="Completed"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" /></svg> <span>Completed</span></button>
       <hr>
-      <button data-view="annotations" aria-label="Highlights and notes">▧ <span>Highlights &amp; notes</span></button>
+      <button data-view="annotations" aria-label="Highlights and notes"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 4h10M4 4v16h16v-9M9 15l1-4 9-9 3 3-9 9Z" /></svg> <span>Notes</span></button>
       <button data-view="vocabulary" aria-label="Vocabulary">Aa <span>Vocabulary</span></button>
-      <button data-view="statistics" aria-label="Reading insights">▥ <span>Reading insights</span></button>
-      <button id="mobile-more" type="button" class="mobile-more" aria-label="More navigation options">••• <span>More</span></button>
-      <button data-view="settings" class="mobile-settings" aria-label="Settings and backup">⚙ <span>Settings</span></button>
+      <button data-view="statistics" aria-label="Reading insights"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 20V9m8 11V3m8 17v-7" /></svg> <span>Reading insights</span></button>
+      <button id="mobile-more" type="button" class="mobile-more" aria-label="More navigation options"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 12h.4m6.4 0h.4m6.4 0h.4" /></svg> <span>More</span></button>
+      <button data-view="settings" class="mobile-settings" aria-label="Settings and backup"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" /></svg> <span>Settings</span></button>
     </nav>
     <div class="sidebar-bottom">
       <div class="local"><i></i> Your books, just yours.<small>Saved on this device. No tracking.</small></div>
-      <button data-view="settings" aria-label="Open settings and backup">⚙ Settings &amp; backup</button>
+      <button data-view="settings" aria-label="Open settings and backup"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" /></svg> Settings &amp; backup</button>
     </div>
   </aside>
 
   <main id="main">
     <header>
-      <span id="breadcrumb">Your personal reading room</span>
-      <span class="header-right">A quieter kind of screen time <span class="avatar" aria-hidden="true">M</span></span>
+      <span id="breadcrumb"></span>
+      <button id="daily-goal" data-view="statistics" title="Reading insights"></button>
     </header>
     <section id="content"></section>
     <footer>Made for the joy of reading. <span>LOCAL FIRST · DISTRACTION FREE</span></footer>
@@ -56,14 +56,19 @@
       <button id="close-reader" aria-label="Return to library">← Library</button>
       <span id="reader-title"></span>
       <div>
-        <button id="toc" title="Chapters &amp; bookmarks" aria-label="Table of contents">☷</button>
-        <button id="search-book" title="Search book" aria-label="Search within book">⌕</button>
-        <button id="tts" title="Listen / Read aloud" aria-label="Listen to chapter">🔊</button>
-        <button id="bookmark" title="Bookmark" aria-label="Bookmark current page">♧</button>
+        <button id="toc" title="Chapters &amp; bookmarks" aria-label="Table of contents"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2" /></svg></button>
+        <button id="bookmark" title="Bookmark" aria-label="Bookmark current page"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5Z" /></svg></button>
         <button id="appearance" title="Appearance" aria-label="Appearance and reading settings">Aa</button>
-        <button id="focus" title="Fullscreen" aria-label="Toggle fullscreen mode">⛶</button>
+        <button id="reader-more" aria-label="More reading tools" aria-expanded="false" aria-controls="reader-extras"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 12h.4m6.4 0h.4m6.4 0h.4" /></svg></button>
+        <div id="reader-extras">
+        <button id="search-book" title="Search book" aria-label="Search within book"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6" /></svg><span>Search</span></button>
+        <button id="tts" title="Listen / Read aloud" aria-label="Listen to chapter"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 12h4v8H5a2 2 0 0 1-2-2Zm18 0h-4v8h2a2 2 0 0 0 2-2Z" /></svg><span>Listen</span></button>
+        <button id="focus" title="Fullscreen" aria-label="Toggle fullscreen mode"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg><span>Fullscreen</span></button>
+        <button id="timer" aria-label="Sleep timer">Timer</button>
+        </div>
       </div>
     </div>
+    <progress id="reader-progress" max="100" value="0" aria-label="Reading progress"></progress>
     <div id="reader-loading" class="reader-loading" hidden aria-live="polite">
       <div class="spinner"></div>
       <span id="reader-loading-text">Opening book…</span>
