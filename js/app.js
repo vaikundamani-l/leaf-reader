@@ -495,14 +495,14 @@ function renderLibrary(c) {
 
   const search = el('input');
   search.type = 'search';
-  search.placeholder = '⌕  Search your books';
+  search.placeholder = 'Search books, authors, categories…';
   search.value = query;
   search.setAttribute('aria-label', 'Search your books');
   search.oninput = () => { query = search.value; drawGrid(); };
 
   const order = el('select');
   order.setAttribute('aria-label', 'Sort books');
-  for (const [v, t] of [['recent', 'Recently added'], ['title', 'Title A–Z'], ['author', 'Author A–Z'], ['progress', 'Reading progress']]) {
+  for (const [v, t] of [['recent', 'Recently added'], ['opened', 'Recently opened'], ['title', 'Title A–Z'], ['author', 'Author A–Z'], ['progress', 'Reading progress']]) {
     const o = el('option', t);
     o.value = v;
     order.append(o);
@@ -510,7 +510,15 @@ function renderLibrary(c) {
   order.value = sort;
   order.onchange = () => { sort = order.value; drawGrid(); };
 
-  right.append(search, order, btn(list ? '▦' : '☰', () => { list = !list; render(); }));
+  const layout = btn(list ? '▦' : '☰', () => {
+    list = !list;
+    render();
+    $('#shelf-layout')?.focus();
+  });
+  layout.id = 'shelf-layout';
+  layout.title = list ? 'Switch to grid view' : 'Switch to list view';
+  layout.setAttribute('aria-label', layout.title);
+  right.append(search, order, layout);
   tools.append(right);
   c.append(tools);
 
@@ -560,6 +568,20 @@ function renderLibrary(c) {
     c.append(cs);
   }
 
+  const summary = el('div', undefined, 'shelf-summary');
+  const count = el('span');
+  count.id = 'shelf-count';
+  count.setAttribute('role', 'status');
+  const reset = btn('Clear filters', () => {
+    query = category = window.leafCollection = '';
+    filter = 'all';
+    render();
+    $('.tools input')?.focus();
+  });
+  reset.id = 'shelf-reset';
+  summary.append(count, reset);
+  c.append(summary);
+
   const grid = el('div');
   grid.id = 'books';
   c.append(grid);
@@ -572,6 +594,13 @@ function drawGrid() {
   grid.className = list ? 'list' : 'grid';
   grid.replaceChildren();
 
+  const terms = query.normalize().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = terms.length > 0 || !!category || !!window.leafCollection || filter !== 'all';
+  const matches = b => {
+    if (!terms.length) return true;
+    const fields = [b.title, b.author, b.category, b.collection].join(' ').normalize().toLowerCase();
+    return terms.every(term => fields.includes(term));
+  };
   let shown = books.filter(b =>
     (!category || b.category === category) &&
     (!window.leafCollection || b.collection === window.leafCollection) &&
@@ -580,10 +609,13 @@ function drawGrid() {
     (view !== 'reading' || (b.opened && !b.completed)) &&
     (filter !== 'own' || !b.demo) &&
     (filter !== 'demo' || b.demo) &&
-    `${b.title || ''} ${b.author || ''}`.toLowerCase().includes(query.toLowerCase())
+    matches(b)
   );
 
+  $('#shelf-count').textContent = shown.length + (shown.length === 1 ? ' book' : ' books');
+  $('#shelf-reset').hidden = !filtered;
   shown.sort((a, b) => {
+    if (sort === 'opened') return (b.opened || 0) - (a.opened || 0);
     if (sort === 'title') return (a.title || '').localeCompare(b.title || '');
     if (sort === 'author') return (a.author || '').localeCompare(b.author || '');
     if (sort === 'progress') return (b.progress || 0) - (a.progress || 0);
@@ -610,7 +642,7 @@ function drawGrid() {
   if (!shown.length) {
     const emptyBox = el('div', undefined, 'empty');
     emptyBox.append(
-      el('p', query ? `No books found matching "${query}".` : view === 'favorites' ? 'No favorite books yet. Tap ♡ on any book to add it.' : view === 'completed' ? 'No completed books yet. Finished books will appear here.' : view === 'reading' ? 'No books currently in progress. Pick any book to begin reading.' : 'No books here yet. Import an EPUB or explore sample stories to start your next chapter.'),
+      el('p', filtered ? 'No books match. Try fewer keywords or clear the filters.' : view === 'favorites' ? 'No favorite books yet. Tap ♡ on any book to add it.' : view === 'completed' ? 'No completed books yet. Finished books will appear here.' : view === 'reading' ? 'No books currently in progress. Pick any book to begin reading.' : 'No books here yet. Import an EPUB or explore sample stories to start your next chapter.'),
       btn('＋ Import an EPUB', () => $('#files')?.click(), 'primary')
     );
     grid.append(emptyBox);

@@ -1,4 +1,4 @@
-const CACHE = 'leaf-v18';
+const CACHE = 'leaf-v19';
 const ASSETS = [
   './',
   'index.html',
