@@ -1,82 +1,59 @@
-# Validation & Quality Report
+# Leaf Reader 2.0 validation
 
-## Verified Features & Test Suite Results
+## Upgrade check
 
-All automated tests have executed and passed successfully:
+Tested on 31 December 2026 with Node.js 24.24 and headless Chromium 143 on Linux. The baseline was Leaf Reader 1.2 at `aa46ec0`. The full local `npm test` run passed all ten suites.
 
-- **Navigation Regression Suite (`navigation-regression.mjs`)**:
-  - `PASS`: Internal fragments, cross-file paths, archive-root paths, external confirmation, unsafe schemes, missing anchors and single click handling.
-  - `PASS`: Saved locations are reused; duplicated and out-of-order location caches are rejected.
+A separate browser exercise installed version 1.2 under `/leaf-reader/`, saved Walden offline, favorited The Secret Garden, imported an EPUB and bookmarked a page. After a service worker update at the same origin, the library had the same 196 entries. The import ID, bytes by length, reading position, bookmark location, favorite and daily goal matched. Both the import and the saved catalogue title appeared in Offline after a disconnected reload. The imported book reopened at the saved position.
 
-- **Regression Test Suite (`regression.cjs`)**:
-  - `PASS`: Backup ID remapping, preference round-trip, invalid preference rejection.
-  - `PASS`: Reader close during fetch and close during EPUB initialization without race conditions or memory leaks.
-  - `PASS`: Service Worker online cache refresh and offline fallback.
+A second, fresh browser profile restored the 1.2 ZIP and matched the same metadata and imported EPUB length. Catalogue downloads stay on the original device. Use **Save offline** to download them again on a new device. Ordinary browsing cache entries can expire during an upgrade.
 
-- **Unit & Security Audit Suite (`tests/test-unit-security.cjs`)**:
-  - `PASS`: Content Security Policy (CSP) defined with strict resource origins in `index.html`.
-  - `PASS`: Web App Manifest (`manifest.json`) compliant with standalone PWA standards.
-  - `PASS`: Dictionary word cleaner strips surrounding punctuation and handles unicode letters safely.
-  - `PASS`: Text-to-Speech (TTS) sentence chunker partitions paragraphs into sentence units, preventing Chrome 15s freeze bug.
-  - `PASS`: Reading streak calculation across daily active reading sessions.
-  - `PASS`: ZIP Slip path traversal attack prevention (`..`, absolute paths, leading slashes).
-  - `PASS`: Book ID strict alphanumeric validation (`/^[a-zA-Z0-9_-]+$/`).
-  - `PASS`: Book cover URL injection sanitization (blocking javascript/SVG XSS vectors).
+## Measurements
 
-- **EPUB Integrity Suite (`tests/test-epub-library.cjs`)**:
-  - `PASS`: `room.epub` (3 KB, Valid container & spine)
-  - `PASS`: `alice.epub` (185 KB, Valid container & spine)
-  - `PASS`: `siddhartha.epub` (263 KB, Valid container & spine)
-  - `PASS`: `pride.epub` (595 KB, Valid container & spine)
-  - `PASS`: `walden.epub` (670 KB, Valid container & spine)
-  - `PASS`: `garden.epub` (1571 KB, Valid container & spine)
-  - `PASS`: `Sattam_Arivom_Tamil_Legal_Guide.epub` (1.8 MB, Verified Tamil unicode, OPF, and container)
-  - `PASS`: `Bhagavad-Gita-Tamil-Children-Friendly.epub` (23.2 MB, Verified Tamil unicode, OPF, and container)
+| Measurement | 1.2 | 2.0 |
+| --- | ---: | ---: |
+| Initial book cards | 195 | 24 |
+| Elements inside the shelf | 2,535 | 390 |
+| Median time for six search edits at 390 × 844 | 212.0 ms | 32.4 ms |
+| Median time for six search edits at 1440 × 940 | 48.7 ms | 34.2 ms |
+| Files requested for offline setup, summed before compression | 5.85 MB | 1.15 MB |
+| 24 MB Tamil book opening, one full-suite run | 1.6 s | 1.7 s |
 
-- **End-to-End Chrome Headless CDP Suite (`tests/test-e2e-browser.cjs`)**:
-  - `PASS`: Page load, title, and initial DOM rendering.
-  - `PASS`: Bookshelf rendering all 8 books with covers and metadata.
-  - `PASS`: Opening EPUB reader ("The Art of Slowing Down") and rendering CFI location.
-  - `PASS`: Page turn navigation (Next / Previous buttons, keyboard shortcuts, and margin tap zones).
-  - `PASS`: Table of Contents dialog with active chapter indicators.
-  - `PASS`: Appearance settings dialog (themes: Paper, Light, Sepia, Dark, OLED, Custom).
-  - `PASS`: Text-to-Speech (TTS) dialog with preview, sentence navigation, voice selector (Tamil / English), and speed controls.
-  - `PASS`: Reader exit and state cleanup.
-  - `PASS`: Reading Insights dashboard (4 summary cards, Daily / Weekly / Monthly reports).
-  - `PASS`: Vocabulary view with word definitions.
-  - `PASS`: Annotations view with highlights, bookmarks, and notes.
-  - `PASS`: Settings and backup view.
-  - `PASS`: Mobile responsive viewport emulation (375x667) verifying bottom navigation bar.
-  - `PASS`: Zero console errors or uncaught exceptions during runtime.
+For each viewport, two pages in the same Chromium process used the same 195 books with service workers disabled. The benchmark alternated version order, discarded two warm-up rounds and took the median of 13 runs. Each run set the library search field to `a`, `ar`, `art`, `ar`, `a` and then empty. Each edit dispatched an input event and read the shelf bounding rectangle to include synchronous layout. Results measure scripting and layout in an emulated viewport. They exclude network, painting and typing delays.
 
-- **Large EPUB Performance Suite (`tests/test-large-epub.cjs`)**:
-  - `PASS`: 24 MB Tamil Bhagavad Gita (Children-friendly) opened and rendered initial view in under 1 second.
-  - `PASS`: No memory leaks or location regeneration stalls.
+The offline setup estimate sums the versioned service worker asset list, counting the HTML for both its URLs. The new worker installs a small starter book and fetches other catalogue books on demand. Explicit saves use IndexedDB. The single large-book timings do not establish a speed improvement for EPUB decompression or first display.
 
-- **Affected EPUB Full Integration Suite (`tests/test-affected-epub-integration.cjs`)**:
-  - `PASS`: EPUB import, SHA-256 duplicate check, and metadata parsed successfully.
-  - `PASS`: Reader opened successfully with rendered cover image and Tamil typography.
-  - `PASS`: Chapter page ranges in Table of Contents are distinct and accurate (110 chapters, 97 distinct ranges, not uniform `pp. 1–564`).
-  - `PASS`: Navigated to TOC destination (`பகுதி 1: இந்திய அரசியலமைப்பு` / Lesson P05) with active chapter label and progress matching reading position.
-  - `PASS`: All 1,717 internal content links stay inside the reader frame with 0 external website prompts and 0 new tabs/windows.
-  - `PASS`: Theme contrast in dark mode applies to `html`, `body`, headings, cards, notices, and links (`html` & `body` match `#202622`).
-  - `PASS`: Mobile layout adapts responsively at 375x667 with bottom thumb navigation.
-  - `PASS`: Reopening book repeatedly preserves stable page counts (564 locations, never doubled to 1128) and restores exact reading progress.
-  - `PASS`: Page traversal through final pages of book reached 100% completion.
+## Findings and fixes
 
-## Running Tests Locally
+| Finding | Change and verification |
+| --- | --- |
+| Searching recreated the complete shelf and normalized every title repeatedly. | Render in batches and reuse normalized text until the title, author, category or collection changes. A browser test finds a book outside the first batch. |
+| Chapter lookup repeatedly scanned all chapter locations. | Sort chapter positions once per book, use binary search and reuse calculated ranges. Cover duplicate and out-of-order positions. |
+| Partial indexes could produce changing page totals. | Use section and local page information until the full location index is ready. Keep progress visible with long titles. |
+| In-book search waited for every section and could unload shared documents. | Publish highlighted results progressively, support cancellation and avoid unloading the reader's document. A disconnected search of Walden found 151 whole-word matches for “woods”. A Tamil guide search reached the 300-result cap and navigated to a result. |
+| The Tamil import test sometimes opened the catalogue edition before the import finished. | Wait for the imported record and open the same ID throughout. The guide retained 564 locations and reopened twice at page 8. The test also requires reaching 100%. |
+| A swipe test could land on a verse link or pass because indexing changed the footer. | Find a non-interactive touch area and compare actual EPUB locations before and after gestures. |
+| The deployment job listed only four test commands. | The pull request workflow runs the complete npm suite. The deployment workflow should use the same entry point. |
 
-```bash
+## Reproduce the automated checks
+
+Use Node.js 22 or later and Chrome or Chromium. Set `CHROME_BIN` if needed. Set `ARTIFACT_SCREENSHOTS` to keep integration screenshots outside the source tree.
+
+```sh
 npm test
 ```
 
-Or run individual test suites:
-```bash
-npm run test:navigation  # Link resolution, external confirmation, location cache validation
-npm run test:regression  # Backup ID remapping, preferences, SW offline fallback
-npm run test:unit        # Security, CSP, Manifest, TTS chunker, word cleaner, streak
-npm run test:epub        # EPUB container, OPF, and Tamil text integrity
-npm run test:e2e         # Headless Chrome CDP browser automation
-npm run test:large       # Large EPUB loading and navigation performance
-npm run test:affected    # Tamil Legal Guide end-to-end integration and navigation suite
-```
+| npm script | Coverage |
+| --- | --- |
+| `test:reading` | Language and shelf filters, offline reads, notebook export and reading history |
+| `test:library` | Collections, search, cancellation, chapter lookup and the offline shell |
+| `test:navigation` | EPUB links, location validation and recovery |
+| `test:regression` | Backups, preferences, close during open and storage errors |
+| `test:unit` | Manifest, policy declarations, word cleanup and archive checks |
+| `test:epub` | Structure and metadata of eight sample EPUBs |
+| `test:categories` | All 195 catalogue paths across 15 categories |
+| `test:e2e` | Browser navigation, controls, notes, search, downloads, collections and reading goals |
+| `test:large` | Large Tamil EPUB, mobile swipes, continuous scrolling and theme contrast |
+| `test:affected` | Imported Tamil guide, chapter ranges, internal link navigation, stable reopen and final pages |
+
+Additional Chromium layout checks covered 16 widths from 320 to 1,920 pixels. Physical phones, Safari, Firefox, installed-device speech voices and external dictionary services were outside this run.

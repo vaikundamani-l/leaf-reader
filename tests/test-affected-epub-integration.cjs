@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const ROOT_DIR = path.join(__dirname, '..');
 const FIXTURE_EPUB = path.join(__dirname, 'fixtures', 'Sattam_Arivom_Tamil_Legal_Guide.epub');
-const ARTIFACT_SCREENSHOTS = process.env.ARTIFACT_SCREENSHOTS || (fs.existsSync('/home/shadow-khan/.gemini/antigravity-cli/brain/c6cfbfd5-0415-4034-b984-626a8c85787b') ? path.join('/home/shadow-khan/.gemini/antigravity-cli/brain/c6cfbfd5-0415-4034-b984-626a8c85787b', 'screenshots') : path.join(__dirname, '..', 'screenshots'));
+const ARTIFACT_SCREENSHOTS = process.env.ARTIFACT_SCREENSHOTS || path.join(__dirname, '..', 'screenshots');
 
 const PORT = 8135;
 const CHROME_PORT = 9245;
@@ -171,23 +171,23 @@ async function runAffectedEpubIntegration() {
       })()
     `);
 
-    // Wait for book to appear on shelf
-    let bookCardFound = false;
-    for (let i = 0; i < 50; i++) {
+    // A catalogue copy has the same title. Wait for the actual import to commit.
+    let importedId;
+    for (let i = 0; i < 60 && !importedId; i++) {
       await new Promise(r => setTimeout(r, 200));
-      bookCardFound = await evaluate(`
-        Array.from(document.querySelectorAll('#books article.book')).some(el => el.textContent.includes('சட்டம்') || el.textContent.includes('Sattam'))
-      `);
-      if (bookCardFound) break;
+      importedId = await evaluate(`import('./js/storage.js').then(async ({get}) =>
+        (await get('meta')).books.find(b => !b.demo && b.title.includes('சட்டம்'))?.id)`);
     }
-    assert.ok(bookCardFound, 'Imported book must appear on library bookshelf');
-    console.log('✓ PASS: EPUB import, SHA-256 duplicate check, and metadata parsed successfully');
+    assert.ok(importedId, 'Expected the local Tamil guide to finish importing');
+    console.log('✓ PASS: Imported Tamil guide stored with a unique ID');
 
+    async function openImport() {
+      const selector = '#books article[data-book-id="' + importedId + '"] .book-open';
+      await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+      assert.equal(await evaluate('history.state.leafReader.bookId'), importedId);
+    }
     console.log('3. Opening book in reader frame...');
-    await evaluate(`
-      const card = Array.from(document.querySelectorAll('#books article.book')).find(el => el.textContent.includes('சட்டம்') || el.textContent.includes('Sattam'));
-      card.querySelector('button.book-open').click();
-    `);
+    await openImport();
 
     let readerReady = false;
     for (let i = 0; i < 60; i++) {
@@ -382,12 +382,7 @@ async function runAffectedEpubIntegration() {
     await new Promise(r => setTimeout(r, 600));
 
     // Reopen 1st time
-    await evaluate(`
-      (() => {
-        const card = Array.from(document.querySelectorAll('#books article.book')).find(el => el.textContent.includes('சட்டம்') || el.textContent.includes('Sattam'));
-        card.querySelector('button.book-open').click();
-      })()
-    `);
+    await openImport();
     for (let i = 0; i < 40; i++) {
       await new Promise(r => setTimeout(r, 200));
       const pos = await evaluate('document.getElementById("position")?.textContent');
@@ -401,12 +396,7 @@ async function runAffectedEpubIntegration() {
     await new Promise(r => setTimeout(r, 600));
 
     // Reopen 2nd time
-    await evaluate(`
-      (() => {
-        const card = Array.from(document.querySelectorAll('#books article.book')).find(el => el.textContent.includes('சட்டம்') || el.textContent.includes('Sattam'));
-        card.querySelector('button.book-open').click();
-      })()
-    `);
+    await openImport();
     for (let i = 0; i < 40; i++) {
       await new Promise(r => setTimeout(r, 200));
       const pos = await evaluate('document.getElementById("position")?.textContent');
@@ -419,7 +409,7 @@ async function runAffectedEpubIntegration() {
       (async () => {
         const { get } = await import('./js/storage.js');
         const meta = await get('meta');
-        const book = meta.books.find(b => b.title.includes('சட்டம்') || b.title.includes('Sattam'));
+        const book = meta.books.find(b => b.id === ${JSON.stringify(importedId)});
         const locs = typeof book.locations === 'string' ? JSON.parse(book.locations) : book.locations;
         return {
           progress: book.progress,
@@ -430,6 +420,7 @@ async function runAffectedEpubIntegration() {
     console.log('Storage stats after reopens:', storageStats);
     assert.equal(storageStats.locationsLength, 564, 'Locations length must remain exactly 564 and never double to 1128');
     assert.ok(storageStats.progress > 0 && storageStats.progress < 100, `Progress must be restored accurately, got ${storageStats.progress}%`);
+    assert.equal(posBefore, posReopened1, 'First reopen must restore the position before closing');
     assert.equal(posReopened1, posReopened2, 'Saved reading position must be identical on repeat reopens');
     console.log('✓ PASS: Repeatedly reopening book preserves stable page counts, locations length, and reading position');
 
@@ -462,7 +453,7 @@ async function runAffectedEpubIntegration() {
       await new Promise(r => setTimeout(r, 300));
     }
     console.log(`Final traversed position: ${await evaluate("document.getElementById('position')?.textContent")}`);
-    assert.ok(reachedEnd || pagesTraversed > 0, 'Page traversal must navigate to final pages of book');
+    assert.ok(reachedEnd, 'Page traversal must navigate to final pages of book');
     console.log(`✓ PASS: Navigated pages through final pages of book (${pagesTraversed} pages traversed)`);
     await takeScreenshot('06-final-page-end.png');
 

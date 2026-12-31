@@ -166,6 +166,24 @@ async function runE2ETests() {
     assert.ok(bookCount >= 6, `Expected at least 6 books, found ${bookCount}`);
     console.log(`✓ PASS: Bookshelf rendered ${bookCount} books`);
 
+    assert.equal(bookCount, 24, 'Limit the first render to one batch');
+    assert.equal(await evaluate('document.querySelector("#shelf-count").textContent'), '195 books');
+    await evaluate('document.querySelector(".more-books button").click()');
+    assert.equal(await evaluate('document.querySelectorAll("#books article").length'), 48);
+    await evaluate(`(() => {
+      const input = document.querySelector('.shelf-search input');
+      input.value = 'Adam Smith Wealth';
+      input.dispatchEvent(new Event('input'));
+    })()`);
+    assert.equal(await evaluate('document.querySelector("#shelf-count").textContent'), '1 book');
+    assert.match(await evaluate('document.querySelector("#books").textContent'), /Wealth of Nations/);
+    await evaluate('document.querySelector("#shelf-reset").click(); document.querySelector(".feature-controls button:last-child").click()');
+    assert.equal(await evaluate('document.querySelector(".hero h2").textContent'), 'Walden');
+    await evaluate('document.querySelector("#theme-toggle").click()');
+    assert.ok(await evaluate('document.body.classList.contains("dark")'));
+    await evaluate('document.querySelector("#theme-toggle").click()');
+    console.log('✓ PASS: Shelf batches, full catalogue search, spotlight and theme switch');
+
     // Test 3: Open sample book
     console.log('2. Opening sample book "The Art of Slowing Down"...');
     await evaluate(`
@@ -363,6 +381,17 @@ async function runE2ETests() {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await expectEventually('document.querySelector("#dialog-body").textContent.includes("matches")', 'Enter should submit book search');
+    await expectEventually('document.querySelector(".search-results mark") !== null', 'Show highlighted results');
+    await evaluate(`(() => {
+      const form = document.querySelector('.book-search-form');
+      form.querySelector('input').value = 'THE';
+      form.querySelectorAll('input[type=checkbox]').forEach(option => option.checked = true);
+      form.requestSubmit();
+    })()`);
+    await expectEventually('document.querySelector(".search-progress button").hidden', 'Scoped search must finish');
+    assert.ok(await evaluate(`[...document.querySelectorAll('.search-results mark')].every(node => node.textContent === 'THE')`));
+    await evaluate(`document.querySelector('.book-search-form').requestSubmit(); document.querySelector('.search-progress button').click()`);
+    assert.match(await evaluate('document.querySelector(".search-progress span").textContent'), /Stopped/);
     await evaluate('document.querySelector("#dismiss").click()');
 
     await evaluate(`
@@ -452,6 +481,28 @@ async function runE2ETests() {
     assert.equal(await evaluate('document.querySelectorAll(".history .chart-bar-row").length'), 14);
     assert.deepEqual(consoleErrors, [], 'Reader tools and notebook must run without uncaught errors');
     console.log('✓ PASS: Sleep timer, notebook filtering, calendar windows and reading goals');
+
+    await evaluate('document.querySelector("#mobile-more").click()');
+    await clickText('#dialog button', 'Collections');
+    await evaluate(`(() => {
+      document.querySelector('.create-collection').click();
+      const form = document.querySelector('.collection-form');
+      form.querySelector('input').value = 'Weekend';
+      form.querySelector('.collection-options input').click();
+      const search = form.querySelector('input[type=search]');
+      search.value = 'சட்டம்';
+      search.dispatchEvent(new Event('input'));
+      form.querySelector('.collection-options input').click();
+      form.requestSubmit();
+    })()`);
+    await expectEventually(dialogClosed, 'Saving the collection should close the dialog');
+    assert.equal(await evaluate(`import('./js/storage.js').then(async ({get}) =>
+      (await get('meta')).books.filter(b => b.collection === 'Weekend').length)`), 2);
+    await evaluate('document.querySelector(".collection-row button").click()');
+    assert.equal(await evaluate('document.querySelectorAll("#books .book").length'), 2);
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
+    assert.deepEqual(consoleErrors, []);
+    console.log('✓ PASS: Mobile collection selection across searches, persistence and filtering');
 
     // Check for JavaScript console errors
     console.log('\n--- JAVASCRIPT CONSOLE AUDIT ---');

@@ -116,3 +116,18 @@ export async function displayWithResumeRecovery(display, target, active = () => 
     return true;
   }
 }
+
+// A TOC may be out of spine order or contain several entries for one address.
+// Keep its original display order and search a separate, stable sorted array.
+export function chapterAt(book, boundary, compare) {
+  const entries = book.leafSortedChapters ??= book.leafChapterPositions
+    .filter(item => item.cfi)
+    .sort((a, b) => compare(a.cfi, b.cfi));
+  let low = 0, high = entries.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (compare(entries[middle].cfi, boundary) <= 0) low = middle + 1;
+    else high = middle;
+  }
+  return entries[low - 1] || null;
+}

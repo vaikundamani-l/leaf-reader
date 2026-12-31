@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(__dirname+'/js/app.js','utf8');
 async function main(){
- const start=source.indexOf('const idMap=new Map();'),end=source.indexOf("await save();applyAppearance();render();toast('Backup restored')",start);
+ const start=source.indexOf('const idMap = new Map();'),end=source.indexOf('    await save();',start);
  const helper=source.slice(source.indexOf('function restorePreferences('),source.indexOf('function settingsPage('));
  const context={books:[{id:'local',hash:'same'}],annotations:[],vocabulary:[],sessions:[],prefs:{},data:{books:[{id:'backup',hash:'same'}],annotations:[{id:'note',bookId:'backup'}],vocabulary:[],sessions:[{id:'session',bookId:'backup',seconds:15}],prefs:{font:'Arial',target:'hi',spread:'auto',align:'justify',theme:'custom',customBg:'#123456',customFg:'#eeeeee',flow:'scrolled-doc',size:999,line:1.8}},langs:{ta:'Tamil',hi:'Hindi'},palettes:{paper:[]}};
  vm.createContext(context);
