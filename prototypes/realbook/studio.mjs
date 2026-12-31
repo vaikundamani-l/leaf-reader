@@ -1,6 +1,7 @@
 import { chapters, pages, pad, readProgress, releaseTurn } from './edition.mjs';
 import { mix, clamp } from './model.mjs';
 import { cloth, papers, pageTexture } from './print.mjs';
+import { mobileView } from './mobile.mjs';
 import { renderer } from './renderer.mjs';
 
 const icons = {
@@ -45,9 +46,12 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>$('status').textContent='',3600);
 }
-function label() {
+function pageRange() {
   const first=prefs.spread*2+1;
-  return pad(first)+'–'+pad(first+1)+' / '+pages;
+  return pad(first)+'–'+pad(first+1);
+}
+function label() {
+  return pageRange()+' / '+pages;
 }
 function renderText() {
   const [title,place,quote,...text]=chapters[prefs.spread];
@@ -89,7 +93,9 @@ function controls() {
   pressed($('three'),!flat);
   $('prev').disabled=prefs.spread===0;
   $('next').disabled=prefs.spread===chapters.length-1;
-  $('contents').textContent=label();
+  const range=document.createElement('span');
+  range.textContent=pageRange();
+  $('contents').replaceChildren(range,' / '+pages);
   $('contents').ariaLabel='Pages '+label()+'. Choose a chapter';
   scene.ariaLabel=opened?'The Quiet Wild, '+chapters[prefs.spread][0]+', pages '+label():'The Quiet Wild, interactive hardback';
   const zoom=flat?fontScale:pose.zoom;
@@ -106,6 +112,7 @@ function fallback() {
   animation=gesture=null;
   points.clear();
   prefs.mode='classic';
+  phoneView.leave();
   $('three').disabled=true;
   $('three').title='WebGL 2 is unavailable';
   renderText();
@@ -174,6 +181,7 @@ function reset() {
 function openBook(open) {
   if(busy()||classic()||open===prefs.open)return;
   orbit=false;
+  if(open)void phoneView.enter();
   move(home(open),940,()=>{
     prefs.open=open;
     sync();
@@ -181,7 +189,10 @@ function openBook(open) {
   });
 }
 function switchMode(mode) {
-  if(mode===prefs.mode||points.size)return;
+  if(points.size)return;
+  if(mode==='book')void phoneView.enter();
+  else phoneView.leave();
+  if(mode===prefs.mode)return;
   animation=null;
   orbit=false;
   prefs.mode=mode;
@@ -322,6 +333,10 @@ function pair() {
 }
 function localPoint(e) {
   const rect=scene.getBoundingClientRect();
+  // Invert the quarter turn used when the OS keeps a portrait screen.
+  if(document.body.classList.contains('turned')){
+    return {x:e.clientY-rect.top,y:rect.right-e.clientX};
+  }
   return {x:e.clientX-rect.left,y:e.clientY-rect.top};
 }
 scene.addEventListener('pointerdown',e=>{
@@ -482,19 +497,15 @@ $('help').onclick=()=>{
   add('p','Drag the cover to rotate the book. Tap it to open. To inspect the open book, switch on Rotate, then tap Rotate again to return to reading.');
   add('p','Drag from either page toward the other. Let go early to cancel or flick to finish. Tap a page to turn it. Tap the page numbers to choose a chapter.');
   add('p','Pinch or scroll to zoom. When enlarged, drag to pan. With two fingers, move together to tilt or rotate.');
+  add('p','On a phone, tap RealBook 3D or open the cover for a full landscape view. Tap the fullscreen icon to leave it, or switch to Classic.');
   add('p','Classic uses selectable text. Use + and − to adjust its size. Both modes share your chapter on this device.');
   add('p','Keyboard · Left and right arrows turn pages, R resets the view, C closes the cover, and + or − changes the scale.');
 };
-$('full').hidden=!document.fullscreenEnabled;
-$('full').onclick=async()=>{
-  try {
-    if(document.fullscreenElement)await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
-  }catch{toast('Fullscreen is unavailable in this window.');}
-};
-document.addEventListener('fullscreenchange',()=>pressed($('full'),Boolean(document.fullscreenElement)));
+const phoneView=mobileView($('full'),toast,requestPaint);
+$('full').onclick=()=>phoneView.toggle(!classic());
 document.addEventListener('keydown',e=>{
   if(panel.open||e.altKey||e.metaKey||e.ctrlKey)return;
+  if(e.key==='Escape'&&phoneView.active())phoneView.leave();
   const action={
     ArrowLeft:()=>turn(-1), ArrowRight:()=>turn(1),
     '+':()=>zoomBy(1.2),'=':()=>zoomBy(1.2),'-':()=>zoomBy(1/1.2),

@@ -63,6 +63,32 @@ async function run() {
       await delay(350);
       assert.ok(await evaluate('document.querySelector("#open").hidden'));
       assert.ok(await evaluate('!document.querySelector("#panel").open'));
+      // Exercise the in-page orientation fallback without fullscreen privileges.
+      await click('#classic');
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: 390, height: 844, deviceScaleFactor: 1, mobile: true,
+      });
+      await evaluate(`(() => {
+        Object.defineProperty(document, 'fullscreenEnabled', { value: false });
+        Object.defineProperty(screen.orientation, 'lock', {
+          value: async () => { throw Error('Orientation lock denied'); },
+        });
+      })()`);
+      await click('#three');
+      await delay(200);
+      assert.ok(await evaluate('document.body.matches(".wide.turned")'));
+      assert.equal(await evaluate('document.querySelector("#scene").clientWidth'), 844);
+      assert.equal(await evaluate('document.querySelector("#scene").clientHeight'), 390);
+      for (const [type, y] of [['touchStart', 608], ['touchMove', 402], ['touchMove', 234], ['touchEnd', 0]]) {
+        await send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 165, y }] : [] });
+      }
+      await delay(250);
+      assert.equal(await evaluate('document.querySelector("#contents").textContent'), '03–04 / 16');
+      await click('#classic');
+      await expectTitle('A map of rain');
+      assert.ok(await evaluate('!document.body.matches(".wide, .turned")'));
+      await send('Emulation.clearDeviceMetricsOverride');
+      console.log('PASS landscape fallback, rotated touch input and Classic restoration');
       // The browser helper creates a temporary, empty profile per test.
       await evaluate('localStorage.removeItem("leaf-prototype:quiet-wild:v1")');
       console.log('PASS WebGL startup, reduced motion, both directions and mode switching');

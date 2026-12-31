@@ -6,8 +6,8 @@ const { Script } = require('node:vm');
 function buildRealBook() {
   const dir = path.join(__dirname, '..', 'prototypes', 'realbook');
   const read = file => fs.readFileSync(path.join(dir, file), 'utf8');
-  // These five modules have named exports, no cycles and no external imports.
-  const modules = ['edition', 'model', 'print', 'renderer', 'studio'];
+  // These modules have named exports, no cycles and no external imports.
+  const modules = ['edition', 'model', 'print', 'renderer', 'mobile', 'studio'];
   const sources = modules.map(name => read(name + '.mjs')
     .replace(/^import \{[^}]*\} from '\.\/\w+\.mjs';$/gm, '')
     .replace(/^export /gm, ''));

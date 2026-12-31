@@ -6,6 +6,7 @@ An offline prototype for reviewing the feel of a book in Leaf Reader. It include
 
 Run `npm run prototype` from the repository root. Open `dist/RealBook-3D.html` in a browser with JavaScript enabled. This file contains all code and artwork. It makes no network requests. Use a regular browser if your file preview blocks scripts.
 
+- On a phone, tap **RealBook 3D** or open the cover to enter landscape fullscreen. If the browser blocks rotation, the reader turns sideways within the available display. Turn your phone to read. The browser may keep its own controls visible. Use the green exit button to leave landscape or switch to **Classic** to return to text at the same chapter.
 - Drag horizontally to inspect the spine or back. Drag vertically to tilt. Use **Open book** or tap the cover.
 - Drag a corner toward the other page. Let go early to cancel or flick to finish. Tap either page or press an arrow key to turn. Select the page numbers for chapters.
 - Pinch or scroll to zoom. Drag an enlarged spread to pan. Use **Rotate** to inspect the open book. Select it again to return to reading.

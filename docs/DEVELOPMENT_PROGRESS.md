@@ -42,3 +42,10 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 - Final offline verification exposed a touch interaction specific to instant opening. The browser could deliver the follow-up click to the chapter chooser after the cover disappeared. Native activation now gets priority and a short fallback handles suppressed clicks after a rotation.
 - Verified normal and pointer-only activation, pinch zoom, reset, last-page boundaries, Classic resume and mobile rotation on the revised standalone file. Added a browser regression test for reduced-motion touch input. The full GitHub suite passed checkpoint 05. See draft PR #19 for the checks on this update.
 - Resume with device review of the offline build. No production integration or release has taken place.
+
+## 07 · Mobile fullscreen landscape — complete
+
+- Selecting RealBook 3D or opening its cover on a phone requests fullscreen and a landscape orientation lock from that gesture. Side controls leave the full viewport height available to the book. When the browser refuses, the reader rotates inside a portrait viewport and translates touch input into book coordinates.
+- Returning to Classic releases the orientation lock and exits fullscreen opened by the reader. The green exit control leaves landscape while keeping 3D. Existing desktop controls and production 2.1 remain unchanged.
+- Passed the geometry and browser tests, including rotated swipes and chapter persistence. Checked the offline HTML in Chromium with touch emulation at 390 × 844, 844 × 390 and 568 × 320, native fullscreen, a simulated successful lock and denied permissions. Production staging still contains 254 files. Physical phone testing remains open.
+- Resume from draft PR #19 on feature/realbook-3d. The next review is physical phone usability, followed by EPUB integration planning.

@@ -63,7 +63,7 @@ canvas {width:100%;height:100%;display:block;position:absolute;inset:0;}
 .group+.group {border-left:1px solid var(--line);padding-left:10px;}
 #open {padding:0 22px;font-size:15px;font-weight:550;min-height:46px;}
 #zoom {font-size:13px;font-variant-numeric:tabular-nums;min-width:59px;}
-#contents {font:600 15px Georgia,serif; min-width:113px; background:#e9eee9; color:var(--green);}
+#contents {gap:4px;font:600 15px Georgia,serif; min-width:113px; background:#e9eee9; color:var(--green);}
 #close {border-left:1px solid var(--line);border-radius:0 30px 30px 0;}
 #reader {width:min(100%,850px);flex:1;overflow:auto;min-height:0;padding:12px 16px 22px;scrollbar-width:thin;}
 article {padding:clamp(28px,6vw,84px);font:1.35rem/1.76 Georgia,serif;color:#233e36;border-radius:6px;box-shadow:var(--shadow);}
@@ -138,4 +138,63 @@ body:is([data-desk="walnut"],[data-desk="midnight"]) .tools button {background:#
   .brand {font-size:18px;gap:4px;}
   .tools button {min-width:38px;padding:0 8px;}
   #dock .navigation svg {width:17px;}
+}
+
+/* Keep the entire short axis for the book, with tools in the side margins. */
+#workspace {display:contents;}
+.wide #workspace {
+  --start:max(8px,env(safe-area-inset-left));
+  --end:max(8px,env(safe-area-inset-right));
+  position:fixed; inset:0; width:100vw; height:100vh; width:100dvw; height:100dvh;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.turned #workspace {
+  --start:max(8px,env(safe-area-inset-top));
+  --end:max(8px,env(safe-area-inset-bottom));
+  width:100vh; height:100vw; width:100dvh; height:100dvw;
+  transform-origin:top left; transform:translateX(100vw) rotate(90deg);
+}
+.turned dialog {
+  transform:rotate(90deg); width:min(420px,90dvh);
+  max-width:90dvh; max-height:94dvw; margin:auto; inset:-100vmax;
+}
+.wide main {padding:0;}
+.wide #stage {width:100%;height:100%;}
+.wide #hint,.wide .brand,.wide #views,.wide #three,.wide #zoom {display:none;}
+.wide header,.wide #dock {
+  display:flex; flex-direction:column; position:absolute; top:50%; transform:translateY(-50%);
+  width:54px; gap:2px; padding:5px 3px; border-radius:28px; z-index:1;
+  background:var(--panel); color:var(--green); box-shadow:var(--shadow); border:1px solid #ffffffab;
+}
+.wide header {left:var(--start);}
+.wide #dock {right:var(--end);}
+.wide .tools,.wide #dock .group {flex-direction:column;padding:0;border:0;gap:0;}
+.wide .modes {
+  position:static; transform:none; border:none; background:none; padding:0; box-shadow:none;
+}
+.wide #workspace button {
+  min-width:0; min-height:0; width:44px; height:clamp(36px,11vmin,46px);
+  padding:0; border:none; border-radius:22px; gap:2px; flex-direction:column;
+}
+.wide #workspace .tools button {background:none;}
+.wide #workspace #classic,.wide #workspace #open {
+  font:600 10px Arial,sans-serif; height:52px; line-height:1.1;
+}
+.wide #workspace #classic {background:#e9eee9;}
+.wide #workspace #open {font-size:0;}
+.wide #workspace #open svg {display:block;}
+.wide #workspace #open::after {content:"Open";font:600 10px Arial,sans-serif;}
+.wide #workspace #contents {
+  min-width:0; font-size:12px; line-height:1.12;
+  white-space:nowrap; padding-inline:2px; height:42px;
+}
+.wide #workspace #full {background:var(--green);color:white;}
+.wide #workspace #prev svg,.wide #workspace #next svg {width:20px;}
+.wide #workspace .navigation {order:-1;}
+.wide #workspace .navigation + .scale,.wide #workspace .orbit {border-top:1px solid var(--line);}
+.wide #workspace #reset {display:none;}
+.wide #workspace #dock #open {min-width:0; padding:0;}
+.wide #status {bottom:8px;z-index:2;}
+@media(max-width:302px),(max-height:302px) {
+  .wide #dock .scale {display:none;}
 }

@@ -217,7 +217,8 @@ export function renderer(canvas, ground) {
 
   function draw(state) {
     const {open,spread,cover,paper,lamp,turn}=state;
-    const rect=canvas.getBoundingClientRect();
+    // Backing dimensions use layout space even when CSS rotates the phone UI.
+    const rect={width:canvas.clientWidth,height:canvas.clientHeight};
     if(rect.width===0 || !rect.height)return;
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(3500000/(rect.width*rect.height)));
     const w=Math.round(rect.width*dpr), h=Math.round(rect.height*dpr);
