@@ -1,3 +1,4 @@
+import { loadReader } from '../shared/formats.js';
 import { sanitizeDocument } from './content.js';
 import { displayWithResumeRecovery, prepareBookChapters, restoreBookLocations } from './navigation.js';
 import { $, el } from '../shared/dom.js';
@@ -61,7 +62,11 @@ export function createReader({
       }
       disposeReader();
 
-      const data = await bookBytes(b, store.downloads);
+      const local = !b.demo || store.downloads.has(b.id);
+      const [data, ePub] = await Promise.all([
+        store.reopen.take(b, local) ?? bookBytes(b, store.downloads),
+        loadReader(),
+      ]);
       if (!active()) return;
       if (!data) throw Error('Book data is missing. Please import it again.');
 
@@ -145,6 +150,7 @@ export function createReader({
       const recovered = await session.firstDisplay;
       if (!active()) return;
       session.firstDisplay = null;
+      if (!document.hidden) store.reopen.remember(b, data, local);
       if (recovered) toast('Saved reading position unavailable. Opened from the beginning.');
 
       if (loader) loader.hidden = true;
@@ -161,7 +167,15 @@ export function createReader({
           if (active()) position.updateReaderStatus(session.rendition?.currentLocation());
         } catch {}
         if (!active()) return;
-        if (!restoredLocations) await openedBook.locations.generate(600);
+        if (!restoredLocations) {
+          // Give the first page a paint before indexing the rest of the spine.
+          await new Promise(resolve => {
+            if (window.requestIdleCallback) window.requestIdleCallback(resolve, { timeout: 350 });
+            else setTimeout(resolve, 32);
+          });
+          if (!active()) return;
+          await openedBook.locations.generate(600);
+        }
         if (!active()) return;
         openedBook.leafLocationsReady = Boolean(openedBook.locations.length());
         if (!restoredLocations) b.locations = openedBook.locations.save();
@@ -208,6 +222,7 @@ export function createReader({
     window.speechSynthesis?.cancel();
     disposeReader();
     session.current = null;
+    controls?.quiet(false);
     render();
     if (session.returnFocus) $(session.returnFocus)?.focus({ preventScroll: true });
     session.returnFocus = null;

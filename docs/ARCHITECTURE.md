@@ -1,6 +1,6 @@
 # Leaf Reader architecture
 
-Leaf Reader runs as native browser modules. The HTML shell, manifest and service worker stay at the site root so existing installs keep their origin and scope. All URLs are relative to that root, including on GitHub Pages under `/leaf-reader/`. Node.js runs the local server, release checks and tests. The browser loads the source files directly.
+Leaf Reader runs as native browser modules. The HTML shell, manifest and service worker stay at the site root so existing installs keep their origin and scope. All URLs are relative to that root, including on GitHub Pages under `/leaf-reader/`. Node.js runs the local server, release checks and tests. The browser loads the source files directly. The backup controller uses a dynamic import. The format loader in `src/shared/formats.js` shares in-flight requests for the two classic vendor scripts. Both remain part of the offline shell.
 
 ## Start here
 
@@ -37,7 +37,7 @@ IndexedDB uses database `leaf-reader`, version 1, object store `data`.
 | Imported book ID | Original EPUB bytes |
 | `offline:<catalogue ID>` | Explicitly downloaded catalogue EPUB bytes |
 
-The initial download index reads keys only. The library also checks `removed_<catalogue ID>` in local storage to respect removed catalogue titles. Keep catalogue IDs stable across title and path changes. Reconciliation updates paths and categories while preserving edited titles and reading data.
+The initial download index reads keys only. A transient one-book cache in `src/reader/reopen.js` is excluded from metadata and backups. The reader clears it when the document is hidden, when the source changes or when an offline copy is removed. The library also checks `removed_<catalogue ID>` in local storage to respect removed catalogue titles. Keep catalogue IDs stable across title and path changes. Reconciliation updates paths and categories while preserving edited titles and reading data.
 
 A version 1 ZIP contains `leaf.json` and imported files under `books/`. Restore validates the archive before asking to merge, matches existing records by ID or hash, and remaps annotation and session references. Explicit offline copies can be downloaded again after a restore.
 

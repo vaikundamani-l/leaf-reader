@@ -19,8 +19,6 @@
   <link rel="stylesheet" href="assets/styles/study.css">
   <link rel="stylesheet" href="assets/styles/layout.css">
   <link rel="stylesheet" href="assets/styles/library.css">
-  <script defer src="vendor/jszip.min.js"></script>
-  <script defer src="vendor/epub.min.js"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -78,6 +76,7 @@
         <button id="search-book" title="Search book" aria-label="Search within book"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6" /></svg><span>Search</span></button>
         <button id="tts" title="Listen / Read aloud" aria-label="Listen to chapter"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 12h4v8H5a2 2 0 0 1-2-2Zm18 0h-4v8h2a2 2 0 0 0 2-2Z" /></svg><span>Listen</span></button>
         <button id="focus" title="Fullscreen" aria-label="Toggle fullscreen mode"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg><span>Fullscreen</span></button>
+        <button id="quiet" title="Quiet mode (Q)" aria-label="Enter quiet mode" aria-keyshortcuts="Q"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Quiet mode</span></button>
         <button id="timer" aria-label="Sleep timer">Timer</button>
         </div>
       </div>
@@ -89,6 +88,7 @@
     </div>
     <div id="viewer" role="region" aria-label="Book reading page"></div>
     <div class="reader-bottom">
+      <button id="leave-quiet" hidden aria-label="Exit quiet mode">Exit quiet</button>
       <button id="previous" aria-label="Previous page">← Previous</button>
       <button id="reader-back" type="button" title="Back to previous reading location" aria-label="Back to previous reading location" hidden>↶</button>
       <span id="position" tabindex="0" role="button" aria-label="Jump to page number or percentage">Opening book…</span>

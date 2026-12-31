@@ -1,5 +1,5 @@
-import { palettes } from '../settings/preferences.js';
-import { $, btn, el, field, icon } from '../shared/dom.js';
+import { fonts, fontStack, palettes, validFont } from '../settings/preferences.js';
+import { $, btn, el, field, icon, selectControl } from '../shared/dom.js';
 import { safe } from '../shared/feedback.js';
 
 export function createAppearance({ router, session, store }) {
@@ -109,7 +109,7 @@ export function createAppearance({ router, session, store }) {
       body: {
         background: bg + ' !important',
         color: fg + ' !important',
-        'font-family': store.prefs.font + ' !important',
+        'font-family': fontStack(store.prefs) + ' !important',
         'font-size': store.prefs.size + 'px !important',
         'line-height': store.prefs.line + ' !important',
         padding: store.prefs.margin + 'px !important',
@@ -206,7 +206,7 @@ export function createAppearance({ router, session, store }) {
     }
     d.append(el('h3', 'Type presets'), presets);
     const advanced = el('details');
-    advanced.append(el('summary', 'Spacing, alignment and custom colors'));
+    advanced.append(el('summary', 'Custom font, spacing, alignment and colors'));
 
     for (const [label, key, min, max, step] of [
       ['Font size', 'size', 12, 32, 1],
@@ -237,14 +237,36 @@ export function createAppearance({ router, session, store }) {
     }
 
     const f = el('select');
-    ['Georgia', 'Arial', 'Times New Roman', 'serif', 'sans-serif'].forEach(t => f.append(el('option', t)));
+    f.setAttribute('aria-label', 'Typeface');
+    fonts.forEach(t => f.append(el('option', t)));
     f.value = store.prefs.font;
     f.onchange = () => {
+      store.prefs.localFont = local.value = '';
       store.prefs.font = f.value;
       applyAppearance();
       store.save();
     };
     field(d, 'Typeface', f);
+    const local = el('input');
+    local.maxLength = 64;
+    local.placeholder = 'For example, Noto Serif Tamil';
+    local.value = store.prefs.localFont;
+    local.onchange = () => {
+      const name = local.value.trim();
+      local.value = name;
+      if (name && !validFont(name)) {
+        local.value = store.prefs.localFont;
+        local.setCustomValidity('Use letters, numbers, spaces, underscores or hyphens.');
+        local.reportValidity();
+        return;
+      }
+      store.prefs.localFont = name;
+      applyAppearance();
+      store.save();
+    };
+    local.oninput = () => local.setCustomValidity('');
+    field(advanced, 'Installed font name', local);
+    advanced.append(el('small', 'Overrides Typeface. If unavailable, your device uses a fallback. Clear to reset.'));
 
     const align = el('select');
     ['left', 'justify', 'center'].forEach(t => align.append(el('option', t)));
@@ -311,6 +333,16 @@ export function createAppearance({ router, session, store }) {
       store.save();
     };
     field(d, 'Page layout', spread);
+    for (const [key, label, choices] of [
+      ['motion', 'Page transition', [['turn', 'Page turn'], ['fade', 'Fade'], ['none', 'Instant']]],
+      ['swipes', 'Swipe navigation', [['both', 'Horizontal and vertical'], ['horizontal', 'Horizontal only'], ['off', 'Off']]],
+    ]) {
+      field(d, label, selectControl(label, choices, store.prefs[key], value => {
+        store.prefs[key] = value;
+        store.save();
+      }));
+    }
+    d.append(el('small', 'Continuous scroll keeps vertical scrolling. Reduced motion disables transitions.', 'muted'));
     d.append(advanced);
     d.append(el('p', 'Your preferences and reading position are saved automatically.', 'muted'));
   }

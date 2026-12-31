@@ -1,3 +1,4 @@
+import { loadReader } from '../shared/formats.js';
 import { $ } from '../shared/dom.js';
 import { toast } from '../shared/feedback.js';
 import { uid } from '../shared/id.js';
@@ -28,7 +29,8 @@ export function bindImports({ render, store }) {
           toast('This book is already in your library.');
           continue;
         }
-        const zip = await JSZip.loadAsync(data);
+        const ePub = await loadReader();
+        const zip = await globalThis.JSZip.loadAsync(data);
         checkArchive(zip, 'EPUB');
         if (!zip.file('META-INF/container.xml')) throw Error('This file is not a valid EPUB.');
         temp = ePub(data);

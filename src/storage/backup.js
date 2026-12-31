@@ -11,7 +11,7 @@ export function isSafeCoverUrl(cover) {
   return typeof cover === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(cover);
 }
 
-export async function exportBackup(store, zip = new JSZip(), read = get) {
+export async function exportBackup(store, zip, read = get) {
   zip.file('leaf.json', JSON.stringify({ version: 1, ...metadata(store) }));
   for (const b of store.books.filter(b => !b.demo)) {
     const data = await read(b.id);

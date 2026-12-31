@@ -1,8 +1,18 @@
-# Leaf Reader 2.0
+# Leaf Reader 2.1
 
 Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js, JSZip and IndexedDB. It needs no build step, account or application server. Reading data stays in the browser. Dictionary lookups and translations contact external services when you choose those tools.
 
 [Open the published reader](https://vaikundamani-l.github.io/leaf-reader/) · [Architecture guide](docs/ARCHITECTURE.md) · [Test results and upgrade notes](docs/VALIDATION.md)
+
+## What's new in 2.1
+
+- **Quiet mode** hides the top bar while keeping page turns and an exit available. Select Quiet mode in the reader toolbar, under More on phones, or press Q. Use Escape or Exit quiet to return. Quiet mode ends when the reader closes.
+- **Page transitions and swipes** are under Aa. Choose Page turn, Fade or Instant. Use both swipe directions, horizontal only, or buttons and keys only. Continuous scroll preserves vertical scrolling. Reduced motion disables transitions.
+- **Reading timeline** opens when you select the footer position or press G. Drag to preview a destination and choose Go to commit. The slider works with sections while indexing, then pages or percentages.
+- **Mist and Tamil typography** add a muted green theme and Tamil serif and sans-serif stacks. Under Aa → Custom font, enter the name of a font installed on your device. The browser uses a fallback when needed. No fonts are downloaded.
+- **Startup and reopening** defer EPUB, ZIP and backup code until needed. One recent archive can be reused in memory. To keep a title available offline, use Save offline.
+
+[2.1 benchmarks and checks](docs/RELEASE-2.1.md)
 
 ## What's new in 2.0
 
@@ -100,6 +110,7 @@ Set `CHROME_BIN` to the Chrome or Chromium executable if it is outside your path
 npm run test:core      # Unit, integration, catalogue and offline checks
 npm run test:browser   # Three browser suites
 npm test               # Both groups
+npm run benchmark      # Initial shelf scripts and three opens of the large Tamil EPUB
 npm run stage          # Prepare the public site in _site/
 ```
 

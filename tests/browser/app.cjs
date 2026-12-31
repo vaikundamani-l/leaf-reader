@@ -59,6 +59,8 @@ async function runE2ETests() {
     await evaluate('document.querySelector("#theme-toggle").click()');
     console.log('✓ PASS: Shelf batches, full catalogue search, spotlight and theme switch');
 
+    assert.equal(await evaluate('Boolean(window.ePub || window.JSZip)'), false, 'Defer archive libraries until use');
+
     // Test 3: Open sample book
     console.log('2. Opening sample book "The Art of Slowing Down"...');
     await evaluate(`
@@ -103,6 +105,13 @@ async function runE2ETests() {
     console.log(`✓ PASS: Appearance dialog rendered with ${swatchesCount} theme swatches`);
     await evaluate('document.getElementById("dismiss").click()');
     await new Promise(r => setTimeout(r, 300));
+
+    await evaluate('document.querySelector("#quiet").click()');
+    assert.equal(await evaluate('document.querySelector(".reader-top").getClientRects().length'), 0);
+    assert.ok(await evaluate('document.querySelector("#leave-quiet").getBoundingClientRect().width > 0'));
+    await evaluate('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))');
+    assert.ok(await evaluate('document.querySelector("#leave-quiet").hidden'));
+    console.log('PASS quiet mode and keyboard exit');
 
     // Test 7: Text-to-Speech (TTS) controls
     console.log('6. Testing Text-to-Speech (TTS) panel...');
@@ -243,7 +252,12 @@ async function runE2ETests() {
         const form = document.querySelector('#jump-page-form');
         form.querySelector('select').value = 'percent';
         form.querySelector('select').dispatchEvent(new Event('change'));
-        form.querySelector('input').value = '50';
+        const timeline = form.querySelector('#reading-timeline');
+        timeline.value = '50';
+        timeline.dispatchEvent(new Event('input'));
+        if (form.querySelector('input[type=number]').value !== '50' || form.querySelector('output').textContent !== '50%') {
+          throw Error('Timeline did not preview 50%');
+        }
         form.requestSubmit();
       })()
     `);

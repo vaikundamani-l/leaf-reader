@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { createReopenCache } from '../../src/reader/reopen.js';
+import { swipeDirection } from '../../src/reader/turns.js';
+import { defaultPreferences, restorePreferences, fontStack } from '../../src/settings/preferences.js';
+
+const prefs = {...defaultPreferences};
+assert.equal(swipeDirection(-64, 0, prefs, false), 1);
+assert.equal(swipeDirection(-64, 0, prefs, true), -1);
+assert.equal(swipeDirection(0, -65, prefs, false), 1);
+assert.equal(swipeDirection(-62, -60, prefs, false), 0);
+restorePreferences(prefs, {font:'Tamil serif', motion:'fade', swipes:'horizontal',theme:'mist'});
+assert.match(fontStack(prefs), /Noto Serif Tamil/);
+assert.equal(prefs.motion,'fade');
+assert.equal(prefs.theme,'mist');
+assert.equal(swipeDirection(0, 90, prefs, false), 0);
+restorePreferences(prefs, {localFont:'தமிழ்',swipes:'off'});
+restorePreferences(prefs, {localFont:'injected;}', motion:'invalid'});
+assert.equal(fontStack(prefs),'"தமிழ்", serif');
+assert.equal(prefs.motion,'fade');
+assert.equal(swipeDirection(100, 0, prefs, false), 0);
+
+const cache = createReopenCache(2);
+const book = {path:'test.epub'};
+const bytes = new ArrayBuffer(40);
+cache.remember(book, bytes, true);
+assert.equal(cache.take(book,true),bytes);
+assert.equal(cache.take(book,true),undefined);
+cache.remember(book, bytes, true);
+assert.equal(cache.take(book,false),undefined);
+cache.remember(book, {byteLength:5*1024*1024}, true);
+assert.equal(cache.take(book,true),undefined);
+cache.remember(book,bytes,true);
+cache.clear();
+assert.equal(cache.take(book,true),undefined);
+console.log('PASS swipe directions, restored typefaces and bounded archive reuse');

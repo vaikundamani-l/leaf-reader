@@ -25,13 +25,17 @@ for (const file of files) {
   }
 }
 
-// All application imports are static relative paths, served as native ES modules.
+// Follow both static imports and lazy imports with literal module paths.
 const visited = new Set();
 function visit(file, stack = []) {
   assert.ok(!stack.includes(file), 'Circular imports ' + [...stack, file].join(' → '));
   if (visited.has(file)) return;
   visited.add(file);
-  for (const [, url] of read(file).matchAll(/^import\s+(?:[^;]*?\s+from\s+)?['"]([^'"]+)['"]/gm)) {
+  const imports = [
+    ...read(file).matchAll(/\bimport\(['"]([^'"]+)['"]\)/g),
+    ...read(file).matchAll(/^import\s+(?:[^;]*?\s+from\s+)?['"]([^'"]+)['"]/gm),
+  ];
+  for (const [, url] of imports) {
     assert.ok(url.startsWith('.'), 'Non-relative module ' + url);
     visit(resolve(file, url), [...stack, file]);
   }
