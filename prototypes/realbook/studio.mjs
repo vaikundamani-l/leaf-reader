@@ -191,12 +191,15 @@ function switchMode(mode) {
 }
 $('classic').onclick=()=>switchMode('classic');
 $('three').onclick=()=>switchMode('book');
-$('open').onclick=()=>openBook(true);
-// Chrome can suppress the compatibility click immediately after a flick.
-// Keep keyboard activation and accept a stationary touch inside Open as well.
-// openBook ignores the following click while opening or already open.
+// Prefer native activation. Chrome can suppress a tap's compatibility click
+// immediately after a flick. Give that click time to arrive before falling
+// back, so an instant turn cannot redirect it to the new chapter button.
 const opener=$('open');
-let press;
+let press,tapTimer;
+opener.onclick=()=>{
+  clearTimeout(tapTimer);
+  openBook(true);
+};
 opener.onpointerdown=e=>{
   if(e.isPrimary&&e.pointerType==='touch')press=e;
 };
@@ -206,7 +209,11 @@ opener.onpointerup=e=>{
   press=null;
   if(!start||start.pointerId!==e.pointerId)return;
   if(Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>9)return;
-  if(opener.contains(document.elementFromPoint(e.clientX,e.clientY)))openBook(true);
+  if(!opener.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
+  clearTimeout(tapTimer);
+  tapTimer=setTimeout(()=>{
+    if(!panel.open&&!opener.hidden)openBook(true);
+  },200);
 };
 $('close').onclick=()=>openBook(false);
 $('orbit').onclick=()=>{

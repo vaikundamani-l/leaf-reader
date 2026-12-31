@@ -36,3 +36,9 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 - Checked offline loading, cover rotation, page curl, cancellation, keyboard navigation, settings, chapter restoration, mode changes, WebGL context loss and fallback in Chromium. Used emulated phone viewports including 320, 390 and 844 pixels wide. Physical Android and iOS performance remain unverified.
 - Ran `npm run stage` (254 public files, prototype and dist excluded) and `npm test`. The first run found a pre-existing test race when the large EPUB replaces its frame body. Guarded the missing body in the poll, preserved the original assertion and passed the full rerun. Reran the focused geometry, browser and touch tests after final adjustments.
 - Resume at review of the prototype and device feedback. For integration, first establish a mapping between EPUB locations and rendered sheets, then test chapter transitions, selection, highlights and bookmarks with Classic as the default. Keep the prototype branch separate from release until reviewed.
+
+## 06 · Touch and reduced motion — complete
+
+- Final offline verification exposed a touch interaction specific to instant opening. The browser could deliver the follow-up click to the chapter chooser after the cover disappeared. Native activation now gets priority and a short fallback handles suppressed clicks after a rotation.
+- Verified normal and pointer-only activation, pinch zoom, reset, last-page boundaries, Classic resume and mobile rotation on the revised standalone file. Added a browser regression test for reduced-motion touch input. The full GitHub suite passed checkpoint 05. See draft PR #19 for the checks on this update.
+- Resume with device review of the offline build. No production integration or release has taken place.

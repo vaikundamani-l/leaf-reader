@@ -40,7 +40,9 @@ async function run() {
           opener.dispatchEvent(new PointerEvent(type, props));
         }
       })()`);
+      await delay(250);
       assert.ok(await evaluate('document.querySelector("#open").hidden'));
+      assert.ok(await evaluate('!document.querySelector("#panel").open'));
       await click('#next');
       assert.equal(await evaluate('document.querySelector("#contents").textContent'), '03–04 / 16');
       await click('#classic');
@@ -49,6 +51,18 @@ async function run() {
       await click('#prev');
       await click('#close');
       assert.ok(await evaluate('!document.querySelector("#open").hidden'));
+      // With instant opening, the native click must stay on Open and
+      // never activate the chapter menu that appears in the same place.
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+      const center = await evaluate(`(() => {
+        const rect = document.querySelector('#open').getBoundingClientRect();
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      })()`);
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await delay(350);
+      assert.ok(await evaluate('document.querySelector("#open").hidden'));
+      assert.ok(await evaluate('!document.querySelector("#panel").open'));
       // The browser helper creates a temporary, empty profile per test.
       await evaluate('localStorage.removeItem("leaf-prototype:quiet-wild:v1")');
       console.log('PASS WebGL startup, reduced motion, both directions and mode switching');
