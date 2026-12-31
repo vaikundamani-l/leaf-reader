@@ -1,0 +1,9 @@
+# Keep offline cache fingerprints stable across development platforms.
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.svg text eol=lf
+*.epub binary
+*.webp binary
+*.png binary

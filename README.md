@@ -1,10 +1,18 @@
-# Leaf Reader
+# Leaf Reader 2.0
 
-A buildless, high-performance, distraction-free EPUB reader web application built with native JavaScript modules, EPUB.js, JSZip, IndexedDB, and Service Worker. Runs 100% locally on your device with no backend servers, no user accounts, and zero tracking.
+Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js, JSZip and IndexedDB. It needs no build step, account or application server. Reading data stays in the browser. Dictionary lookups and translations contact external services when you choose those tools.
 
-Live Demo: https://vaikundamani-l.github.io/leaf-reader/
+[Open the published reader](https://vaikundamani-l.github.io/leaf-reader/) · [Architecture guide](docs/ARCHITECTURE.md) · [Test results and upgrade notes](docs/VALIDATION.md)
 
-## What's new in 1.2
+## What's new in 2.0
+
+- **Bookshelf** opens with 24 books. Search and filters cover the entire library. Use **Show more books** to browse another batch. The featured book controls move through unfinished books, Read later and the remaining shelf in that order.
+- **Collections** lets you choose several books, search while keeping your selection, rename a collection or remove the grouping. Each book can belong to one collection. On a phone, open **More → Collections**. To move just one book, use **Book options → Set collection**.
+- **In-book search** shows matching passages as they arrive. Press `s` in the reader, enter a phrase and press Enter. Choose **Whole words**, **Match case** or **Current section** to narrow the results. Stop keeps results already found. Select a highlighted result to jump there. The result limit is 300.
+- **Appearance and progress** adds a theme switch beside the reading goal. Before the EPUB index is ready, the footer shows your current section. Once ready, the page count represents stable EPUB text locations, which can differ from printed pages and screen turns.
+- **Offline use** requires an initial online visit for setup. Import a local EPUB or choose **Save offline** on each catalogue book you need. Opening a catalogue book alone no longer saves a permanent offline copy. The app includes a small starter title. The database and version 1 backup format remain compatible.
+
+## Everyday controls
 
 - **Library** — Search across titles, authors, categories and collections. Press `/` to focus search. Open Filters for language, status, category, collection and sort order. List/grid layout and sorting persist on this device.
 - **Read later and Offline** — Open a catalogue book’s ••• menu to add it to Read later or save a local EPUB. The Offline tab lists imports and explicitly saved books. Removing the offline copy keeps the shelf entry, notes and position. Browser storage can be cleared or evicted. After restoring a backup, download catalogue copies again.
@@ -16,7 +24,7 @@ Live Demo: https://vaikundamani-l.github.io/leaf-reader/
 
 ### 📖 Reading Experience
 - **Multi-file EPUB Import**: Drag and drop or file picker import with SHA-256 duplicate detection, zip-slip/zip-bomb protection, and cover extraction.
-- **Fast Large Book Engine**: Optimized location caching enables large EPUBs to open in under 1 second.
+- **Fast Large Book Engine**: Saved location indexes can be reused on open. First-open time depends on the EPUB and device.
 - **Fluid Navigation**: Next/Previous buttons, keyboard shortcuts (`ArrowLeft`/`ArrowRight`, `PageUp`/`PageDown`, `Space`, `g` jump), and mobile swipe gestures.
 - **Table of Contents & Bookmarks**: Dynamic TOC with active chapter highlighting, page number ranges, and instant jump.
 - **Custom Appearance**: Paper, Light, Sepia, Dark, OLED, and Custom themes with font family, font size, weight, line height, letter spacing, paragraph margins, and alignment controls. Single-page and two-page spread layouts.
@@ -42,54 +50,57 @@ Live Demo: https://vaikundamani-l.github.io/leaf-reader/
 - **Book Breakdown**: Reading time and percentage read per book.
 
 ### 🔒 Security & Privacy First
-- **Content Security Policy (CSP)**: Strict resource isolation preventing unauthorized script execution or data exfiltration.
-- **EPUB Content Sandbox**: Iframes strip active scripts, event handlers (`on*`), and dangerous URL schemes (`javascript:`, `data:`).
-- **ZIP Slip & Bomb Protection**: Archive limits and path traversal checks prevent malicious files from escaping boundaries or exhausting system memory.
+- **Content Security Policy (CSP)**: Restricts script, image and network sources.
+- **EPUB Content Sandbox**: The reader disables scripted content and removes scripts, event handlers and embedded frames before rendering chapters.
+- **ZIP Slip & Bomb Protection**: Imports and restores check declared archive sizes and entry counts. Restore also checks file paths and record fields.
 - **Local-First**: All books, notes, and metrics remain in device IndexedDB.
 
 ### 💾 Backup & Restore
 - Full export and restore of library EPUBs, reading locations, highlights, notes, vocabulary, and preferences in a single `.zip` file with integrity checks and duplicate resolution.
 
-### 📱 Responsive & Accessible (WCAG 2.2 AA)
+### 📱 Responsive layout and accessibility
 - Responsive layout adapting seamlessly from mobile (320px–480px) with bottom thumb navigation to tablets and wide desktop screens.
-- WCAG 2.2 AA compliant contrast ratios across all default themes.
-- Full keyboard navigation and ARIA landmarks/roles.
+- Reader tests check contrast on selected text and panels in all default themes.
+- Keyboard shortcuts, focus indicators, form labels and navigation landmarks.
 
 ### 📲 Installable App
 - Install Leaf Reader from **Settings → Install app**, or use the browser's **Install app / Add to Home screen** command.
 - Runs in a standalone app window on supported Android, Chrome, Edge, Windows, Linux, and macOS devices.
 - On iPhone and iPad, open Leaf Reader in Safari and choose **Share → Add to Home Screen**.
-- The app shell works offline after its first successful load; imported EPUBs remain in local browser storage.
+- The app shell works offline once the service worker finishes installing. Imported EPUBs remain in local browser storage.
 
-## Running Locally
+## Project structure
 
-From the project root:
-```bash
-python3 -m http.server 8080
-```
-Open http://127.0.0.1:8080 in your browser. (HTTPS or localhost is required for Service Worker and clipboard features).
+[The architecture guide](docs/ARCHITECTURE.md) maps each feature to its source files and explains storage, offline updates and the release workflow.
 
-## Testing
+| Location | Purpose |
+| --- | --- |
+| [src/main.js](src/main.js) and [src/app](src/app/) | Application startup, history, dialogs and page rendering |
+| [src/library](src/library/), [src/reader](src/reader/) and [src/study](src/study/) | Bookshelf, EPUB reader, annotations and notebook |
+| [src/insights](src/insights/) and [src/settings](src/settings/) | Reading activity, goals and preferences |
+| [src/storage](src/storage/) and [src/shared](src/shared/) | Local data, backups and common UI helpers |
+| [assets](assets/), [icons](icons/), [library](library/) and [vendor](vendor/) | Styles, artwork, app icons, EPUBs and browser libraries |
+| [scripts](scripts/), [tests](tests/) and [docs](docs/) | Local server, release tooling, tests and documentation |
 
-Leaf Reader comes with an automated test suite covering regression checks, security audits, EPUB integrity, and Chrome headless end-to-end automation:
+## Running locally
 
-```bash
-# Run all tests
-npm test
+Use Node.js 22 or later. No package installation or bundler is required.
 
-# Run individual test suites
-npm run test:reading     # Shelf, exports, offline reads and calendar calculations
-npm run test:regression  # Backup ID remapping, preferences, SW offline fallback
-npm run test:unit        # Security, CSP, Manifest, TTS chunker, word cleaner, streak
-npm run test:epub        # EPUB container, OPF, and Tamil text integrity
-npm run test:e2e         # Headless Chrome CDP browser automation
-npm run test:large       # Large EPUB loading and navigation performance
+```sh
+npm start
 ```
 
-## Deployment on GitHub Pages
+Open [Leaf Reader on localhost](http://127.0.0.1:8080/). HTTPS or localhost is required for service workers and clipboard features.
 
-1. In your GitHub repository: go to **Settings** → **Pages**.
-2. Under **Build and deployment** → **Source**, select **GitHub Actions**.
-3. Push to `main` branch. The `.github/workflows/pages.yml` workflow automatically runs quality tests and deploys the static site to GitHub Pages.
+## Testing and deployment
 
-Live URL: `https://vaikundamani-l.github.io/leaf-reader/`
+Set `CHROME_BIN` to the Chrome or Chromium executable if it is outside your path. After changing app files run `npm run sync:offline` and include the updated `sw.js` in your commit.
+
+```sh
+npm run test:core      # Unit, integration, catalogue and offline checks
+npm run test:browser   # Three browser suites
+npm test               # Both groups
+npm run stage          # Prepare the public site in _site/
+```
+
+See [validation notes](docs/VALIDATION.md) for individual test commands. Set the Pages source to **GitHub Actions**. The pull request workflow checks staging and runs the full suite. The [Pages workflow](.github/workflows/pages.yml) tests and deploys pushes to `main`.

@@ -14,44 +14,58 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%2338654e'/%3E%3Ctext x='50' y='65' font-size='60' text-anchor='middle' fill='%23f7f8f4' font-family='Georgia,serif'%3E%E2%97%92%3C/text%3E%3C/svg%3E">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/style.css">
-  <script src="vendor/jszip.min.js"></script>
-  <script src="vendor/epub.min.js"></script>
+  <link rel="stylesheet" href="assets/styles/base.css">
+  <link rel="stylesheet" href="assets/styles/reader.css">
+  <link rel="stylesheet" href="assets/styles/study.css">
+  <link rel="stylesheet" href="assets/styles/layout.css">
+  <link rel="stylesheet" href="assets/styles/library.css">
+  <script defer src="vendor/jszip.min.js"></script>
+  <script defer src="vendor/epub.min.js"></script>
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="#library" aria-label="Leaf Reader Library"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 21 15 9M5 18Q0 4 21 3q0 21-16 15Z" /></svg> leaf<span class="brand-sub">READER</span></a>
-    <button id="import" class="primary" aria-label="Import EPUB books">＋ Import books</button>
+    <a class="brand" href="#library" aria-label="Leaf Reader Library">
+      <svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">
+        <path d="M17 31C8 31 3 26 3 12c7 1 12 4 14 11v8Z"/>
+        <path d="M18 23C12 11 19 5 33 3c0 16-3 23-13 26 0-6 3-12 8-19-6 5-9 10-10 13Z"/>
+      </svg>
+      <span>Leaf Reader</span>
+    </a>
+    <button id="import" class="primary" aria-label="Import EPUB books">
+      <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Import books
+    </button>
     <input id="files" type="file" accept=".epub" multiple hidden>
-    <p class="eyebrow">YOUR SPACE</p>
+    <p class="eyebrow">Bookshelf</p>
     <nav aria-label="Navigation">
       <button data-view="library" class="active" aria-label="My library"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 4v16M8 4v16M13 4v16M17 4l4 16" /></svg> <span>My library</span><small id="count">0</small></button>
       <button data-view="reading" aria-label="Currently reading"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14" /></svg> <span>Reading</span></button>
       <button data-view="favorites" aria-label="Favorites"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 21 3.5 12C-1 6 7 0 12 7c5-7 13-1 8.5 5Z" /></svg> <span>Favorites</span></button>
-      <button data-view="completed" aria-label="Completed"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" /></svg> <span>Completed</span></button>
-      <hr>
+      <button data-view="completed" aria-label="Completed"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9q2 0 4 .9M8 11l4 4 9-10" /></svg> <span>Completed</span></button>
+      <button data-view="collections" aria-label="Collections"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg> <span>Collections</span></button>
+      <p class="eyebrow">Reading tools</p>
       <button data-view="annotations" aria-label="Highlights and notes"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 4h10M4 4v16h16v-9M9 15l1-4 9-9 3 3-9 9Z" /></svg> <span>Notes</span></button>
-      <button data-view="vocabulary" aria-label="Vocabulary">Aa <span>Vocabulary</span></button>
+      <button data-view="vocabulary" aria-label="Vocabulary"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M2 18 7 5l5 13M4 13h6m5-3q6-3 6 2v6m0-5q-7-1-6 3 1 4 6 0"/></svg> <span>Vocabulary</span></button>
       <button data-view="statistics" aria-label="Reading insights"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 20V9m8 11V3m8 17v-7" /></svg> <span>Reading insights</span></button>
       <button id="mobile-more" type="button" class="mobile-more" aria-label="More navigation options"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 12h.4m6.4 0h.4m6.4 0h.4" /></svg> <span>More</span></button>
       <button data-view="settings" class="mobile-settings" aria-label="Settings and backup"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" /></svg> <span>Settings</span></button>
     </nav>
     <div class="sidebar-bottom">
-      <div class="local"><i></i> Your books, just yours.<small>Saved on this device. No tracking.</small></div>
+      <div class="local"><i></i> Saved on this device</div>
       <button data-view="settings" aria-label="Open settings and backup"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" /></svg> Settings &amp; backup</button>
     </div>
   </aside>
 
   <main id="main">
     <header>
-      <span id="breadcrumb"></span>
+      <div id="breadcrumb"></div>
       <button id="daily-goal" data-view="statistics" title="Reading insights"></button>
+      <button id="theme-toggle" type="button" aria-label="Switch theme"></button>
     </header>
     <section id="content"></section>
-    <footer>Made for the joy of reading. <span>LOCAL FIRST · DISTRACTION FREE</span></footer>
+    <footer>Leaf Reader <span>Version 2.0</span></footer>
   </main>
 
-  <section id="reader" hidden aria-label="EPUB Book Reader">
+  <section id="reader" tabindex="-1" hidden aria-label="EPUB Book Reader">
     <div class="reader-top">
       <button id="close-reader" aria-label="Return to library">← Library</button>
       <span id="reader-title"></span>
@@ -105,6 +119,6 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

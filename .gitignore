@@ -147,3 +147,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Leaf Reader generated output
+/_site/
+/screenshots/
