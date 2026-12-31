@@ -41,18 +41,24 @@ async function launchBrowser({ windowSize } = {}) {
     failure = error;
   });
 
+  // Chrome can still be writing its profile after the main process exits.
+  // Request a normal shutdown and wait for its child processes to close stdio.
+  const closed = new Promise(resolve => chrome.once('close', resolve));
   async function close() {
+    if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) {
+      if (ws?.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ id: 0, method: 'Browser.close' }));
+      } else {
+        chrome.kill('SIGTERM');
+      }
+    }
+    const timeout = setTimeout(() => chrome.kill('SIGKILL'), 5000);
+    await closed;
+    clearTimeout(timeout);
     ws?.close();
     server.close();
     server.closeAllConnections();
-    if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) {
-      const exit = once(chrome, 'exit');
-      chrome.kill('SIGTERM');
-      const timeout = setTimeout(() => chrome.kill('SIGKILL'), 3000);
-      await exit;
-      clearTimeout(timeout);
-    }
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
   }
 
   try {
