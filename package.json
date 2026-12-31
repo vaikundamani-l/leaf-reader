@@ -23,7 +23,6 @@
     "test:large": "node tests/browser/large-book.cjs",
     "test:affected": "node tests/browser/tamil-guide.cjs",
     "sync:offline": "node scripts/offline.cjs",
-    "prototype": "node scripts/build-realbook.cjs",
     "test:realbook": "node tests/unit/realbook.mjs",
     "test:realbook:browser": "node tests/browser/realbook.cjs"
   },

@@ -2,9 +2,9 @@ import { fonts, fontStack, palettes, validFont } from '../settings/preferences.j
 import { $, btn, el, field, icon, selectControl } from '../shared/dom.js';
 import { safe } from '../shared/feedback.js';
 
-export function createAppearance({ router, session, store }) {
+export function createAppearance({ router, session, store, realBook }) {
   function updateReadingGestures(contents) {
-    const action = store.prefs.flow === 'paginated' ? 'pinch-zoom' : 'pan-y pinch-zoom';
+    const action = realBook.flow() === 'paginated' ? 'pinch-zoom' : 'pan-y pinch-zoom';
     contents.document.documentElement.style.touchAction = action;
     contents.document.body.style.touchAction = action;
   }
@@ -188,6 +188,13 @@ export function createAppearance({ router, session, store }) {
       b.style.color = fg;
       sw.append(b);
     });
+    if (session.current) {
+      const view = btn(realBook.enabled() ? 'Return to Classic' : 'Open RealBook 3D', () => {
+        $('#dialog').close();
+        realBook.toggle();
+      }, 'realbook-choice');
+      d.append(view, el('small', 'RealBook fills the screen with one page. Tap the center to show controls.', 'muted'));
+    }
     d.append(sw);
     const presets = el('div', undefined, 'swatches presets');
     for (const [label, size, line, margin] of [
@@ -224,6 +231,7 @@ export function createAppearance({ router, session, store }) {
       i.max = max;
       i.step = step;
       i.value = store.prefs[key];
+      if (key === 'width' && realBook.enabled()) i.disabled = true;
       const container = key === 'size' || key === 'line' ? d : advanced;
       field(container, label, i);
       const output = el('output', i.value);
@@ -307,7 +315,8 @@ export function createAppearance({ router, session, store }) {
       o.value = v;
       mode.append(o);
     }
-    mode.value = store.prefs.flow;
+    mode.value = realBook.flow();
+    mode.disabled = realBook.enabled();
     mode.onchange = () => {
       store.prefs.flow = mode.value;
       session.rendition?.flow(store.prefs.flow);
@@ -326,7 +335,8 @@ export function createAppearance({ router, session, store }) {
       o.value = v;
       spread.append(o);
     }
-    spread.value = store.prefs.spread || 'none';
+    spread.value = realBook.spread();
+    spread.disabled = realBook.enabled();
     spread.onchange = () => {
       store.prefs.spread = spread.value;
       session.rendition?.spread(store.prefs.spread);
@@ -337,11 +347,19 @@ export function createAppearance({ router, session, store }) {
       ['motion', 'Page transition', [['turn', 'Page turn'], ['fade', 'Fade'], ['none', 'Instant']]],
       ['swipes', 'Swipe navigation', [['both', 'Horizontal and vertical'], ['horizontal', 'Horizontal only'], ['off', 'Off']]],
     ]) {
-      field(d, label, selectControl(label, choices, store.prefs[key], value => {
+      if (realBook.enabled() && key === 'motion') choices.unshift(['curl', 'Paper curl']);
+      const selected = realBook.enabled() && key === 'motion' ? session.current.pageMotion || 'curl' : store.prefs[key];
+      field(d, label, selectControl(label, choices, selected, value => {
+        if (realBook.enabled() && key === 'motion') {
+          session.current.pageMotion = value;
+          store.save();
+          return;
+        }
         store.prefs[key] = value;
         store.save();
       }));
     }
+    if (realBook.enabled()) d.append(el('small', 'Switch to Classic to change flow, page layout or reading width.', 'muted'));
     d.append(el('small', 'Continuous scroll keeps vertical scrolling. Reduced motion disables transitions.', 'muted'));
     d.append(advanced);
     d.append(el('p', 'Your preferences and reading position are saved automatically.', 'muted'));

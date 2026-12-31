@@ -10,6 +10,7 @@ export function createReader({
   controls,
   notes,
   position,
+  realBook,
   render,
   router,
   session,
@@ -44,6 +45,7 @@ export function createReader({
     const request = ++readerRequest;
     const active = () => request === readerRequest;
     try {
+      if (session.current) realBook?.dispose();
       session.current = b;
       $('#reader').hidden = false;
       $('#main').inert = true;
@@ -61,6 +63,7 @@ export function createReader({
         if (lt) lt.textContent = 'Opening ' + (b.title || 'book') + '…';
       }
       disposeReader();
+      realBook?.apply();
 
       const local = !b.demo || store.downloads.has(b.id);
       const [data, ePub] = await Promise.all([
@@ -82,8 +85,8 @@ export function createReader({
       session.rendition = openedBook.renderTo(mount, {
         width: '100%',
         height: '100%',
-        flow: store.prefs.flow,
-        spread: store.prefs.spread || 'none',
+        flow: realBook.flow(),
+        spread: realBook.spread(),
         allowScriptedContent: false,
       });
 
@@ -209,7 +212,7 @@ export function createReader({
     tools.setTimer(0);
     tools.expandTools(false);
     readerRequest++;
-    if (document.fullscreenElement === document.documentElement) document.exitFullscreen()?.catch(() => {});
+    realBook?.dispose(true);
     $('#reader').hidden = true;
     $('#main').inert = false;
     $('.sidebar').inert = false;

@@ -1,3 +1,5 @@
+import { curlPage, pageMotion } from './paper.js';
+
 export function swipeDirection(dx, dy, { flow, swipes }, rtl) {
   if (swipes === 'off') return 0;
   const x = Math.abs(dx), y = Math.abs(dy);
@@ -9,22 +11,36 @@ export function swipeDirection(dx, dy, { flow, swipes }, rtl) {
 }
 
 export function createPageTurn(session, prefs, clock) {
-  let animation;
+  let animation, turning;
   return async direction => {
     const rendition = session.rendition;
-    if (!rendition) return;
+    if (!rendition || turning === rendition) return;
     clock.noteActivity();
     const before = session.current?.cfi;
-    await (direction > 0 ? rendition.next() : rendition.prev());
-    if (rendition !== session.rendition || prefs.flow !== 'paginated' ||
-        prefs.motion === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const motion = pageMotion(session.current, prefs);
+    const rtl = session.book?.package?.metadata?.direction === 'rtl';
+    const side = rtl ? -direction : direction;
+    const navigate = () => direction > 0 ? rendition.next() : rendition.prev();
+    const paged = session.current?.realBook === true || prefs.flow === 'paginated';
+    if (!paged || motion === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return navigate();
+    }
+    if (motion === 'curl') {
+      if (direction > 0 ? rendition.location?.atEnd : rendition.location?.atStart) return;
+      turning = rendition;
+      try {
+        await curlPage(side, navigate, () => session.rendition === rendition && session.current?.realBook === true);
+      } finally {
+        if (turning === rendition) turning = null;
+      }
+      return;
+    }
+    await navigate();
     requestAnimationFrame(() => {
       if (rendition !== session.rendition || session.current?.cfi === before) return;
-      const rtl = session.book?.package?.metadata?.direction === 'rtl';
-      const side = rtl ? -direction : direction;
       const mount = document.querySelector('#viewer .reader-mount');
       animation?.cancel();
-      const from = prefs.motion === 'fade' ? { opacity: 0.55 } : {
+      const from = motion === 'fade' ? { opacity: 0.55 } : {
         transformOrigin: side > 0 ? 'left center' : 'right center',
         transform: 'perspective(1200px) rotateY(' + side * 5 + 'deg) translateX(' + side * 14 + 'px)',
         opacity: 0.75

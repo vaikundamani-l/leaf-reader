@@ -49,3 +49,11 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 - Returning to Classic releases the orientation lock and exits fullscreen opened by the reader. The green exit control leaves landscape while keeping 3D. Existing desktop controls and production 2.1 remain unchanged.
 - Passed the geometry and browser tests, including rotated swipes and chapter persistence. Checked the offline HTML in Chromium with touch emulation at 390 × 844, 844 × 390 and 568 × 320, native fullscreen, a simulated successful lock and denied permissions. Production staging still contains 254 files. Physical phone testing remains open.
 - Resume from draft PR #19 on feature/realbook-3d. The next review is physical phone usability, followed by EPUB integration planning.
+
+## 08 · Production EPUB integration — implemented
+
+- The release uses one front-facing page from the live EPUB. Removed the standalone scene, desk, orbit, cover model and prototype build. The earlier experiment remains in Git history at `2e98603`. The earlier prototype instructions above are historical.
+- Added per-book RealBook mode to the toolbar and Appearance. Tap the center to show or hide controls. Edge taps, swipes, keyboard turns, bookmarks and selectable text share the existing EPUB session. Classic remains the default.
+- Phones request fullscreen and landscape from a user gesture. If denied, use the actual available viewport. The live frame remains upright so EPUB column positions and selection coordinates stay accurate.
+- Verified the browser-snapshot page curl and corrected a clipped frame, a CFI reflow issue and a missed tap after a swipe. Local Chromium checks passed for fullscreen, portrait and landscape, turning in an EPUB, saved mode, bookmarks, motion preferences, continuous scroll restoration and offline reopening. Physical devices remain untested.
+- Release checklist for PR #19 is staging, full regression, merge of the verified head and GitHub Pages deployment. After merge, use main as the baseline for future changes.
