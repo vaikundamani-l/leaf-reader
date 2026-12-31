@@ -8,6 +8,7 @@ import { createBookMenu } from './library/options.js';
 import { createLibrary } from './library/page.js';
 import { createAppearance } from './reader/appearance.js';
 import { bindReaderControls } from './reader/controls.js';
+import { createRealBook } from './reader/realbook.js';
 import { createReader } from './reader/engine.js';
 import { createPosition } from './reader/position.js';
 import { createSpeech } from './reader/speech.js';
@@ -64,11 +65,12 @@ async function start(store) {
   });
   const tools = createTools({ router, stopSpeech: () => speech.stopTTS() });
   const speech = createSpeech({ clock, router, session, tools });
-  const styles = createAppearance({ router, session, store });
+  const realBook = createRealBook({ session, store, tools });
+  const styles = createAppearance({ router, session, store, realBook });
   const notes = createAnnotations({ router, session, store });
   const lookup = createLookup({ router, session, store });
   const position = createPosition({ notes, router, session, store });
-  const reading = { clock, notes, position, router, session, speech, store, styles, tools };
+  const reading = { clock, realBook, notes, position, router, session, speech, store, styles, tools };
   const controls = bindReaderControls({ ...reading, closeReader, lookup });
   const reader = createReader({ ...reading, controls, render });
 

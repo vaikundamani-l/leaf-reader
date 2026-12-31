@@ -1,0 +1,64 @@
+# RealBook 3D development log
+
+## Resume here
+
+Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continuation, read this file, compare the current branch and remote history, inspect the worktree and run the checks for the most recent checkpoint. Preserve any uncommitted work. Commit each finished milestone with its verification results and next task here.
+
+## 01 · Baseline and boundaries — complete
+
+- Confirmed the deployed 2.1 base and a clean worktree. The production site collects only the runtime folders listed by `scripts/site.cjs`.
+- Build an isolated interactive demo in `prototypes/realbook/`. Use original sample text and artwork. Keep the live EPUB engine, personal library, offline cache and default Classic reading path unchanged.
+- The demo should work without a network, allow switching to a readable Classic view, and require no GPU in Classic. Use real geometry for the case, spine, page blocks and turning leaves. Support mobile and desktop controls.
+- Next task is an illustrated sample edition, a geometry model and testable page state. Then connect the renderer and controls, validate the standalone build and record feedback before any production integration.
+
+## 02 · Edition and geometry — complete
+
+- Added eight original illustrated spreads, procedural cover and spine plates, bounded demo preferences, hinge geometry, perspective projection and a corner-dependent curl mesh.
+- Verified with `node tests/unit/realbook.mjs` and `node --check prototypes/realbook/print.mjs`. The first mesh test caught stretching during turns. Integrating the page curvature in the moving tangent frame fixed it.
+- Next task is to render the model and bind pointer controls. Source files are under `prototypes/realbook/`. Run this prototype independently of the production site.
+
+## 03 · WebGL renderer — complete
+
+- Built the WebGL 2 renderer, textured hard covers and spine, page edges, directional lighting, table shadows, ribbon and two-sided turning sheet. Only visible textures are retained.
+- Checked the closed, open and mid-turn render in Chromium with software WebGL. Corrected the projection distance after the first render and increased the clearance for the ribbon. The geometry tests still pass.
+- Next task is the interface, gestures, Classic view, settings and recovery when WebGL is unavailable. The interactive prototype will be separate from the live reader.
+
+## 04 · Interactive reader — complete
+
+- Connected pointer rotation, tap and drag turns in both directions, zoom and pan, keyboard controls, chapter selection, settings, Classic text, local preferences and a WebGL fallback. Page sounds are off by default. System reduced motion takes priority.
+- Ran the module UI through a local server in Chromium. Checked the cover, opening action and first spread visually and ran the JavaScript syntax check.
+- Next task is to finish the one-file build, test on simulated touch screens, test recovery and confirm the production site and regression suite remain unaffected.
+
+## 05 · Offline review build and verification — complete
+
+- Run `npm run prototype` and open `dist/RealBook-3D.html` in a browser. See `prototypes/realbook/README.md` for controls and limitations. The prototype uses the original 16-page sample only. Production 2.1 is unchanged.
+- Fixed sheet intersections near unequal stacks, shadow movement and camera clearance. Added a regression check across 101 positions per turn. Addressed a missing first tap on Open after a rapid touch rotation and tested pointer-only activation.
+- Checked offline loading, cover rotation, page curl, cancellation, keyboard navigation, settings, chapter restoration, mode changes, WebGL context loss and fallback in Chromium. Used emulated phone viewports including 320, 390 and 844 pixels wide. Physical Android and iOS performance remain unverified.
+- Ran `npm run stage` (254 public files, prototype and dist excluded) and `npm test`. The first run found a pre-existing test race when the large EPUB replaces its frame body. Guarded the missing body in the poll, preserved the original assertion and passed the full rerun. Reran the focused geometry, browser and touch tests after final adjustments.
+- Resume at review of the prototype and device feedback. For integration, first establish a mapping between EPUB locations and rendered sheets, then test chapter transitions, selection, highlights and bookmarks with Classic as the default. Keep the prototype branch separate from release until reviewed.
+
+## 06 · Touch and reduced motion — complete
+
+- Final offline verification exposed a touch interaction specific to instant opening. The browser could deliver the follow-up click to the chapter chooser after the cover disappeared. Native activation now gets priority and a short fallback handles suppressed clicks after a rotation.
+- Verified normal and pointer-only activation, pinch zoom, reset, last-page boundaries, Classic resume and mobile rotation on the revised standalone file. Added a browser regression test for reduced-motion touch input. The full GitHub suite passed checkpoint 05. See draft PR #19 for the checks on this update.
+- Resume with device review of the offline build. No production integration or release has taken place.
+
+## 07 · Mobile fullscreen landscape — complete
+
+- Selecting RealBook 3D or opening its cover on a phone requests fullscreen and a landscape orientation lock from that gesture. Side controls leave the full viewport height available to the book. When the browser refuses, the reader rotates inside a portrait viewport and translates touch input into book coordinates.
+- Returning to Classic releases the orientation lock and exits fullscreen opened by the reader. The green exit control leaves landscape while keeping 3D. Existing desktop controls and production 2.1 remain unchanged.
+- Passed the geometry and browser tests, including rotated swipes and chapter persistence. Checked the offline HTML in Chromium with touch emulation at 390 × 844, 844 × 390 and 568 × 320, native fullscreen, a simulated successful lock and denied permissions. Production staging still contains 254 files. Physical phone testing remains open.
+- Resume from draft PR #19 on feature/realbook-3d. The next review is physical phone usability, followed by EPUB integration planning.
+
+## 08 · Production EPUB integration — implemented
+
+- The release uses one front-facing page from the live EPUB. Removed the standalone scene, desk, orbit, cover model and prototype build. The earlier experiment remains in Git history at `2e98603`. The earlier prototype instructions above are historical.
+- Added per-book RealBook mode to the toolbar and Appearance. Tap the center to show or hide controls. Edge taps, swipes, keyboard turns, bookmarks and selectable text share the existing EPUB session. Classic remains the default.
+- Phones request fullscreen and landscape from a user gesture. If denied, use the actual available viewport. The live frame remains upright so EPUB column positions and selection coordinates stay accurate.
+- Verified the browser-snapshot page curl and corrected a clipped frame, a CFI reflow issue and a missed tap after a swipe. Local Chromium checks passed for fullscreen, portrait and landscape, turning in an EPUB, saved mode, bookmarks, motion preferences, continuous scroll restoration and offline reopening. Physical devices remain untested.
+- Release checklist for PR #19 is staging, full regression, merge of the verified head and GitHub Pages deployment. After merge, use main as the baseline for future changes.
+
+## 09 · Mobile selection timing and release checks
+
+- The full local suite passed. GitHub's first run reached text selection before the EPUB document was ready after a percentage jump and search. The test now waits for the route to return and validates a real selection in the loaded frame. The toolbar assertions remain in place.
+- Limited RealBook resize observation to its active mode. Classic uses its original resize behavior. Regenerated the offline cache and verified production staging. See the latest PR #19 check and the main branch deploy run for release status.

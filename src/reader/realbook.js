@@ -1,0 +1,140 @@
+import { $ } from '../shared/dom.js';
+import { safe, toast } from '../shared/feedback.js';
+
+// RealBook uses the same rendition, annotations and CFI as Classic. Only the
+// presentation belongs to a book. Global font, flow and width settings survive.
+export function createRealBook({ session, store, tools }) {
+  const reader = $('#reader');
+  const viewer = $('#viewer');
+  const button = $('#realbook-toggle');
+  const enabled = () => session.current?.realBook === true;
+  const flow = () => enabled() ? 'paginated' : store.prefs.flow;
+  const spread = () => enabled() ? 'none' : store.prefs.spread || 'none';
+  let display;
+  let resizeFrame;
+
+  function showControls(visible) {
+    reader.classList.toggle('show-controls', visible && enabled());
+    tools.expandTools(false);
+    if (!visible && reader.contains(document.activeElement) && !viewer.contains(document.activeElement)) {
+      reader.focus({ preventScroll: true });
+    }
+  }
+
+  function releaseScreen(close = false) {
+    const previous = display;
+    display = null;
+    if (previous?.locking) {
+      try { screen.orientation.unlock(); } catch { /* Already released by the browser. */ }
+    }
+    if ((close || previous?.owned) && document.fullscreenElement === document.documentElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  async function requestScreen() {
+    if (display || !matchMedia('(pointer: coarse)').matches) return;
+    const current = display = {};
+    if (!document.fullscreenElement && document.fullscreenEnabled && navigator.userActivation?.isActive !== false) {
+      try {
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        if (display !== current) {
+          if (display) display.owned = true;
+          else if (document.fullscreenElement) await document.exitFullscreen();
+          return;
+        }
+        current.owned = true;
+      } catch { /* The page still fills the available viewport. */ }
+    }
+    if (display !== current || !screen.orientation?.lock) return;
+    current.locking = true;
+    try {
+      await screen.orientation.lock('landscape');
+      if (!display) screen.orientation.unlock();
+    } catch {
+      current.locking = false;
+    }
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) releaseScreen();
+  });
+  window.addEventListener('pagehide', () => releaseScreen());
+
+  function apply(showHint = false) {
+    const active = enabled();
+    reader.classList.toggle('realbook', active);
+    reader.classList.remove('show-controls');
+    button.textContent = active ? 'Classic' : '3D';
+    button.title = active ? 'Return to Classic' : 'Open RealBook 3D';
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(active));
+    if (active) {
+      reader.classList.remove('quiet');
+      $('#leave-quiet').hidden = true;
+      void requestScreen();
+      if (showHint) toast('Tap the center for controls · Tap either edge to turn');
+    } else releaseScreen();
+  }
+
+  function resize() {
+    if (!enabled()) return;
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      const rendition = session.rendition;
+      if (!enabled() || !rendition?.location?.start || !viewer.clientWidth || !viewer.clientHeight) return;
+      rendition.resize('100%', '100%', session.current.cfi);
+    });
+  }
+
+  // A mode change also changes the space available to epub.js, even if the
+  // browser viewport itself did not resize.
+  new ResizeObserver(resize).observe(viewer);
+
+  const toggle = safe(async () => {
+    const entry = session.current;
+    const rendition = session.rendition;
+    if (!entry || !rendition || session.firstDisplay) return;
+    const anchor = entry.cfi;
+    const oldFlow = flow();
+    const oldSpread = spread();
+    entry.realBook = !enabled();
+    // Change the column policy before resizing. epub.js caches its stage
+    // size in spread(), which would otherwise leave the old frame clipped.
+    if (oldSpread !== spread()) rendition.spread(spread());
+    apply(true);
+    tools.expandTools(false);
+    $('#selection').hidden = true;
+    reader.focus({ preventScroll: true });
+    if (oldFlow !== flow()) rendition.flow(flow());
+    else rendition.resize('100%', '100%', anchor);
+    // The first relocation can precede font and column layout. Only correct
+    // the page if the original anchor is outside the new reading viewport.
+    if (anchor) {
+      await rendition.display(anchor);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (rendition !== session.rendition) return;
+      const range = rendition.getRange(anchor);
+      const frame = range?.startContainer.ownerDocument.defaultView?.frameElement;
+      if (frame) {
+        const rect = range.getBoundingClientRect();
+        const origin = frame.getBoundingClientRect();
+        const bounds = viewer.getBoundingClientRect();
+        const x = origin.left + rect.left, y = origin.top + rect.top;
+        if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) {
+          await rendition.display(anchor);
+        }
+      }
+    }
+    await store.save();
+  });
+  button.onclick = toggle;
+
+  function dispose(close = false) {
+    cancelAnimationFrame(resizeFrame);
+    releaseScreen(close);
+    reader.classList.remove('realbook', 'show-controls');
+  }
+
+  return { enabled, flow, spread, apply, dispose, toggle, showControls };
+}

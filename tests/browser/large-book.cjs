@@ -184,7 +184,7 @@ async function runLargeBookTest() {
       readingMode.dispatchEvent(new Event('change'));
       document.querySelector('#dismiss').click();
     `);
-    await waitFor('document.querySelector("#viewer iframe")?.contentDocument?.body.style.touchAction.includes("pan-y")', 'Scroll mode should allow native vertical panning');
+    await waitFor('document.querySelector("#viewer iframe")?.contentDocument?.body?.style.touchAction.includes("pan-y")', 'Scroll mode should allow native vertical panning');
     const chapterTitle = 'document.querySelector("#reader-title").textContent';
     const beforeScroll = await evaluate(chapterTitle);
     await swipeContent(false);

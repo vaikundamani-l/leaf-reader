@@ -98,7 +98,7 @@ export async function mergeBackup({ books, annotations, vocabulary, sessions, pr
             if (b[key] !== undefined) existing[key] = b[key];
           }
         }
-        for (const key of ['favorite', 'later', 'collection']) {
+        for (const key of ['favorite', 'later', 'collection', 'realBook', 'pageMotion']) {
           if (existing[key] === undefined && b[key] !== undefined) existing[key] = b[key];
         }
       }

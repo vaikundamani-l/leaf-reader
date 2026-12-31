@@ -1,0 +1,99 @@
+/* A single, front-facing leaf occupies the entire reading surface. */
+#realbook-toggle { font-weight: 650; color: var(--accent); padding-inline: 8px; }
+#realbook-toggle[aria-pressed=true], .realbook-choice {
+  background: var(--soft);
+  color: var(--text);
+  border-radius: 16px;
+}
+.realbook-choice { display: block; margin: 0 0 6px; }
+#viewer { min-height: 0; min-width: 0; }
+#reader.realbook { padding: 0; overflow: hidden; }
+#reader.realbook #viewer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  margin: 0;
+  padding: 0;
+}
+.realbook #reader-progress, .realbook #quiet { display: none; }
+.realbook .reader-loading { inset: 0; }
+.realbook .reader-top, .realbook .reader-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  box-shadow: 0 2px 14px #0001;
+}
+.realbook .reader-top { top: 0; padding-top: max(4px, env(safe-area-inset-top)); }
+.realbook .reader-bottom { bottom: 0; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+.realbook.show-controls .reader-top, .realbook.show-controls .reader-bottom { visibility: visible; }
+.realbook #reader-extras { max-height: calc(100dvh - 74px); }
+@media (max-width: 370px) {
+  .reader-top #reader-title { display: none; }
+  .reader-top > div button { min-width: 38px; }
+  .reader-top > div #realbook-toggle { font-size: 12px; padding-inline: 4px; }
+}
+
+/* Clip the outgoing snapshot along a changing crease. The back of the
+   moving leaf is a separately lit strip with a soft shadow on the next page. */
+.paper-fold {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  pointer-events: none;
+  width: 26vw;
+  transform: translateX(100vw);
+  background: linear-gradient(90deg, #0002, transparent 18%, #fff5 59%, #0001 85%, #0003), var(--bg);
+  box-shadow: 3vw 0 4vw #0003, -1vw 0 2vw #0001;
+  view-transition-name: paper;
+}
+html[data-curl] { --turn-time: 520ms; --pace: cubic-bezier(.32,.06,.26,1); }
+html[data-curl]::view-transition { pointer-events: none; overflow: clip; }
+html[data-curl]::view-transition-group(root),
+html[data-curl]::view-transition-image-pair(root),
+html[data-curl]::view-transition-new(root),
+html[data-curl]::view-transition-old(root),
+html[data-curl]::view-transition-new(paper),
+html[data-curl]::view-transition-image-pair(paper) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-curl]::view-transition-old(paper) { display: none; }
+html[data-curl]::view-transition-old(root) {
+  z-index: 1;
+  animation: peel-left var(--turn-time) var(--pace) both;
+}
+html[data-curl=previous]::view-transition-old(root) { animation-name: peel-right; }
+html[data-curl]::view-transition-group(paper), .plain-fold {
+  z-index: 2;
+  transform-origin: 0 50%;
+  animation: roll-left var(--turn-time) var(--pace) both;
+}
+html[data-curl=previous]::view-transition-group(paper),
+html[data-curl=previous] .plain-fold {
+  transform-origin: 100% 50%;
+  animation-name: roll-right;
+}
+@keyframes peel-left {
+  from { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); }
+  50% { clip-path: polygon(0 0,52% 0,41% 100%,0 100%); }
+  to { clip-path: polygon(0 0,0 0,0 100%,0 100%); }
+}
+@keyframes peel-right {
+  from { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); }
+  50% { clip-path: polygon(48% 0,100% 0,100% 100%,59% 100%); }
+  to { clip-path: polygon(100% 0,100% 0,100% 100%,100% 100%); }
+}
+@keyframes roll-left {
+  from { transform: translateX(100vw) scaleX(.02); }
+  50% { transform: translateX(34vw) skewX(-7deg) scaleX(1); }
+  to { transform: translateX(-4vw) scaleX(.03); }
+}
+@keyframes roll-right {
+  from { transform: translateX(-26vw) scaleX(.02); }
+  50% { transform: translateX(40vw) skewX(7deg) scaleX(1); }
+  to { transform: translateX(78vw) scaleX(.03); }
+}

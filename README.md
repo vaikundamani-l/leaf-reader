@@ -4,6 +4,15 @@ Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js
 
 [Open the published reader](https://vaikundamani-l.github.io/leaf-reader/) · [Architecture guide](docs/ARCHITECTURE.md) · [Test results and upgrade notes](docs/VALIDATION.md)
 
+## RealBook 3D
+
+Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. Leaf Reader remembers this choice for that book. Classic stays the default for other books.
+
+- The current EPUB page fills the screen. Swipe or tap an edge to turn. Tap the center or press Escape to show the toolbar. Choose **Classic** to restore your usual reading width, page layout and scrolling preference.
+- Phones request fullscreen landscape when entering RealBook. If the device restricts these requests, the page fits the available screen. Turn the phone to read in landscape.
+- Use **Aa → Page transition** to change the effect. Paper curl uses the browser's page snapshots when available and a lighter animation elsewhere. Reduced motion disables transitions.
+- Text selection, links, bookmarks, highlights and read-aloud use the same EPUB and reading location in both modes. A change in screen dimensions can change how text breaks across pages.
+
 ## What's new in 2.1
 
 - **Quiet mode** hides the top bar while keeping page turns and an exit available. Select Quiet mode in the reader toolbar, under More on phones, or press Q. Use Escape or Exit quiet to return. Quiet mode ends when the reader closes.
@@ -108,7 +117,7 @@ Set `CHROME_BIN` to the Chrome or Chromium executable if it is outside your path
 
 ```sh
 npm run test:core      # Unit, integration, catalogue and offline checks
-npm run test:browser   # Three browser suites
+npm run test:browser   # Four browser suites
 npm test               # Both groups
 npm run benchmark      # Initial shelf scripts and three opens of the large Tamil EPUB
 npm run stage          # Prepare the public site in _site/
