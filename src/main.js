@@ -1,3 +1,4 @@
+import { createReopenCache } from './reader/reopen.js';
 import { renderLayout } from './app/layout.js';
 import { createRouter } from './app/router.js';
 import { createClock } from './insights/clock.js';
@@ -26,6 +27,10 @@ window.addEventListener('unhandledrejection', e => {
 
 async function start(store) {
   const app = { view: 'library' };
+  store.reopen = createReopenCache();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) store.reopen.clear();
+  });
   const session = {
     current: null,
     book: null,

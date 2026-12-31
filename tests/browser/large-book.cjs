@@ -134,16 +134,20 @@ async function runLargeBookTest() {
     }
     // The verse index can land at different heights as fonts finish loading.
     // Start on page content so the gesture is not reserved for a chapter link.
-    async function swipeUp() {
+    async function swipeContent(horizontal) {
+      // Wait for visual movement before mapping viewport points into the frame.
+      await evaluate(`Promise.all(document.querySelector('#viewer').getAnimations({subtree:true})
+        .filter(a => a.effect.target?.classList.contains('reader-mount'))
+        .map(a => a.finished.catch(() => {}))).then(() => true)`);
       const point = await evaluate(`(() => {
         const frame = document.querySelector('#viewer iframe');
         const bounds = frame.getBoundingClientRect();
         const safe = (x, y) => {
           const node = frame.contentDocument.elementFromPoint(x - bounds.left, y - bounds.top);
-          return node && !node.closest('a,button,input,select,textarea,summary,audio,video,[contenteditable],.verseindex');
+          return document.elementFromPoint(x,y) === frame && node && !node.closest('a,button,input,select,textarea,summary,audio,video,[contenteditable],.verseindex');
         };
         for (const y of [330, 390, 460, 570, 640]) {
-          for (const x of [195, 110, 285]) {
+          for (const x of ${horizontal ? "[300, 265, 230, 195]" : "[195, 110, 285]"}) {
             // Chrome can adjust a touch to a nearby link even inside a small gap.
             if ([-20,0,20].every(dx => [-20,0,20].every(dy => safe(x + dx, y + dy)))) {
               return {x, y};
@@ -152,7 +156,8 @@ async function runLargeBookTest() {
         }
       })()`);
       assert.ok(point, 'Expected a non-interactive area of the page');
-      await swipe(point.x, point.y, point.x, point.y - 230);
+      if (horizontal) await swipe(point.x, point.y, 55, point.y);
+      else await swipe(point.x, point.y, point.x, point.y - 230);
     }
     const readerPosition = 'document.querySelector("#position").textContent';
     await waitFor(readerPosition + '.includes("வருந்துகிறான்")', 'Reader should be on chapter one');
@@ -166,10 +171,10 @@ async function runLargeBookTest() {
       await new Promise(resolve => setTimeout(resolve, 400));
       assert.equal(await evaluate(location), start, 'Tapping either edge must keep the current page');
     }
-    await swipe(300, 330, 90, 330);
+    await swipeContent(true);
     await waitFor(location + ' !== ' + JSON.stringify(start), 'Horizontal swipe should advance in Pages mode');
     const afterHorizontal = await evaluate(location);
-    await swipeUp();
+    await swipeContent(false);
     await waitFor(location + ' !== ' + JSON.stringify(afterHorizontal), 'Upward swipe should advance in Pages mode');
 
     await evaluate(`
@@ -182,7 +187,7 @@ async function runLargeBookTest() {
     await waitFor('document.querySelector("#viewer iframe")?.contentDocument?.body.style.touchAction.includes("pan-y")', 'Scroll mode should allow native vertical panning');
     const chapterTitle = 'document.querySelector("#reader-title").textContent';
     const beforeScroll = await evaluate(chapterTitle);
-    await swipeUp();
+    await swipeContent(false);
     await waitFor('document.querySelector("#viewer .epub-container")?.scrollTop > 0', 'Vertical swipe should scroll the chapter');
     assert.equal(await evaluate(chapterTitle), beforeScroll, 'Vertical scrolling should stay in the same chapter');
     // Allow native touch-scroll momentum to finish before starting a new gesture.
@@ -193,7 +198,7 @@ async function runLargeBookTest() {
       function moving() { clearTimeout(timer); timer = setTimeout(done, 160); }
       scroller.addEventListener('scroll', moving);
     })`);
-    await swipe(300, 330, 90, 330);
+    await swipeContent(true);
     await waitFor(chapterTitle + ' !== ' + JSON.stringify(beforeScroll), 'Horizontal swipe should advance to the next section in Scroll mode');
     await checkThemes(['.wordhelp p']);
     console.log('✓ PASS: Tamil EPUB layout, touch gestures, and contrast in all reader themes at mobile width');

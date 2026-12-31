@@ -1,7 +1,11 @@
+import { loadZip } from '../shared/formats.js';
 import { btn, download, el } from '../shared/dom.js';
 import { safe, toast } from '../shared/feedback.js';
-import { exportBackup, mergeBackup, readBackup } from '../storage/backup.js';
 import { storageSummary } from '../storage/database.js';
+
+async function backupTools() {
+  return Promise.all([loadZip(), import('../storage/backup.js')]);
+}
 
 export function createSettings({ app, insights, library, render, store, styles }) {
   let deferredInstallPrompt = null;
@@ -104,7 +108,8 @@ export function createSettings({ app, insights, library, render, store, styles }
         safe(async () => {
           toast('Preparing backup…');
 
-          const blob = await exportBackup(store);
+          const [Zip, { exportBackup }] = await backupTools();
+          const blob = await exportBackup(store, new Zip());
 
           download(blob, 'leaf-backup.zip', 'application/zip');
           toast('Backup ready');
@@ -121,7 +126,8 @@ export function createSettings({ app, insights, library, render, store, styles }
       const rawFile = file.files[0];
       if (!rawFile) return;
       file.value = '';
-      const z = await JSZip.loadAsync(rawFile);
+      const [Zip, { readBackup, mergeBackup }] = await backupTools();
+      const z = await Zip.loadAsync(rawFile);
 
       const data = await readBackup(z);
 

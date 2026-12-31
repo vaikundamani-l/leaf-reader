@@ -3,6 +3,9 @@ export const defaultPreferences = {
   list: false,
   sort: 'recent',
   font: 'Georgia',
+  swipes: 'both',
+  motion: 'turn',
+  localFont: '',
   size: 19,
   line: 1.7,
   width: 850,
@@ -18,7 +21,17 @@ export const defaultPreferences = {
   margin: 20,
 };
 
+export const fonts = ['Georgia', 'Arial', 'Times New Roman', 'serif', 'sans-serif', 'Tamil serif', 'Tamil sans'];
+export const validFont = name => typeof name === 'string' && /^[\p{L}\p{M}\p{N} _-]{1,64}$/u.test(name);
+export function fontStack({font, localFont}) {
+  if (validFont(localFont)) return '"' + localFont + '", serif';
+  if (font === 'Tamil serif') return '"Noto Serif Tamil", "Tamil MN", Latha, serif';
+  if (font === 'Tamil sans') return '"Noto Sans Tamil", "Tamil Sangam MN", Latha, sans-serif';
+  return fonts.includes(font) ? font : 'Georgia';
+}
+
 export const palettes = {
+  mist: ['#e5f0ec', '#203d38'],
   light: ['#ffffff', '#263d31'],
   paper: ['#f7f8f4', '#263d31'],
   sepia: ['#f4ead5', '#4b3b27'],
@@ -60,9 +73,12 @@ export function restorePreferences(prefs, restored = {}) {
   }
   if (typeof restored.list === 'boolean') prefs.list = restored.list;
   if (Number.isFinite(restored.goal)) prefs.goal = Math.round(prefs.goal);
+  if (restored.localFont === '' || validFont(restored.localFont)) prefs.localFont = restored.localFont;
   const allowed = {
     sort: ['recent', 'title', 'author', 'progress', 'opened'],
-    font: ['Georgia', 'Arial', 'Times New Roman', 'serif', 'sans-serif'],
+    font: fonts,
+    swipes: ['both', 'horizontal', 'off'],
+    motion: ['turn', 'fade', 'none'],
     target: Object.keys(langs),
     spread: ['none', 'auto'],
     align: ['left', 'justify', 'center'],

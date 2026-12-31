@@ -73,6 +73,30 @@ export function createPosition({ notes, router, session, store }) {
     input.required = true;
     field(form, 'Destination', input);
 
+    const timeline = el('input');
+    timeline.type = 'range';
+    timeline.id = 'reading-timeline';
+    timeline.setAttribute('aria-label', 'Preview reading destination');
+    const preview = el('output');
+    preview.setAttribute('for', timeline.id);
+    const row = el('div', undefined, 'timeline-preview');
+    row.append(el('span', 'Start'), preview, el('span', 'End'));
+    form.append(timeline, row);
+    function syncTimeline() {
+      timeline.min = input.min;
+      timeline.max = input.max;
+      timeline.value = input.value;
+      const label = mode.value === 'percent' ? timeline.value + '%'
+        : (pageCount() ? 'Page ' : 'Section ') + timeline.value + ' of ' + input.max;
+      preview.textContent = label;
+      timeline.setAttribute('aria-valuetext', label);
+    }
+    input.oninput = syncTimeline;
+    timeline.oninput = () => {
+      input.value = timeline.value;
+      syncTimeline();
+    };
+
     const hint = el('p', undefined, 'muted');
     hint.setAttribute('role', 'status');
     form.append(hint);
@@ -103,6 +127,7 @@ export function createPosition({ notes, router, session, store }) {
             ? Math.max(1, page + 1)
             : (loc?.start?.index ?? 0) + 1
       );
+      syncTimeline();
     }
     mode.onchange = fillCurrent;
     form.addEventListener('leaf:locations-ready', fillCurrent);

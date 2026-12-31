@@ -1,3 +1,4 @@
+import { loadZip } from '../shared/formats.js';
 import { collectionGroups } from './collections.js';
 import { $, btn, el, field, selectControl } from '../shared/dom.js';
 import { safe, toast } from '../shared/feedback.js';
@@ -19,8 +20,9 @@ export function createBookMenu({ render, router, session, store }) {
         if (removing) {
           await remove('offline:' + b.id);
           store.downloads.delete(b.id);
+          store.reopen.clear();
         } else {
-          const bytes = await fetchCatalogue(b);
+          const [bytes, JSZip] = await Promise.all([fetchCatalogue(b), loadZip()]);
           const archive = await JSZip.loadAsync(bytes);
           checkArchive(archive, 'EPUB');
           if (!archive.file('META-INF/container.xml')) throw Error('Invalid EPUB download.');
@@ -124,6 +126,7 @@ export function createBookMenu({ render, router, session, store }) {
         }
         await remove(b.demo ? 'offline:' + b.id : b.id);
         store.downloads.delete(b.id);
+        store.reopen.clear();
         store.books = store.books.filter(x => x.id !== b.id);
         store.annotations = store.annotations.filter(x => x.bookId !== b.id);
         await store.save();

@@ -90,7 +90,7 @@ globalThis.window = {};
 const session = {};
 const reader = createReader({
   session,
-  store: { downloads: new Set() },
+  store: { downloads: new Set(), reopen: { take: noop } },
   render: noop,
   clock: { pauseReading: noop },
   speech: { stopTTS: noop },

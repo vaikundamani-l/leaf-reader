@@ -1,3 +1,4 @@
+import { createPageTurn, swipeDirection } from './turns.js';
 import { installBookLinks, isInteractiveSwipeTarget } from './navigation.js';
 import { showBookSearch } from './search.js';
 import { $ } from '../shared/dom.js';
@@ -23,18 +24,18 @@ export function bindReaderControls({
       if (depth) history.go(-depth);
       else closeReader();
     };
-  const prevBtn = $('#previous');
-  if (prevBtn)
-    prevBtn.onclick = () => {
-      clock.noteActivity();
-      session.rendition?.prev();
-    };
-  const nextBtn = $('#next');
-  if (nextBtn)
-    nextBtn.onclick = () => {
-      clock.noteActivity();
-      session.rendition?.next();
-    };
+  const turn = safe(createPageTurn(session, store.prefs, clock));
+  $('#previous').onclick = () => turn(-1);
+  $('#next').onclick = () => turn(1);
+
+  function quiet(enabled) {
+    $('#reader').classList.toggle('quiet', enabled);
+    $('#leave-quiet').hidden = !enabled;
+    tools.expandTools(false);
+    if (session.current) (enabled ? $('#leave-quiet') : $('#appearance')).focus({preventScroll:true});
+  }
+  $('#quiet').onclick = () => quiet(true);
+  $('#leave-quiet').onclick = () => quiet(false);
   const focusBtn = $('#focus');
   if (focusBtn) {
     focusBtn.hidden = !document.fullscreenEnabled;
@@ -133,13 +134,15 @@ export function bindReaderControls({
     if (e.key === ' ' && e.target.closest?.('button, a, summary')) return;
     if (e.key === 'ArrowRight' || (e.key === ' ' && !e.shiftKey) || e.key === 'PageDown') {
       e.preventDefault();
-      session.rendition?.next();
+      turn(1);
     }
     if (e.key === 'ArrowLeft' || (e.key === ' ' && e.shiftKey) || e.key === 'PageUp') {
       e.preventDefault();
-      session.rendition?.prev();
+      turn(-1);
     }
+    if (!e.repeat && e.key.toLowerCase() === 'q') quiet($('#leave-quiet').hidden);
     if (e.key === 'Escape') {
+      if (!$('#leave-quiet').hidden) quiet(false);
       tools.expandTools(false);
       $('#selection').hidden = true;
     }
@@ -216,16 +219,11 @@ export function bindReaderControls({
         if (!touch) return;
         const dx = touch.clientX - start.x;
         const dy = touch.clientY - start.y;
-        const horizontal = Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5;
-        const vertical =
-          store.prefs.flow === 'paginated' && Math.abs(dy) >= 48 && Math.abs(dy) > Math.abs(dx) * 1.5;
-        if (!horizontal && !vertical) return;
-        if (e.cancelable) e.preventDefault();
-        clock.noteActivity();
         const rtl = openedBook.package?.metadata?.direction === 'rtl';
-        const forward = horizontal ? (rtl ? dx > 0 : dx < 0) : dy < 0;
-        if (forward) session.rendition?.next();
-        else session.rendition?.prev();
+        const direction = swipeDirection(dx, dy, store.prefs, rtl);
+        if (!direction) return;
+        if (e.cancelable) e.preventDefault();
+        turn(direction);
       },
       { passive: false }
     );
@@ -234,5 +232,5 @@ export function bindReaderControls({
       if (!contents.window.getSelection().toString()) $('#selection').hidden = true;
     });
   }
-  return { setSelectionExpanded, bindContent };
+  return { setSelectionExpanded, bindContent, quiet };
 }
