@@ -2,7 +2,7 @@
 
 Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js, JSZip and IndexedDB. It needs no build step, account or application server. Reading data stays in the browser. Dictionary lookups and translations contact external services when you choose those tools.
 
-[Open the published reader](https://vaikundamani-l.github.io/leaf-reader/) · [Test results and upgrade notes](VALIDATION.md)
+[Open the published reader](https://vaikundamani-l.github.io/leaf-reader/) · [Architecture guide](docs/ARCHITECTURE.md) · [Test results and upgrade notes](docs/VALIDATION.md)
 
 ## What's new in 2.0
 
@@ -69,39 +69,38 @@ Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js
 - On iPhone and iPad, open Leaf Reader in Safari and choose **Share → Add to Home Screen**.
 - The app shell works offline once the service worker finishes installing. Imported EPUBs remain in local browser storage.
 
-## Running Locally
+## Project structure
 
-From the project root:
-```bash
-python3 -m http.server 8080
-```
-Open http://127.0.0.1:8080 in your browser. (HTTPS or localhost is required for Service Worker and clipboard features).
+[The architecture guide](docs/ARCHITECTURE.md) maps each feature to its source files and explains storage, offline updates and the release workflow.
 
-## Testing
+| Location | Purpose |
+| --- | --- |
+| [src/main.js](src/main.js) and [src/app](src/app/) | Application startup, history, dialogs and page rendering |
+| [src/library](src/library/), [src/reader](src/reader/) and [src/study](src/study/) | Bookshelf, EPUB reader, annotations and notebook |
+| [src/insights](src/insights/) and [src/settings](src/settings/) | Reading activity, goals and preferences |
+| [src/storage](src/storage/) and [src/shared](src/shared/) | Local data, backups and common UI helpers |
+| [assets](assets/), [icons](icons/), [library](library/) and [vendor](vendor/) | Styles, artwork, app icons, EPUBs and browser libraries |
+| [scripts](scripts/), [tests](tests/) and [docs](docs/) | Local server, release tooling, tests and documentation |
 
-Use Node.js 22 or later and a Chromium-based browser. Set `CHROME_BIN` to the executable path if Chrome is unavailable on the default path. The test suite needs no npm install.
+## Running locally
 
-```bash
-# Run all tests
-npm test
+Use Node.js 22 or later. No package installation or bundler is required.
 
-# Run individual test suites
-npm run test:library     # Collections, search, chapter lookup and offline setup
-npm run test:navigation  # Links, saved locations and reader recovery
-npm run test:categories  # Catalogue files, categories and unique paths
-npm run test:affected    # Imported Tamil guide, bookmarks and reader navigation
-npm run test:reading     # Shelf, exports, offline reads and calendar calculations
-npm run test:regression  # Backup ID remapping, preferences, SW offline fallback
-npm run test:unit        # Security, CSP, Manifest, TTS chunker, word cleaner, streak
-npm run test:epub        # EPUB container, OPF, and Tamil text integrity
-npm run test:e2e         # Headless Chrome CDP browser automation
-npm run test:large       # Large EPUB loading and navigation performance
+```sh
+npm start
 ```
 
-## Deployment on GitHub Pages
+Open [Leaf Reader on localhost](http://127.0.0.1:8080/). HTTPS or localhost is required for service workers and clipboard features.
 
-1. In your GitHub repository: go to **Settings** → **Pages**.
-2. Under **Build and deployment** → **Source**, select **GitHub Actions**.
-3. Push to `main` branch. The `.github/workflows/pages.yml` workflow automatically runs quality tests and deploys the static site to GitHub Pages.
+## Testing and deployment
 
-Live URL: `https://vaikundamani-l.github.io/leaf-reader/`
+Set `CHROME_BIN` to the Chrome or Chromium executable if it is outside your path. After changing app files run `npm run sync:offline` and include the updated `sw.js` in your commit.
+
+```sh
+npm run test:core      # Unit, integration, catalogue and offline checks
+npm run test:browser   # Three browser suites
+npm test               # Both groups
+npm run stage          # Prepare the public site in _site/
+```
+
+See [validation notes](docs/VALIDATION.md) for individual test commands. Set the Pages source to **GitHub Actions**. The pull request workflow checks staging and runs the full suite. The [Pages workflow](.github/workflows/pages.yml) tests and deploys pushes to `main`.

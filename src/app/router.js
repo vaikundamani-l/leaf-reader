@@ -1,0 +1,210 @@
+import { $, btn, el } from '../shared/dom.js';
+import { safe } from '../shared/feedback.js';
+
+export function createRouter({
+  app,
+  clock,
+  closeReader,
+  openBook,
+  render,
+  resetFilters,
+  selectCollection,
+  session,
+  store,
+}) {
+  const historyKey = 'leafReader';
+  let dismissingDialog, shownDialogRoute;
+  const currentRoute = () => history.state?.[historyKey];
+  const shelfRoute = () => ({ view: app.view, depth: 0 });
+  function writeRoute(route, replace = false) {
+    history[replace ? 'replaceState' : 'pushState']({ ...history.state, [historyKey]: route }, '');
+    $('#reader-back').hidden = route.depth < 2;
+  }
+
+  function showShelf(nextView, selectedCollection = '') {
+    const fromDialog = Boolean(currentRoute()?.dialog);
+    if (app.view === nextView && !fromDialog) return;
+    if (app.view !== nextView) resetFilters();
+
+    if (selectedCollection) selectCollection(selectedCollection);
+
+    app.view = nextView;
+    window.scrollTo(0, 0);
+    writeRoute(shelfRoute(), fromDialog);
+    $('#dialog')?.close();
+    render();
+  }
+
+  async function enterReader(entry, target = entry.cfi) {
+    const focused = document.activeElement;
+    session.returnFocus = focused?.closest('.hero')
+      ? '.hero .primary'
+      : focused?.closest('.book')
+        ? '[data-book-id="' + CSS.escape(entry.id) + '"] .book-open'
+        : null;
+    const route = { view: app.view, bookId: entry.id, cfi: target, depth: 1 };
+    writeRoute(route, Boolean(currentRoute()?.dialog));
+    $('#dialog')?.close();
+    await openBook(entry, target);
+    if (!session.current && currentRoute()?.bookId === entry.id) history.back();
+  }
+
+  async function jumpReading(target) {
+    const route = currentRoute();
+    const reader = session.rendition;
+    if (!reader || !target || route?.bookId !== session.current?.id) return;
+    writeRoute(
+      { view: app.view, bookId: session.current.id, cfi: target, depth: route.depth + 1 },
+      Boolean(route.dialog)
+    );
+    $('#dialog')?.close();
+    await reader.display(target);
+  }
+
+  async function restoreRoute(route) {
+    if (!route) route = { view: 'library', depth: 0 };
+    $('#dialog')?.close();
+    if (route.dialog) {
+      // Forward navigation restores the reading or shelf location beneath a dismissed dialog.
+      route = { ...route, dialog: false };
+      writeRoute(route, true);
+    }
+    $('#reader-back').hidden = route.depth < 2;
+    if (app.view !== route.view) resetFilters();
+    app.view = route.view;
+    const entry = route.bookId && store.books.find(book => book.id === route.bookId);
+    if (!entry) {
+      if (session.current) closeReader();
+      else render();
+      if (route.bookId) writeRoute(shelfRoute(), true);
+    } else if (session.current?.id !== entry.id) {
+      await openBook(entry, route.cfi);
+    } else if (route.cfi && session.current.cfi !== route.cfi) {
+      await session.rendition?.display(route.cfi);
+    }
+  }
+
+  window.addEventListener(
+    'popstate',
+    safe(event => {
+      const route = event.state?.[historyKey];
+      const closing = dismissingDialog || ($('#dialog').open && shownDialogRoute);
+      dismissingDialog = null;
+      if (
+        closing &&
+        route &&
+        !route.dialog &&
+        closing.view === route.view &&
+        closing.bookId === route.bookId &&
+        closing.depth === route.depth
+      ) {
+        $('#dialog').close();
+        if (session.current?.id === route.bookId && session.current?.cfi)
+          writeRoute({ ...route, cfi: session.current.cfi }, true);
+        return;
+      }
+      return restoreRoute(route);
+    })
+  );
+  $('#dialog').addEventListener('close', () => {
+    if (!$('#dialog').open && currentRoute()?.dialog && !dismissingDialog) {
+      dismissingDialog = currentRoute();
+      history.back();
+    }
+  });
+  $('#reader-back').onclick = () => history.back();
+
+  function dialog(title) {
+    const titleEl = $('#dialog-title');
+    const bodyEl = $('#dialog-body');
+    if (titleEl) titleEl.textContent = title;
+    if (bodyEl) bodyEl.replaceChildren();
+    const d = $('#dialog');
+    if (d && !d.open) {
+      const route = currentRoute() || shelfRoute();
+      if (!route.dialog) writeRoute({ ...route, dialog: true });
+      shownDialogRoute = currentRoute();
+      d.showModal();
+    }
+    sizeMobileDialog();
+    if (session.current) {
+      clock.pauseReading();
+    }
+    return bodyEl;
+  }
+
+  function sizeMobileDialog() {
+    const viewport = window.visualViewport;
+    const modal = $('#dialog');
+    if (!viewport || !modal?.open) return;
+    modal.style.setProperty(
+      '--dialog-bottom',
+      Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px'
+    );
+    modal.style.setProperty('--dialog-viewport-height', viewport.height + 'px');
+  }
+  window.visualViewport?.addEventListener('resize', sizeMobileDialog);
+  window.visualViewport?.addEventListener('scroll', sizeMobileDialog);
+
+  const dismissBtn = $('#dismiss');
+  if (dismissBtn) dismissBtn.onclick = () => $('#dialog')?.close();
+
+  function promptDialog(title, label, defaultValue, onConfirm) {
+    const d = dialog(title);
+    d.className = 'stack';
+    const form = el('form');
+    form.className = 'stack';
+    form.onsubmit = e => {
+      e.preventDefault();
+      const val = input.value.trim();
+      $('#dialog')?.close();
+      onConfirm(val);
+    };
+    form.append(el('label', label));
+    const input = el('input');
+    input.value = defaultValue || '';
+    input.required = true;
+    form.append(input, btn('Save', undefined, 'primary'));
+    d.append(form);
+    setTimeout(() => {
+      input.focus();
+      input.select();
+    }, 50);
+  }
+
+  document.querySelectorAll('[data-view]').forEach(b => (b.onclick = () => showShelf(b.dataset.view)));
+  $('.brand').onclick = event => {
+    event.preventDefault();
+    showShelf('library');
+  };
+
+  const mobileMoreBtn = $('#mobile-more');
+  if (mobileMoreBtn) {
+    mobileMoreBtn.onclick = () => {
+      const d = dialog('More in Leaf Reader');
+      d.className = 'stack';
+      for (const [v, t] of [
+        ['favorites', 'Favorites'],
+        ['completed', 'Completed'],
+        ['collections', 'Collections'],
+        ['vocabulary', 'Vocabulary'],
+        ['statistics', 'Reading insights'],
+        ['settings', 'Settings & backup'],
+      ]) {
+        d.append(btn(t, () => showShelf(v)));
+      }
+    };
+  }
+  return {
+    dialog,
+    promptDialog,
+    enterReader,
+    jumpReading,
+    showShelf,
+    currentRoute,
+    writeRoute,
+    sizeMobileDialog,
+    restoreRoute,
+    shelfRoute,
+  };
+}

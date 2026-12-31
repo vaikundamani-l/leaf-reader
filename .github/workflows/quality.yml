@@ -18,5 +18,7 @@ jobs:
         run: |
           command -v google-chrome
           google-chrome --version
+      - name: Check Pages staging
+        run: npm run stage
       - name: Run complete regression suite
         run: npm test

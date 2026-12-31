@@ -1,0 +1,104 @@
+import { renderLayout } from './app/layout.js';
+import { createRouter } from './app/router.js';
+import { createClock } from './insights/clock.js';
+import { createInsights } from './insights/page.js';
+import { bindImports } from './library/import.js';
+import { createBookMenu } from './library/options.js';
+import { createLibrary } from './library/page.js';
+import { createAppearance } from './reader/appearance.js';
+import { bindReaderControls } from './reader/controls.js';
+import { createReader } from './reader/engine.js';
+import { createPosition } from './reader/position.js';
+import { createSpeech } from './reader/speech.js';
+import { createTools } from './reader/tools.js';
+import { createSettings } from './settings/page.js';
+import { $, el } from './shared/dom.js';
+import { toast } from './shared/feedback.js';
+import { loadLibrary } from './storage/library.js';
+import { createAnnotations } from './study/annotations.js';
+import { createLookup } from './study/lookup.js';
+import { createNotebook } from './study/notebook.js';
+
+window.addEventListener('unhandledrejection', e => {
+  toast(e.reason?.message || 'Unable to complete that action.');
+  e.preventDefault();
+});
+
+async function start(store) {
+  const app = { view: 'library' };
+  const session = {
+    current: null,
+    book: null,
+    rendition: null,
+    firstDisplay: null,
+    selected: null,
+    returnFocus: null,
+  };
+
+  // Event callbacks run after every controller is connected.
+  const clock = createClock({
+    session,
+    store,
+    isSpeaking: () => speech.playing,
+    onVisible() {
+      if (tools.active) tools.updateTimer();
+      if (!session.current) insights.updateGoal();
+    },
+  });
+  const closeReader = () => reader.closeReader();
+  const router = createRouter({
+    app,
+    session,
+    store,
+    clock,
+    render,
+    closeReader,
+    openBook: (entry, target) => reader.openBook(entry, target),
+    resetFilters: () => library.resetFilters(),
+    selectCollection: name => library.setCollectionFilter(name),
+  });
+  const tools = createTools({ router, stopSpeech: () => speech.stopTTS() });
+  const speech = createSpeech({ clock, router, session, tools });
+  const styles = createAppearance({ router, session, store });
+  const notes = createAnnotations({ router, session, store });
+  const lookup = createLookup({ router, session, store });
+  const position = createPosition({ notes, router, session, store });
+  const reading = { clock, notes, position, router, session, speech, store, styles, tools };
+  const controls = bindReaderControls({ ...reading, closeReader, lookup });
+  const reader = createReader({ ...reading, controls, render });
+
+  const { bookMenu } = createBookMenu({ render, router, session, store });
+  const library = createLibrary({ app, bookMenu, render, router, store });
+  const insights = createInsights({ render, router, store });
+  const { settingsPage } = createSettings({ app, insights, library, render, store, styles });
+  const { savedPage } = createNotebook({ app, render, router, store });
+  bindImports({ render, store });
+
+  function render() {
+    renderLayout({ app, store, library, insights, savedPage, settingsPage });
+  }
+
+  styles.applyAppearance();
+  const route = router.currentRoute();
+  if (route) await router.restoreRoute(route);
+  else {
+    router.writeRoute(router.shelfRoute(), true);
+    render();
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .catch(() => toast('Offline setup failed. Reading is still available online.'));
+  }
+}
+
+try {
+  const store = await loadLibrary();
+  await start(store);
+} catch (error) {
+  console.error(error);
+  $('#content')?.replaceChildren(
+    el('h1', 'Leaf Reader could not start.'),
+    el('p', 'Check that browser storage is available and reload the reader.')
+  );
+}

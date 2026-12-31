@@ -26,11 +26,7 @@ jobs:
       - name: Run Quality & Regression Tests
         run: npm test
       - name: Collect static app
-        run: |
-          mkdir _site
-          cp index.html manifest.json sw.js _site/
-          cp -R css js vendor library icons _site/
-          touch _site/.nojekyll
+        run: npm run stage
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
