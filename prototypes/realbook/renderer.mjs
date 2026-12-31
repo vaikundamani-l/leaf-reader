@@ -25,8 +25,10 @@ uniform sampler2D front;
 uniform sampler2D back;
 uniform int kind;
 uniform float shade;
+uniform vec2 shadowEdge;
 uniform float layers;
 uniform float lamp;
+uniform vec3 projection;
 out vec4 pixel;
 float grain(vec2 p){
   vec3 v=fract(vec3(p.xyx)*.1031);
@@ -37,7 +39,7 @@ void main(){
   vec2 uv=coords;
   vec3 n=normalize(cross(dFdx(view),dFdy(view)));
   vec3 l=normalize(vec3(-.52+lamp,.65,1.05));
-  vec3 h=normalize(l+normalize(vec3(0.,0.,7.4)-view));
+  vec3 h=normalize(l+normalize(vec3(0.,0.,projection.z)-view));
   float key=max(0.,dot(n,l));
   float gloss=max(0.,dot(n,h));
   float rough=grain(floor(uv*vec2(720.,1024.)));
@@ -69,7 +71,10 @@ void main(){
       color=mix(color,opposite,.045);
       light=.72+.36*key+.06*pow(gloss,15.);
     } else {
-      light=.79+.25*key-shade*exp(-u*3.);
+      float edge=mix(shadowEdge.x,shadowEdge.y,uv.y);
+      float penumbra=.06+.1*shade;
+      float shadowMask=1.-smoothstep(edge-penumbra,edge+penumbra,u);
+      light=.79+.25*key-shade*(.13*exp(-u*3.)+.18*shadowMask);
     }
   } else if(kind==6){
     color*=.92+.12*sin(uv.x*3.14)+.08*rough;
@@ -133,7 +138,7 @@ export function renderer(canvas, ground) {
   const ctx=ground.getContext('2d');
   const prog=program(gl);
   const loc=name=>gl.getUniformLocation(prog,name);
-  const uniforms=Object.fromEntries(['tint','kind','layers','shade','projection','lamp','offset'].map(k=>[k,loc(k)]));
+  const uniforms=Object.fromEntries(['tint','kind','layers','shade','shadowEdge','projection','lamp','offset'].map(k=>[k,loc(k)]));
   gl.uniform1i(loc('front'),0);
   gl.uniform1i(loc('back'),1);
   gl.enable(gl.DEPTH_TEST);
@@ -233,6 +238,8 @@ export function renderer(canvas, ground) {
     const material=rgb(cloth[cover][0]), edge=rgb(papers[paper]);
     const silhouette=[];
     used.clear();
+    const rows=turn&&open>.999 ?
+      Array.from({length:25},(_,i)=>curlRow(turn.p,i/24,turn.corner,64,zRight,zLeft)) : null;
     const page=i=>plate(paper+i,()=>pageTexture(i,paper));
     for(const sign of [-1,1]){
       const isLeft=sign<0;
@@ -257,7 +264,17 @@ export function renderer(canvas, ground) {
       surface(1,1,(u,v)=>at(W,H*(.5-u),-depth*v),edges,edge,null,null,false,depth*620);
       if(open>.001) {
         const index=base*2+(isLeft?0:turn?3:1);
-        const cast=turn?Math.sin(turn.p*Math.PI)*(isLeft?turn.p:1-turn.p)*.55:0;
+        // Project the lifted sheet along the light onto this stack. The
+        // boundaries differ at the two corners as the free edge twists.
+        const cast=rows?Math.sin(turn.p*Math.PI):0;
+        if(rows){
+          const top=isLeft?zLeft:zRight;
+          const extent=row=>row.reduce((edge,[x,,z])=>{
+            const projected=x+Math.max(0,z-top)*(.52-lamp)/1.05;
+            return Math.max(edge,sign*projected/W);
+          },0);
+          gl.uniform2f(uniforms.shadowEdge,extent(rows[0]),extent(rows.at(-1)));
+        }
         surface(40,1,(u,v)=>at(W*u,H*(.5-v),height(u,0)),printed,edge,page(index),null,isLeft,sign,cast);
       }
     }
@@ -283,8 +300,7 @@ export function renderer(canvas, ground) {
     surface(10,6,(u,v)=>side(1,W*.78+u*.086,-H/2-v*(.205-.038*(1-Math.abs(u*2-1))),
       -right*.54+v*.028+Math.sin(u*4)*.006),6,rgb('#a44725'));
 
-    if(turn && open>.999) {
-      const rows=Array.from({length:25},(_,i)=>curlRow(turn.p,i/24,turn.corner,64,zRight,zLeft));
+    if(rows) {
       surface(64,24,(_u,_v,x,y)=>rows[y][x],turning,edge,page(2*base+1),page(2*base+2));
     }
     for(const [key,t] of textures) if(!used.has(key)){

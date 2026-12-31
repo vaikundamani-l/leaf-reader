@@ -32,11 +32,14 @@ export function curlRow(progress, v, corner, columns, zRight, zLeft) {
   const twist = (v-.5)*corner*lift;
   let x = .008*Math.cos(Math.PI*progress);
   const y = H*(.5-v);
-  let z = mix(zRight,zLeft,progress)+.003;
+  // Let the sheet clear the thicker stack before descending to the thinner
+  // one. Moving it linearly buries its inner edge during early/late turns.
+  const t = clamp((progress-(zRight > zLeft ? .74 : 0))/.26,0,1);
+  let z = mix(zRight,zLeft,t*t*(3-2*t))+.003;
   const row = [[x,y,z]];
   for(let i=1;i<=columns;i++) {
     const u=(i-.5)/columns;
-    const angle = Math.PI*progress + lift*1.12*(2*u-1) + twist*.55*u;
+    const angle = Math.PI*progress + lift*.94*(2*u-1) + twist*.55*u;
     const dx = W/columns;
     const dz=(camber(i/columns)-camber((i-1)/columns))*Math.cos(Math.PI*progress);
     x+=dx*Math.cos(angle)-dz*Math.sin(angle);
@@ -51,8 +54,8 @@ export function camera({yaw,pitch,roll,open,zoom},width,height) {
   const cx=Math.cos(pitch), sx=Math.sin(pitch);
   const cr=Math.cos(roll), sr=Math.sin(roll);
   const center=W*(1-open)/2;
-  const scale=zoom*Math.min(height/2.68,width/(2.05+open*1.47));
-  const distance=7.4;
+  const scale=zoom*Math.min(height/(2.68+.12*open),width/(2.05+open*1.47));
+  const distance=mix(7.4,11,open);
   function view([x,y,z]) {
     x-=center;
     const a=cy*x+sy*z, b=cy*z-sy*x;

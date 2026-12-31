@@ -30,7 +30,7 @@ try { saved=localStorage.getItem(key); } catch { /* Private browsing */ }
 const prefs=readProgress(saved);
 const persist=()=>{ try {localStorage.setItem(key, JSON.stringify(prefs));} catch { /* Session only */ } };
 const home=open=>({
-  yaw:open?0:.42, pitch:open?-.16:-.24, roll:open?0:-.13,
+  yaw:open?0:.42, pitch:open?-.085:-.24, roll:open?0:-.13,
   zoom:1,panX:0,panY:0,open:Number(open)
 });
 const pose={...home(prefs.open),turn:null,lamp:0};
@@ -124,7 +124,7 @@ function paint() {
   }
 }
 function requestPaint(){
-  if(!frame&&!classic()) frame=requestAnimationFrame(paint);
+  if(!frame&&!classic()&&!animation) frame=requestAnimationFrame(paint);
 }
 function sync() {
   persist();
@@ -192,6 +192,22 @@ function switchMode(mode) {
 $('classic').onclick=()=>switchMode('classic');
 $('three').onclick=()=>switchMode('book');
 $('open').onclick=()=>openBook(true);
+// Chrome can suppress the compatibility click immediately after a flick.
+// Keep keyboard activation and accept a stationary touch inside Open as well.
+// openBook ignores the following click while opening or already open.
+const opener=$('open');
+let press;
+opener.onpointerdown=e=>{
+  if(e.isPrimary&&e.pointerType==='touch')press=e;
+};
+opener.onpointercancel=()=>{press=null;};
+opener.onpointerup=e=>{
+  const start=press;
+  press=null;
+  if(!start||start.pointerId!==e.pointerId)return;
+  if(Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>9)return;
+  if(opener.contains(document.elementFromPoint(e.clientX,e.clientY)))openBook(true);
+};
 $('close').onclick=()=>openBook(false);
 $('orbit').onclick=()=>{
   if(busy())return;
@@ -381,7 +397,11 @@ function add(tag,text='',className='',parent=$('body')) {
   return el;
 }
 $('dismiss').onclick=()=>panel.close();
-panel.onclick=e=>{if(e.target===panel&&e.clientX<panel.getBoundingClientRect().left)panel.close();};
+panel.onclick=e=>{
+  if(e.target!==panel)return;
+  const {left,top,right,bottom}=panel.getBoundingClientRect();
+  if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)panel.close();
+};
 $('contents').onclick=()=>{
   if(busy())return;
   dialog('The Quiet Wild');
@@ -416,6 +436,11 @@ function choices(title,field,values) {
     pressed(button,value===prefs[field]);
     button.onclick=()=>{
       prefs[field]=value;
+      if(classic()&&field==='paper'){
+        const position=reader.scrollTop;
+        renderText();
+        reader.scrollTop=position;
+      }
       for(const item of group.children)pressed(item,item===button);
       controls();
       requestPaint();

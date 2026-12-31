@@ -28,3 +28,11 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 - Connected pointer rotation, tap and drag turns in both directions, zoom and pan, keyboard controls, chapter selection, settings, Classic text, local preferences and a WebGL fallback. Page sounds are off by default. System reduced motion takes priority.
 - Ran the module UI through a local server in Chromium. Checked the cover, opening action and first spread visually and ran the JavaScript syntax check.
 - Next task is to finish the one-file build, test on simulated touch screens, test recovery and confirm the production site and regression suite remain unaffected.
+
+## 05 · Offline review build and verification — complete
+
+- Run `npm run prototype` and open `dist/RealBook-3D.html` in a browser. See `prototypes/realbook/README.md` for controls and limitations. The prototype uses the original 16-page sample only. Production 2.1 is unchanged.
+- Fixed sheet intersections near unequal stacks, shadow movement and camera clearance. Added a regression check across 101 positions per turn. Addressed a missing first tap on Open after a rapid touch rotation and tested pointer-only activation.
+- Checked offline loading, cover rotation, page curl, cancellation, keyboard navigation, settings, chapter restoration, mode changes, WebGL context loss and fallback in Chromium. Used emulated phone viewports including 320, 390 and 844 pixels wide. Physical Android and iOS performance remain unverified.
+- Ran `npm run stage` (254 public files, prototype and dist excluded) and `npm test`. The first run found a pre-existing test race when the large EPUB replaces its frame body. Guarded the missing body in the poll, preserved the original assertion and passed the full rerun. Reran the focused geometry, browser and touch tests after final adjustments.
+- Resume at review of the prototype and device feedback. For integration, first establish a mapping between EPUB locations and rendered sheets, then test chapter transitions, selection, highlights and bookmarks with Classic as the default. Keep the prototype branch separate from release until reviewed.

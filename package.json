@@ -7,8 +7,8 @@
     "start": "node scripts/serve.cjs",
     "stage": "node scripts/offline.cjs --check && node scripts/stage.cjs",
     "test": "npm run test:core && npm run test:browser",
-    "test:core": "npm run test:comfort && npm run test:reading && npm run test:library && npm run test:navigation && npm run test:unit && npm run test:structure && npm run test:regression && npm run test:offline && npm run test:epub && npm run test:categories",
-    "test:browser": "npm run test:e2e && npm run test:large && npm run test:affected",
+    "test:core": "npm run test:comfort && npm run test:reading && npm run test:library && npm run test:navigation && npm run test:unit && npm run test:structure && npm run test:regression && npm run test:offline && npm run test:epub && npm run test:categories && npm run test:realbook",
+    "test:browser": "npm run test:e2e && npm run test:large && npm run test:affected && npm run test:realbook:browser",
     "test:comfort": "node tests/unit/comfort.mjs",
     "test:reading": "node tests/unit/reading.mjs",
     "test:library": "node tests/unit/library.mjs",
@@ -22,7 +22,10 @@
     "test:e2e": "node tests/browser/app.cjs",
     "test:large": "node tests/browser/large-book.cjs",
     "test:affected": "node tests/browser/tamil-guide.cjs",
-    "sync:offline": "node scripts/offline.cjs"
+    "sync:offline": "node scripts/offline.cjs",
+    "prototype": "node scripts/build-realbook.cjs",
+    "test:realbook": "node tests/unit/realbook.mjs",
+    "test:realbook:browser": "node tests/browser/realbook.cjs"
   },
   "keywords": [
     "epub",
