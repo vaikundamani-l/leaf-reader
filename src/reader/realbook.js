@@ -78,10 +78,11 @@ export function createRealBook({ session, store, tools }) {
   }
 
   function resize() {
+    if (!enabled()) return;
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(() => {
       const rendition = session.rendition;
-      if (!rendition?.location?.start || !viewer.clientWidth || !viewer.clientHeight) return;
+      if (!enabled() || !rendition?.location?.start || !viewer.clientWidth || !viewer.clientHeight) return;
       rendition.resize('100%', '100%', session.current.cfi);
     });
   }

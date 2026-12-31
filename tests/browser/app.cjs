@@ -283,9 +283,13 @@ async function runE2ETests() {
     assert.match(await evaluate('document.querySelector(".search-progress span").textContent'), /Stopped/);
     await evaluate('document.querySelector("#dismiss").click()');
 
-    await evaluate(`
+    // A percentage jump can still be replacing the iframe when search closes.
+    // Wait for the current document and select text in the same evaluation.
+    await expectEventually(dialogClosed, 'Search should return to the reader');
+    await expectEventually(`
       (() => {
-        const doc = document.querySelector('#viewer iframe').contentDocument;
+        const doc = document.querySelector('#viewer iframe')?.contentDocument;
+        if (!doc?.body || doc.readyState !== 'complete') return false;
         const text = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
         while (text.nextNode()) {
           if (!text.currentNode.textContent.trim()) continue;
@@ -293,10 +297,11 @@ async function runE2ETests() {
           range.selectNodeContents(text.currentNode);
           doc.getSelection().removeAllRanges();
           doc.getSelection().addRange(range);
-          break;
+          return Boolean(doc.getSelection().toString());
         }
+        return false;
       })()
-    `);
+    `, 'The rendered EPUB page should contain selectable text');
     await expectEventually('!document.querySelector("#selection").hidden', 'Selecting EPUB text should show its toolbar');
     const toolbar = await evaluate(`
       (() => {

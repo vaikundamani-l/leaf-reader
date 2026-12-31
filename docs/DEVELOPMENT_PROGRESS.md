@@ -57,3 +57,8 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 - Phones request fullscreen and landscape from a user gesture. If denied, use the actual available viewport. The live frame remains upright so EPUB column positions and selection coordinates stay accurate.
 - Verified the browser-snapshot page curl and corrected a clipped frame, a CFI reflow issue and a missed tap after a swipe. Local Chromium checks passed for fullscreen, portrait and landscape, turning in an EPUB, saved mode, bookmarks, motion preferences, continuous scroll restoration and offline reopening. Physical devices remain untested.
 - Release checklist for PR #19 is staging, full regression, merge of the verified head and GitHub Pages deployment. After merge, use main as the baseline for future changes.
+
+## 09 · Mobile selection timing and release checks
+
+- The full local suite passed. GitHub's first run reached text selection before the EPUB document was ready after a percentage jump and search. The test now waits for the route to return and validates a real selection in the loaded frame. The toolbar assertions remain in place.
+- Limited RealBook resize observation to its active mode. Classic uses its original resize behavior. Regenerated the offline cache and verified production staging. See the latest PR #19 check and the main branch deploy run for release status.
