@@ -51,7 +51,7 @@ export function camera({yaw,pitch,roll,open,zoom},width,height) {
   const cx=Math.cos(pitch), sx=Math.sin(pitch);
   const cr=Math.cos(roll), sr=Math.sin(roll);
   const center=W*(1-open)/2;
-  const scale=zoom*Math.min(height/2.53,width/(1.99+open*1.47));
+  const scale=zoom*Math.min(height/2.68,width/(2.05+open*1.47));
   const distance=7.4;
   function view([x,y,z]) {
     x-=center;

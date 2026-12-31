@@ -16,3 +16,9 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 - Added eight original illustrated spreads, procedural cover and spine plates, bounded demo preferences, hinge geometry, perspective projection and a corner-dependent curl mesh.
 - Verified with `node tests/unit/realbook.mjs` and `node --check prototypes/realbook/print.mjs`. The first mesh test caught stretching during turns. Integrating the page curvature in the moving tangent frame fixed it.
 - Next task is to render the model and bind pointer controls. Source files are under `prototypes/realbook/`. Run this prototype independently of the production site.
+
+## 03 · WebGL renderer — complete
+
+- Built the WebGL 2 renderer, textured hard covers and spine, page edges, directional lighting, table shadows, ribbon and two-sided turning sheet. Only visible textures are retained.
+- Checked the closed, open and mid-turn render in Chromium with software WebGL. Corrected the projection distance after the first render and increased the clearance for the ribbon. The geometry tests still pass.
+- Next task is the interface, gestures, Classic view, settings and recovery when WebGL is unavailable. The interactive prototype will be separate from the live reader.
