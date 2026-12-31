@@ -22,3 +22,9 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 - Built the WebGL 2 renderer, textured hard covers and spine, page edges, directional lighting, table shadows, ribbon and two-sided turning sheet. Only visible textures are retained.
 - Checked the closed, open and mid-turn render in Chromium with software WebGL. Corrected the projection distance after the first render and increased the clearance for the ribbon. The geometry tests still pass.
 - Next task is the interface, gestures, Classic view, settings and recovery when WebGL is unavailable. The interactive prototype will be separate from the live reader.
+
+## 04 · Interactive reader — complete
+
+- Connected pointer rotation, tap and drag turns in both directions, zoom and pan, keyboard controls, chapter selection, settings, Classic text, local preferences and a WebGL fallback. Page sounds are off by default. System reduced motion takes priority.
+- Ran the module UI through a local server in Chromium. Checked the cover, opening action and first spread visually and ran the JavaScript syntax check.
+- Next task is to finish the one-file build, test on simulated touch screens, test recovery and confirm the production site and regression suite remain unaffected.
