@@ -94,6 +94,10 @@ async function run() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
     await send('Page.navigate', { url });
     await waitFor('!!document.querySelector(' + JSON.stringify(open) + ')', 'Shelf did not load');
+    await evaluate(`window.orientationRequests = 0;
+      Object.defineProperty(screen.orientation, 'lock', {
+        configurable: true, value: async () => { window.orientationRequests++; },
+      });`);
     await click(open);
     await waitFor(page + '?.contentDocument?.body && ' + location, 'No EPUB position');
     await delay(300);
@@ -196,6 +200,7 @@ async function run() {
     await click('[data-book-id="demo-garden"] .book-open');
     await waitFor(page + '?.contentDocument?.body && ' + location, 'Second EPUB did not load');
     assert.equal(await evaluate('document.querySelector("#reader").matches(".realbook")'), false);
+    assert.equal(await evaluate('window.orientationRequests'), 0, '3D must respect device orientation');
     assert.deepEqual(consoleErrors, []);
     console.log('PASS tap safety, canceled drags, Classic slide, 3D swipe, two-page EPUB, bookmark, reflow, saved book mode, reduced motion and swipe');
   } finally {

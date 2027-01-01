@@ -27,9 +27,6 @@ export function createRealBook({ session, store, tools }) {
   function releaseScreen(close = false) {
     const previous = display;
     display = null;
-    if (previous?.locking) {
-      try { screen.orientation.unlock(); } catch { /* Already released by the browser. */ }
-    }
     if ((close || previous?.owned) && document.fullscreenElement === document.documentElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -48,14 +45,6 @@ export function createRealBook({ session, store, tools }) {
         }
         current.owned = true;
       } catch { /* The page still fills the available viewport. */ }
-    }
-    if (display !== current || !screen.orientation?.lock) return;
-    current.locking = true;
-    try {
-      await screen.orientation.lock('landscape');
-      if (!display) screen.orientation.unlock();
-    } catch {
-      current.locking = false;
     }
   }
 

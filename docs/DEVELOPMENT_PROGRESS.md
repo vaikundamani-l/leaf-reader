@@ -87,3 +87,8 @@ PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/rea
 - Edge taps stay on the current page. A center tap in RealBook toggles tools. Both modes preview one-finger movement after 12 px and turn on release at 48 px. Short drags, cancellations and multitouch keep the page. Explicit buttons and keys navigate immediately.
 - Verified actual drags and slowed animation frames in touch emulation at 844 × 390. The 640 × 320 regression covers both modes, selection of large print, multi-touch, bookmarks and restoring position. The large Tamil test now waits for the page slide to finish before locating the next touch target. Both browser tests passed locally.
 - Check the pull request from feature/swipe-page-finish and the main deployment for release status. Physical phone testing remains open.
+
+## 14 · Respect the phone orientation
+
+- Removed the landscape lock and unlock calls. RealBook still requests fullscreen and adapts to the current viewport.
+- The mobile browser test passed with a monitored orientation API and no lock calls on entry or reopen. Continue with a finger-driven paper curl in Classic and RealBook.

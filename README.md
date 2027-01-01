@@ -9,7 +9,7 @@ Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js
 Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. Leaf Reader remembers this choice for that book. Classic stays the default for other books.
 
 - RealBook opens two facing EPUB pages with visible stacks of paper along the sides. The last spread of a section can have a blank page. Swipe to turn. Tapping either edge keeps your place. Tap the center or press Escape to show the toolbar. Choose **Classic** to restore your usual reading width, page layout and scrolling preference.
-- Phones request fullscreen landscape when entering RealBook. If the device restricts these requests, the spread fits the available screen. Turn the phone to read in landscape.
+- RealBook requests fullscreen on phones and follows your device orientation. Portrait and landscape both keep two facing pages.
 - In 3D, open **Aa** to choose a spruce, claret or indigo cover and adjust the light. These choices are saved for each book.
 - Use **Aa → Swipe effect** to change the effect. Paper curl uses the browser's page snapshots when available and a lighter animation elsewhere. Reduced motion disables transitions.
 - Text selection, links, bookmarks, highlights and read-aloud use the same EPUB and reading location in both modes. A change in screen dimensions can change how text breaks across pages.
