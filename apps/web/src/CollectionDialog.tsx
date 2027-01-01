@@ -5,7 +5,7 @@ import { collectionChanges, collectionGroups, saveMemberships } from '../../../s
 import { searchFor } from '../../../src/library/filters.js'
 import type { Book, Runtime } from './runtime'
 
-type Request = { previous: string } | { book: Book }
+type Request = { previous: string; onSaved: (name: string) => void } | { book: Book }
 type Editor = { request: Request; host: HTMLElement; modal: HTMLDialogElement }
 const DialogContext = createContext<((request: Request) => void) | null>(null)
 
@@ -76,7 +76,10 @@ function EditorForm({runtime, editor}: {runtime: Runtime; editor: Editor}) {
       setBusy(false)
       return
     }
-    if (host.isConnected) modal.close()
+    if (host.isConnected && modal.open) {
+      modal.close()
+      if ('onSaved' in request) request.onSaved(destination)
+    }
     runtime.render()
   }
 
@@ -173,8 +176,9 @@ function Picker({books, previous, selected, setSelected}: PickerProps) {
     </label>
     <div className="group-bulk">
       <button type="button" aria-label="Show selected books only" aria-pressed={onlySelected}
+        aria-describedby="group-chosen"
         onClick={() => { setOnlySelected(!onlySelected); setLimit(40) }}>
-        <span aria-live="polite">{selected.size} selected</span>
+        <span id="group-chosen" aria-live="polite">{selected.size} selected</span>
       </button>
       <button type="button" disabled={!results.length} onClick={() => toggle(results, !every)}>
         {every ? 'Deselect' : 'Select'} {results.length === 1 ? '1 result' : results.length + ' results'}
