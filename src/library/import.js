@@ -36,7 +36,7 @@ async function epubDetails(bytes) {
   } finally { book.destroy(); }
 }
 
-async function prepare(file, files, online, store) {
+async function prepare(file, files, store) {
   const ext = file.name.split('.').pop().toLowerCase();
   const format = ext === 'htm' ? 'html' : ext === 'markdown' ? 'md' : ext;
   const title = file.name.replace(/\.[^.]+$/, '') || 'Untitled';
@@ -50,7 +50,7 @@ async function prepare(file, files, online, store) {
   if (hash && store.books.some(b => b.hash === hash)) throw Error('Already in your library.');
   let book = { id: uid(), title, format, author: 'Local file', added: Date.now(), progress: 0 };
   if (['md','html','txt'].includes(format)) {
-    ({ book, bytes } = await convertDocument(bytes, format, title, files, online));
+    ({ book, bytes } = await convertDocument(bytes, format, title, files));
   } else if (format === 'epub') {
     const details = await epubDetails(bytes);
     Object.assign(book, details, { title: details.title || title, author: details.author || 'Unknown author' });
@@ -74,7 +74,7 @@ async function prepare(file, files, online, store) {
 
 export function bindImports({ render, store, router, web }) {
   let importing = false;
-  async function importFiles(files, online = false) {
+  async function importFiles(files) {
     if (importing) return toast('Wait for the current import to finish.');
     const books = files.filter(file => !picture.test(file.name));
     if (!books.length) return toast('Select a document with its images.');
@@ -83,7 +83,7 @@ export function bindImports({ render, store, router, web }) {
     try {
       for (const file of books) {
         toast('Importing ' + file.name + '…');
-        try { await prepare(file, files, online, store); }
+        try { await prepare(file, files, store); }
         catch (error) { errors.push(file.name + ' · ' + error.message); }
       }
       const count = books.length - errors.length;
@@ -98,33 +98,57 @@ export function bindImports({ render, store, router, web }) {
   }
 
   const input = $('#files');
-  $('#import').onclick = () => {
-    const d = router.dialog('Import books');
-    d.className = 'import-menu';
-    function choice(id, label, hint, glyph, action) {
-      const button = btn('', action);
-      button.id = id;
-      const copy = el('span');
-      copy.append(el('strong', label), el('small', hint));
-      button.append(icon(glyph), copy, icon('next'));
-      d.append(button);
-    }
-    choice('choose-files', 'Choose files', 'EPUB, PDF, TXT, Markdown, HTML, CBZ, MP3 or M4B', 'folder', () => input.click());
-    choice('choose-web', 'Web Reader', 'Paste a link to save a story or article.', 'globe', () => web.show());
-    const label = el('label', undefined, 'web-option');
-    const online = el('input');
-    online.type = 'checkbox';
-    online.id = 'fetch-pictures';
-    label.append(online, el('span', 'Download linked images in Markdown and HTML'));
-    d.append(label, el('small', 'For offline images, select the document and its image files together.'));
+  const trigger = $('#import');
+  const menu = el('div', undefined, 'import-menu');
+  menu.id = 'import-menu';
+  menu.hidden = true;
+  trigger.after(menu);
+  trigger.setAttribute('aria-controls', menu.id);
+  trigger.setAttribute('aria-expanded', 'false');
+  function close() {
+    menu.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+  function choice(id, label, glyph, action) {
+    const button = btn(label, () => {
+      close();
+      trigger.focus({ preventScroll: true });
+      action();
+    });
+    button.id = id;
+    button.prepend(icon(glyph));
+    menu.append(button);
+  }
+  choice('choose-files', 'Choose files', 'folder', () => input.click());
+  choice('choose-web', 'Web Reader', 'globe', () => web.show());
+  trigger.onclick = () => {
+    if (!menu.hidden) return close();
+    const box = trigger.getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.left = Math.max(8, Math.min(box.left, innerWidth - menu.offsetWidth - 12)) + 'px';
+    menu.style.top = (box.bottom + menu.offsetHeight + 12 <= innerHeight
+      ? box.bottom + 6 : Math.max(6, box.top - menu.offsetHeight - 6)) + 'px';
+    trigger.setAttribute('aria-expanded', 'true');
   };
+  function outside(event) {
+    if (!menu.hidden && !trigger.contains(event.target) && !menu.contains(event.target)) close();
+  }
+  document.addEventListener('click', outside);
+  document.addEventListener('focusin', outside);
+  document.addEventListener('keydown', event => {
+    if (!menu.hidden && event.key === 'Escape') {
+      close();
+      trigger.focus();
+    }
+  });
+  window.addEventListener('resize', close);
+  document.addEventListener('scroll', close, true);
   input.onchange = () => {
     const files = Array.from(input.files);
     input.value = '';
     if (!files.length) return;
-    const online = $('#dialog').open && $('#fetch-pictures')?.checked;
-    if ($('#dialog').open) $('#dialog').close();
-    importFiles(files, online);
+    close();
+    importFiles(files);
   };
   document.addEventListener('dragover', e => {
     e.preventDefault();

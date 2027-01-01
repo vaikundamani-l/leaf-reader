@@ -83,7 +83,7 @@ async function start(store) {
   const reader = createReader({ ...reading, controls, render, onClose: privateLibrary.ended });
 
   const { bookMenu } = createBookMenu({ render, router, session, store, privateLibrary });
-  const library = createLibrary({ app, bookMenu, render, router, store, privateLibrary, web });
+  const library = createLibrary({ app, bookMenu, render, router, store, privateLibrary });
   const insights = createInsights({ render, router, store });
   const { settingsPage } = createSettings({ app, insights, library, render, store, styles });
   const { savedPage } = createNotebook({ app, render, router, store });

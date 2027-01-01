@@ -1,28 +1,25 @@
 /* Import sources */
-.import-menu { display: grid; gap: 12px; }
+.import-menu {
+  position: fixed;
+  z-index: 100;
+  width: min(182px, calc(100vw - 24px));
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px #0002;
+}
 .import-menu button {
   display: flex;
   align-items: center;
-  gap: 14px;
-  text-align: left;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 18px 14px;
-  border-radius: 16px;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px;
+  border-radius: 9px;
 }
-.import-menu button:hover { background: var(--soft); }
-.import-menu button > span { flex: 1; }
-.import-menu button strong { display: block; font-size: 1rem; margin-bottom: 4px; }
-.import-menu button > .icon:first-child {
-  padding: 10px;
-  background: var(--soft);
-  border-radius: 50%;
-  height: 42px;
-  width: 42px;
-}
-.import-menu small { font-size: .87rem; color: var(--muted); }
-.import-menu .web-option { display: flex; gap: 10px; margin-top: 8px; }
-.import-menu input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+.import-menu .icon { color: var(--accent); }
 
 /* Fixed pages keep the original aspect ratio and pan in both axes when zoomed. */
 #reader.media-reader .reader-top > div, #reader.media-reader .reader-bottom { display: none; }
