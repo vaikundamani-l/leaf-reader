@@ -80,3 +80,10 @@ PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/rea
 
 - Testing with fullscreen and landscape requests denied exposed a one-page layout when entering RealBook from continuous scroll. Reapply the spread after epub.js switches from vertical to horizontal flow. Keep the usual pre-resize order when staying in paginated mode.
 - Verified the two-column layout and restoration of both Classic automatic layout and continuous scroll at 700 × 350. Added the scroll round trip to the 640 × 320 browser test and passed it locally. See PR #20 for the final regression check.
+
+## 13 · Swipe-driven page motion and visible paper edges
+
+- Starting from PR #20, Classic slides the outgoing sheet over the next page without tilting the reader. RealBook retains the curl and exposes more of the stacked pages at both sides. Its full-screen binding stays fixed during the gesture.
+- Edge taps stay on the current page. A center tap in RealBook toggles tools. Both modes preview one-finger movement after 12 px and turn on release at 48 px. Short drags, cancellations and multitouch keep the page. Explicit buttons and keys navigate immediately.
+- Verified actual drags and slowed animation frames in touch emulation at 844 × 390. The 640 × 320 regression covers both modes, selection of large print, multi-touch, bookmarks and restoring position. The large Tamil test now waits for the page slide to finish before locating the next touch target. Both browser tests passed locally.
+- Check the pull request from feature/swipe-page-finish and the main deployment for release status. Physical phone testing remains open.

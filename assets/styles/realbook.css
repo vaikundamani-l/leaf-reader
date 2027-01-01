@@ -7,7 +7,22 @@
 }
 .realbook-choice { display: block; margin: 0 0 6px; }
 #viewer { min-height: 0; min-width: 0; }
-#reader.realbook { padding: 0; overflow: hidden; }
+#reader.realbook {
+  --case: clamp(3px, .65vw, 10px);
+  --depth: clamp(5px, 1.35vw, 22px);
+  --base: clamp(4px, 1vw, 16px);
+  --side: clamp(14px, 3.3vw, 52px);
+  --end: clamp(8px, 2.5vh, 22px);
+  padding: 0;
+  overflow: hidden;
+}
+.realbook #viewer { touch-action: pinch-zoom; }
+.realbook .reader-mount {
+  position: absolute;
+  inset: var(--end) var(--side);
+  width: auto;
+  height: auto;
+}
 #reader.realbook #viewer {
   position: absolute;
   inset: 0;
@@ -42,8 +57,6 @@
 .book-binding { display: none; }
 .realbook .book-binding {
   --cloth: #0b3838;
-  --edge: clamp(2px, .53vw, 7px);
-  --depth: clamp(4px, 1.1vw, 16px);
   --leaves: #eadfc9;
   --light: 90deg;
   --spine: #24180ee0;
@@ -58,8 +71,12 @@
   pointer-events: none;
   user-select: none;
   background: linear-gradient(var(--light), #ffefa00a, transparent 40%, #462a100a), var(--sheet);
-  border: var(--edge) solid var(--cloth);
-  border-block-width: min(var(--edge), 5px);
+  border: var(--case) solid var(--cloth);
+  border-block-width: clamp(3px, .95vh, 9px);
+  box-shadow: inset 0 -2px 3px #130d0a42, inset 0 1px 3px #130d0a30;
+}
+.realbook .book-binding > span {
+  --edge-lines: repeating-linear-gradient(to right, #66452961 0 1px, #fff4 1px 2px, transparent 2px 3px, #4828054a 3px 4px, transparent 4px 6px);
 }
 .realbook[data-binding=claret] .book-binding { --cloth: #682636; }
 .realbook[data-binding=indigo] .book-binding { --cloth: #25325a; }
@@ -79,26 +96,29 @@
   opacity: .075;
 }
 .book-binding > span {
-  --stack: calc(1px + var(--depth) * var(--read, 0));
+  --stack: calc(var(--base) + var(--depth) * var(--read, 0));
   flex: 1;
   position: relative;
   border-radius: 14% 45% 38% 12% / 3px 6px 5px 2px;
   box-shadow: 0 -6px 0 var(--cloth), 0 6px 0 var(--cloth), inset 0 1px 0 #fffcdf70, inset 0 -1px 1px #3b250d50;
   background:
+    repeating-linear-gradient(0deg, #56341566 0 1px, #fff3 1px 2px, transparent 2px 3px)
+      bottom / 100% clamp(4px, 1.2vh, 10px) no-repeat,
     linear-gradient(90deg, #40261123, transparent 5%, transparent 72%, var(--sheen) 83%, transparent 92%),
     linear-gradient(90deg, transparent 85%, #48291209 90%, #39221123 95%, #29160655 99%, var(--spine));
 }
 .book-binding > span + span {
-  --stack: calc(1px + var(--depth) * (1 - var(--read, 0)));
+  --stack: calc(var(--base) + var(--depth) * (1 - var(--read, 0)));
   transform: scaleX(-1);
 }
 .book-binding > span::before {
   content: "";
   position: absolute;
-  inset: 1px auto 1px 0;
+  inset: 1px auto 2px 0;
   width: var(--stack);
-  background: repeating-linear-gradient(90deg, #37210b75 0 1px, transparent 1px 2px, #fff4 2px 3px), var(--leaves);
-  box-shadow: 1px 0 1px #3521165e;
+  background: linear-gradient(to right, #2b130866, #fff2 45%, #28150730 90%, #2b13086b),
+    var(--edge-lines), var(--leaves);
+  clip-path: polygon(0 1%, 100% 0, 100% 100%, 0 99%);
   border-radius: 2px;
 }
 .book-binding > span::after {
@@ -116,7 +136,7 @@
 .book-binding::after {
   content: "";
   position: absolute;
-  right: calc(var(--depth) + 2px);
+  right: var(--side);
   top: -1px;
   width: min(1.45vw, 19px);
   height: clamp(24px, 9vh, 66px);
@@ -126,6 +146,70 @@
 }
 @media (forced-colors: active) {
   .realbook .book-binding { display: none; }
+}
+
+/* A finger first lifts a narrow edge. The chapter only changes on release.
+   Use the mount as a window so adjacent EPUB columns never leak through. */
+#reader:not(.realbook) .reader-mount[data-drag] { position: relative; }
+#viewer .reader-mount[data-drag] {
+  overflow: clip;
+}
+#viewer .reader-mount[data-drag]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--pull);
+  pointer-events: none;
+  background: linear-gradient(to right, #0002, transparent min(20px, 100%));
+}
+#viewer .reader-mount[data-drag=previous]::after {
+  left: 0;
+  right: auto;
+  transform: scaleX(-1);
+}
+#reader:not(.realbook) [data-drag=next] .epub-container { transform: translateX(calc(-1 * var(--pull))); }
+#reader:not(.realbook) [data-drag=previous] .epub-container { transform: translateX(var(--pull)); }
+#reader.realbook [data-drag]::after {
+  background: linear-gradient(90deg, #0003, transparent 20%, #fff3 65%, #0002), var(--bg);
+  box-shadow: -5px 0 16px #0002;
+}
+
+/* Slide the outgoing sheet over the incoming page. The toolbar and
+   book binding stay stationary, including on wide desktop screens. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-slide]) #reader:not(.realbook) .reader-mount:not([data-drag]) .epub-container {
+    transition: transform 155ms ease-out;
+  }
+}
+html[data-slide] { --exit: -100%; --enter: 10%; --slide-time: 300ms; }
+html[data-slide=previous] { --exit: 100%; --enter: -10%; }
+html[data-slide] #viewer .reader-mount { view-transition-name: reading-sheet; }
+html[data-slide] .realbook .book-binding { view-transition-name: binding; }
+html[data-slide]::view-transition,
+html[data-slide]::view-transition-group(*) { pointer-events: none; }
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-old(binding) { display: none; }
+html[data-slide]::view-transition-new(root),
+html[data-slide]::view-transition-new(binding) { animation: none; mix-blend-mode: normal; }
+html[data-slide]::view-transition-group(reading-sheet) {
+  overflow: clip;
+  animation-duration: var(--slide-time);
+}
+html[data-slide]::view-transition-old(reading-sheet),
+html[data-slide]::view-transition-new(reading-sheet) {
+  mix-blend-mode: normal;
+  animation: sheet-enter var(--slide-time) cubic-bezier(.22,.7,.18,1) both;
+}
+html[data-slide]::view-transition-old(reading-sheet) {
+  z-index: 1;
+  animation-name: sheet-exit;
+}
+@keyframes sheet-exit {
+  to { transform: translateX(var(--exit)); }
+}
+@keyframes sheet-enter {
+  from { transform: translateX(var(--enter)); filter: brightness(.92); }
+  to { transform: translateX(0); filter: brightness(1); }
 }
 
 /* Clip the outgoing snapshot along a changing crease. The back of the
@@ -179,12 +263,12 @@ html[data-curl=previous] .plain-fold {
   to { clip-path: polygon(100% 0,100% 0,100% 100%,100% 100%); }
 }
 @keyframes roll-left {
-  from { transform: translateX(100vw) scaleX(.02); }
+  from { transform: translateX(calc(100vw - var(--lift))) scaleX(.08); }
   50% { transform: translateX(34vw) skewX(-7deg) scaleX(1); }
   to { transform: translateX(-4vw) scaleX(.03); }
 }
 @keyframes roll-right {
-  from { transform: translateX(-26vw) scaleX(.02); }
+  from { transform: translateX(calc(-26vw + var(--lift))) scaleX(.08); }
   50% { transform: translateX(40vw) skewX(7deg) scaleX(1); }
   to { transform: translateX(78vw) scaleX(.03); }
 }

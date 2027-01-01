@@ -194,7 +194,7 @@ export function createAppearance({ router, session, store, realBook }) {
         $('#dialog').close();
         realBook.toggle();
       }, 'realbook-choice');
-      d.append(view, el('small', 'RealBook opens two facing pages. Tap the center to show controls.', 'muted'));
+      d.append(view, el('small', 'RealBook opens two facing pages. Tap the center for controls.', 'muted'));
     }
     d.append(sw);
     if (realBook.enabled()) {
@@ -359,7 +359,7 @@ export function createAppearance({ router, session, store, realBook }) {
     };
     field(d, 'Page layout', spread);
     for (const [key, label, choices] of [
-      ['motion', 'Page transition', [['turn', 'Page turn'], ['fade', 'Fade'], ['none', 'Instant']]],
+      ['motion', 'Swipe effect', [['turn', 'Page slide'], ['fade', 'Fade'], ['none', 'Instant']]],
       ['swipes', 'Swipe navigation', [['both', 'Horizontal and vertical'], ['horizontal', 'Horizontal only'], ['off', 'Off']]],
     ]) {
       if (realBook.enabled() && key === 'motion') choices.unshift(['curl', 'Paper curl']);
@@ -375,7 +375,7 @@ export function createAppearance({ router, session, store, realBook }) {
       }));
     }
     if (realBook.enabled()) d.append(el('small', 'Switch to Classic to change flow, page layout or reading width.', 'muted'));
-    d.append(el('small', 'Continuous scroll keeps vertical scrolling. Reduced motion disables transitions.', 'muted'));
+    d.append(el('small', 'Taps keep your place. Buttons and keys turn instantly. Reduced motion disables swipe effects.', 'muted'));
     d.append(advanced);
     d.append(el('p', 'Your preferences and reading position are saved automatically.', 'muted'));
   }

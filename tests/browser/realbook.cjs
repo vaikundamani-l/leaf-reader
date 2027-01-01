@@ -17,7 +17,9 @@ async function run() {
   const page = 'document.querySelector("#viewer iframe")';
   const full = `document.querySelector('#reader').classList.contains('realbook') &&
     document.querySelector('#viewer').clientWidth === innerWidth &&
-    ${page}?.clientHeight === innerHeight`;
+    document.querySelector('.reader-mount')?.offsetWidth < innerWidth &&
+    document.querySelector('.reader-mount')?.offsetWidth > innerWidth * .88 &&
+    Math.abs(${page}?.clientHeight - document.querySelector('.reader-mount')?.clientHeight) <= 1`;
   // Check actual EPUB text ranges on both sides of the spine.
   const facing = `(() => {
     const frame = ${page};
@@ -25,13 +27,14 @@ async function run() {
     if (!doc?.body) return false;
     const style = getComputedStyle(doc.body);
     const pitch = parseFloat(style.columnWidth) + parseFloat(style.columnGap);
-    if (Math.abs(pitch * 2 - innerWidth) > 1) return false;
+    const mount = document.querySelector('.reader-mount').getBoundingClientRect();
+    if (Math.abs(pitch * 2 - mount.width) > 2) return false;
     const range = doc.createRange();
     range.selectNodeContents(doc.body);
-    const offset = frame.getBoundingClientRect().left;
+    const offset = frame.getBoundingClientRect().left - mount.left;
     const lines = Array.from(range.getClientRects()).filter(r => r.width && r.height);
-    return [0, innerWidth / 2].every(x => lines.some(r =>
-      r.left + offset >= x && r.right + offset <= x + innerWidth / 2));
+    return [0, mount.width / 2].every(x => lines.some(r =>
+      r.left + offset >= x && r.right + offset <= x + mount.width / 2));
   })()`;
   async function changeFlow(value) {
     await click('#appearance');
@@ -47,13 +50,48 @@ async function run() {
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
+  async function drag(from, to, finish = 'touchEnd') {
+    const bounds = `(() => {
+      const r = document.querySelector('.reader-mount').getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height];
+    })()`;
+    const before = await evaluate(bounds);
+    const point = x => [{x, y: 150}];
+    await send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: point(from)});
+    await send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: point(to)});
+    await delay(55);
+    assert.deepEqual(await evaluate(bounds), before, 'Dragging must leave the book frame in place');
+    const preview = await evaluate('document.querySelector(".reader-mount").dataset.drag');
+    await send('Input.dispatchTouchEvent', {type: finish, touchPoints: []});
+    return preview;
+  }
+  async function checkTaps() {
+    const start = await evaluate(location);
+    for (const x of [45, 590]) {
+      await tap(x, 150);
+      await delay(240);
+      assert.equal(await evaluate(location), start, 'An edge tap must never turn a page');
+    }
+    await drag(500, 475);
+    await drag(480, 160, 'touchCancel');
+    await send('Input.dispatchTouchEvent', {
+      type: 'touchStart', touchPoints: [{id: 1, x: 410, y: 145}, {id: 2, x: 530, y: 155}],
+    });
+    await send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [{id: 1, x: 295, y: 145}, {id: 2, x: 395, y: 155}],
+    });
+    await send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await delay(200);
+    assert.equal(await evaluate(location), start, 'Short, canceled and two-finger drags must keep the passage');
+    assert.equal(await evaluate('document.querySelector(".reader-mount").hasAttribute("data-drag")'), false);
+  }
   try {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', {
       width: 640, height: 320, deviceScaleFactor: 1, mobile: true,
     });
-    await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
     await send('Page.navigate', { url });
     await waitFor('!!document.querySelector(' + JSON.stringify(open) + ')', 'Shelf did not load');
     await click(open);
@@ -81,6 +119,20 @@ async function run() {
     await waitFor('!history.state?.leafReader?.dialog', 'Appearance should close');
     await delay(350);
     const start = await evaluate(location);
+    await evaluate(`window.slideStarted = false;
+      new MutationObserver(changes => {
+        if (changes.some(change => change.attributeName === 'data-slide')) window.slideStarted = true;
+      }).observe(document.documentElement, {attributes:true});`);
+    await checkTaps();
+    assert.equal(await evaluate('window.slideStarted'), false);
+    assert.equal(await drag(530, 200), 'next', 'The Classic sheet should follow the finger');
+    await waitFor(location + ' !== ' + JSON.stringify(start) + ' && !document.documentElement.dataset.slide',
+      'A deliberate Classic swipe should advance one page');
+    assert.ok(await evaluate('window.slideStarted'));
+    await evaluate('window.slideStarted = false');
+    await click('#previous');
+    await waitFor(location + ' === ' + JSON.stringify(start), 'Previous should return to the first page');
+    assert.equal(await evaluate('window.slideStarted'), false, 'Buttons should navigate without sliding');
     await click('#realbook-toggle');
     await waitFor(full, 'The actual EPUB must fill the viewport');
     await waitFor(facing, '3D should show two live pages below the automatic spread threshold');
@@ -95,9 +147,11 @@ async function run() {
       new MutationObserver(changes => {
         if (changes.some(change => change.attributeName === 'data-curl')) window.turnStarted = true;
       }).observe(document.documentElement, {attributes:true});`);
-    await tap(590, 150);
+    await checkTaps();
+    assert.equal(await evaluate('window.turnStarted'), false);
+    assert.equal(await drag(540, 160), 'next', 'The 3D leaf should lift during a swipe');
     await waitFor(location + ' !== ' + JSON.stringify(start) + ' && !document.querySelector(".paper-fold")',
-      'An edge tap should animate and advance the live book');
+      'A swipe should animate and advance the live spread');
     assert.ok(await evaluate('window.turnStarted'));
     const secondSpread = await evaluate(location);
     await tap(320, 150);
@@ -105,7 +159,7 @@ async function run() {
     await click('#bookmark');
     await waitFor('document.querySelector("#bookmark").classList.contains("marked")', 'Bookmark not saved');
     await click('#realbook-toggle');
-    await waitFor(page + '?.clientHeight < innerHeight && document.querySelector(".epub-container")?.scrollLeft > 0',
+    await waitFor(page + '?.clientHeight < innerHeight * .85 && document.querySelector(".epub-container")?.scrollLeft > 0',
       'Classic must return to the same passage after reflow');
     await delay(400);
     assert.equal(await evaluate(facing), false, 'Classic should restore single-page mode');
@@ -143,7 +197,7 @@ async function run() {
     await waitFor(page + '?.contentDocument?.body && ' + location, 'Second EPUB did not load');
     assert.equal(await evaluate('document.querySelector("#reader").matches(".realbook")'), false);
     assert.deepEqual(consoleErrors, []);
-    console.log('PASS two-page EPUB, animated turns, bookmark, reflow, saved book mode, reduced motion and swipe');
+    console.log('PASS tap safety, canceled drags, Classic slide, 3D swipe, two-page EPUB, bookmark, reflow, saved book mode, reduced motion and swipe');
   } finally {
     await close();
   }

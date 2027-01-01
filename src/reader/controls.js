@@ -1,3 +1,4 @@
+import { finishTurn } from './paper.js';
 import { createPageTurn, swipeDirection } from './turns.js';
 import { installBookLinks, isInteractiveSwipeTarget } from './navigation.js';
 import { showBookSearch } from './search.js';
@@ -25,7 +26,8 @@ export function bindReaderControls({
       if (depth) history.go(-depth);
       else closeReader();
     };
-  const turn = safe(createPageTurn(session, store.prefs, clock));
+  const pages = createPageTurn(session, store.prefs, clock);
+  const turn = safe(pages.turn);
   $('#previous').onclick = () => turn(-1);
   $('#next').onclick = () => turn(1);
 
@@ -175,6 +177,76 @@ export function bindReaderControls({
     clock.noteActivity();
   });
 
+  function bindPageGestures(surface, active, win) {
+    let start;
+    const selected = () => win.getSelection()?.toString();
+    const options = () => ({ flow: realBook.flow(), swipes: store.prefs.swipes });
+    const rtl = () => session.book?.package?.metadata?.direction === 'rtl';
+
+    function tapPage(clientX) {
+      // An EPUB iframe spans all the columns of the chapter, even offscreen.
+      // Only the central area of the visible spread toggles the toolbar.
+      const rect = $('#viewer').getBoundingClientRect();
+      const left = win.frameElement?.getBoundingClientRect().left || 0;
+      const x = (left + clientX - rect.left) / rect.width;
+      if (x >= .22 && x <= .78) {
+        realBook.showControls(!$('#reader').classList.contains('show-controls'));
+      }
+    }
+    surface.addEventListener('click', event => {
+      if (!realBook.enabled() || !active() || event.defaultPrevented ||
+          isInteractiveSwipeTarget(event.target) || selected()) return;
+      tapPage(event.clientX);
+    });
+
+    function reset() {
+      start = null;
+      pages.cancel();
+    }
+    surface.addEventListener('touchstart', e => {
+      reset();
+      if (!active() || e.touches.length !== 1 || isInteractiveSwipeTarget(e.target) || selected()) return;
+      finishTurn();
+      const touch = e.touches[0];
+      // Screen coordinates are stable when the sheet under the finger moves.
+      start = { id: touch.identifier, x: touch.screenX, y: touch.screenY, time: e.timeStamp };
+    }, { passive: true });
+    surface.addEventListener('touchcancel', reset, { passive: true });
+    surface.addEventListener('touchmove', e => {
+      if (!start) return;
+      const touch = e.touches[0];
+      if (e.touches.length !== 1 || touch.identifier !== start.id || !active() || selected()) return reset();
+      const dx = touch.screenX - start.x, dy = touch.screenY - start.y;
+      const distance = Math.max(Math.abs(dx), Math.abs(dy));
+      if (distance >= 8) start.moved = true;
+      pages.drag(swipeDirection(dx, dy, options(), rtl(), 12), distance);
+    }, { passive: true });
+    surface.addEventListener('touchend', e => {
+      const origin = start;
+      start = null;
+      if (!origin || e.touches.length || !active() || selected()) return pages.cancel();
+      const touch = Array.from(e.changedTouches).find(t => t.identifier === origin.id);
+      if (!touch || isInteractiveSwipeTarget(e.target)) return pages.cancel();
+      const dx = touch.screenX - origin.x, dy = touch.screenY - origin.y;
+      const direction = swipeDirection(dx, dy, options(), rtl());
+      if (direction) {
+        if (e.cancelable) e.preventDefault();
+        turn(direction, true);
+        return;
+      }
+      pages.cancel();
+      // Suppress the duplicate click on touch, but preserve long-press selection.
+      if (realBook.enabled() && e.cancelable && !origin.moved &&
+          Math.hypot(dx, dy) < 8 && e.timeStamp - origin.time < 350) {
+        e.preventDefault();
+        tapPage(touch.clientX);
+      }
+    }, { passive: false });
+  }
+
+  // A swipe may start on the visible page block outside the EPUB frame.
+  bindPageGestures($('#viewer'), realBook.enabled, window);
+
   function bindContent(contents, openedBook, active) {
     const doc = contents.document;
     doc.querySelectorAll('script,iframe,object,embed,form').forEach(n => n.remove());
@@ -197,67 +269,7 @@ export function bindReaderControls({
     });
 
     styles.updateReadingGestures(contents);
-    let touchStart;
-    function tapPage(clientX) {
-      // EPUB chapters can span many columns. Use the visible frame offset
-      // to distinguish edge taps from a tap in the middle of the page.
-      const rect = $('#viewer').getBoundingClientRect();
-      const frame = contents.window.frameElement.getBoundingClientRect();
-      const x = (frame.left + clientX - rect.left) / rect.width;
-      if (x < .22 || x > .78) {
-        const rtl = openedBook.package?.metadata?.direction === 'rtl';
-        turn((x < .5) === rtl ? 1 : -1);
-      } else {
-        realBook.showControls(!$('#reader').classList.contains('show-controls'));
-      }
-    }
-    doc.addEventListener('click', event => {
-      if (!realBook.enabled() || !active() || event.defaultPrevented ||
-          isInteractiveSwipeTarget(event.target) || contents.window.getSelection()?.toString()) return;
-      tapPage(event.clientX);
-    });
-    doc.addEventListener(
-      'touchstart',
-      e => {
-        const touch = e.touches.length === 1 ? e.touches[0] : null;
-        touchStart = touch &&
-          !isInteractiveSwipeTarget(e.target) && { id: touch.identifier, x: touch.clientX, y: touch.clientY, time: e.timeStamp };
-      },
-      { passive: true }
-    );
-    doc.addEventListener(
-      'touchcancel',
-      () => {
-        touchStart = null;
-      },
-      { passive: true }
-    );
-    doc.addEventListener(
-      'touchend',
-      e => {
-        const start = touchStart;
-        touchStart = null;
-        if (!start || e.touches.length || !active() || contents.window.getSelection()?.toString()) return;
-        if (isInteractiveSwipeTarget(e.target)) return;
-        const touch = Array.from(e.changedTouches).find(t => t.identifier === start.id);
-        if (!touch) return;
-        const dx = touch.clientX - start.x;
-        const dy = touch.clientY - start.y;
-        // Mobile browsers can suppress the click immediately after a swipe.
-        // Consume only short taps, leaving selection and pinch gestures alone.
-        if (realBook.enabled() && e.cancelable && Math.hypot(dx, dy) < 8 && e.timeStamp - start.time < 350) {
-          e.preventDefault();
-          tapPage(touch.clientX);
-          return;
-        }
-        const rtl = openedBook.package?.metadata?.direction === 'rtl';
-        const direction = swipeDirection(dx, dy, {flow: realBook.flow(), swipes: store.prefs.swipes}, rtl);
-        if (!direction) return;
-        if (e.cancelable) e.preventDefault();
-        turn(direction);
-      },
-      { passive: false }
-    );
+    bindPageGestures(doc, active, contents.window);
 
     doc.addEventListener('selectionchange', () => {
       if (!contents.window.getSelection().toString()) $('#selection').hidden = true;

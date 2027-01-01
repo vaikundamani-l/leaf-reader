@@ -4,6 +4,10 @@ import { swipeDirection } from '../../src/reader/turns.js';
 import { defaultPreferences, restorePreferences, fontStack } from '../../src/settings/preferences.js';
 
 const prefs = {...defaultPreferences};
+assert.equal(swipeDirection(-11, 0, prefs, false, 12), 0);
+assert.equal(swipeDirection(-20, 0, prefs, false, 12), 1);
+assert.equal(swipeDirection(-47, 0, prefs, false), 0);
+assert.equal(swipeDirection(-48, 0, prefs, false), 1);
 assert.equal(swipeDirection(-64, 0, prefs, false), 1);
 assert.equal(swipeDirection(-64, 0, prefs, true), -1);
 assert.equal(swipeDirection(0, -65, prefs, false), 1);
