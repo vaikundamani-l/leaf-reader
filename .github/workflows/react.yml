@@ -1,0 +1,24 @@
+name: React reader compatibility
+on:
+  push:
+    branches: [v3-react]
+  pull_request:
+    branches: [v3-react]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  react:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked web dependencies
+        run: npm ci --prefix apps/web --ignore-scripts
+      - name: Check shared modules, archives and storage
+        run: npm run test:core
+      - name: Build React and test an offline upgrade in Chrome
+        run: CHROME_BIN="$(command -v google-chrome)" npm test --prefix apps/web
