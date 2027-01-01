@@ -66,6 +66,7 @@ export function createLookup({ router, session, store }) {
               id: uid(),
               word: text.slice(0, 50),
               definition: `[${langs[tgtLang]}]: ${translated}`,
+              bookId: session.current?.id,
               book: session.current?.title || 'Translation',
               created: Date.now(),
             });
@@ -201,6 +202,7 @@ export function createLookup({ router, session, store }) {
                   id: uid(),
                   word,
                   definition: primaryDefinition || 'Saved word',
+                  bookId: session.current?.id,
                   book: session.current?.title || 'Dictionary',
                   created: Date.now(),
                 });

@@ -1,6 +1,6 @@
 import { catalogue } from '../library/catalogue.js';
 import { defaultPreferences } from '../settings/preferences.js';
-import { downloadedIds, get, put } from './database.js';
+import { commit, downloadedIds, get } from './database.js';
 
 // Keep the v1 metadata shape stable. Downloaded files have separate keys.
 export function metadata({ books, annotations, vocabulary, sessions, prefs }) {
@@ -27,7 +27,9 @@ export function reconcileCatalogue(books, entries, isRemoved) {
 }
 
 export async function loadLibrary() {
-  const [data, local] = await Promise.all([get('meta'), downloadedIds().catch(() => new Set())]);
+  const [data, omitted, local] = await Promise.all([
+    get('meta'), get('shelf:omitted'), downloadedIds().catch(() => new Set()),
+  ]);
   const store = {
     books: data?.books ?? [],
     annotations: data?.annotations ?? [],
@@ -35,12 +37,16 @@ export async function loadLibrary() {
     sessions: data?.sessions ?? [],
     prefs: { ...defaultPreferences, ...data?.prefs },
     downloads: local,
-    save: () => put('meta', metadata(store)),
+    epoch: data?.epoch,
+    omitted: omitted || [],
+    save: () => commit([['shelf:epoch', store.epoch]], [
+      ['meta', { ...metadata(store), epoch: store.epoch }],
+    ]),
   };
   const changed = reconcileCatalogue(
     store.books,
     catalogue,
-    id => data && localStorage.getItem('removed_' + id)
+    id => store.omitted.includes(id) || data && localStorage.getItem('removed_' + id)
   );
   if (!data && matchMedia('(prefers-color-scheme: dark)').matches) store.prefs.theme = 'dark';
   if (!data || changed) await store.save();

@@ -100,3 +100,16 @@ PR #21 shipped in `ef6fe8e`. The printed paper curl and orientation work continu
 - A 390 × 844 test revealed that a larger type preset could add a column without expanding the iframe. The preview showed that column but both swiping and Next skipped it. Refresh the paginated width after typography changes and check the first swipe and return trip in portrait.
 - Local geometry tests, production staging (259 files), the full regression suite and the expanded phone browser test passed during development. Inspected forward and backward turns at 390 × 844 and held turns at 844 × 390. The browser regression also covers 640 × 320, tap safety, interrupted swipes, actual ink during a drag, two-page layout, bookmarks, reopening and reduced motion.
 - Check the pull request for this branch and its main deployment for final release status. Physical device testing remains open.
+
+## 16 · Private Library
+
+- Use Private Library on My library or Move to Private Library in Book options. An encrypted index holds progress, vocabulary, sessions and annotations. Individual EPUBs are encrypted separately. Moves use an IndexedDB transaction with revision checks. The regular backup excludes the private shelf.
+- The phone and desktop interface locks when leaving the reader or hiding the page. Private routes only place temporary tokens in history.
+- Verified the unlock, incorrect password, reload, bookmark, background lock, public history isolation and restore paths in Chromium. Next integrate linked web stories on feature/web-and-private-library and verify the full suite before release.
+
+## 17 · Web Reader and private web books
+
+- Added direct public HTTPS import, optional site-specific Jina Reader fallback, local HTML import, article and Explore chapters, linked story navigation and return to the previous EPUB position. Article text, safe links and bounded illustrations become a locally saved EPUB. No site HTML is executed.
+- Tested the supplied Tamil story on a phone-sized Chromium viewport. The relay returned the story, all nine illustrations loaded, the 1000 Coins link opened a second book with seven illustrations and Back restored Explore. Adjusted Tamil heading typography and removed footer links.
+- Verified the regular backup omits a private web story, its file, source URL and vocabulary. Checked that a stale tab cannot rewrite ordinary metadata after a move. The encrypted copy reopened with its Tamil text. Normal restore now detects matching private book IDs.
+- Local browser and regression checks passed during development. Production staging includes 265 files. Check the feature/web-and-private-library pull request and the main branch deployment for final release status. Physical device verification remains open.

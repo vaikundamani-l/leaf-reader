@@ -101,7 +101,7 @@ export function createSettings({ app, insights, library, render, store, styles }
       el('h2', 'Your library, safely backed up'),
       el(
         'p',
-        'Export a ZIP with EPUB files, reading positions, notes, vocabulary, and settings. Keep a copy before clearing browser data.'
+        'Export your regular books, reading positions, notes, vocabulary and settings. Private Library is excluded. Keep a copy before clearing browser data.'
       ),
       btn(
         'Export full backup',
@@ -131,6 +131,8 @@ export function createSettings({ app, insights, library, render, store, styles }
 
       const data = await readBackup(z);
 
+      if (data.books.some(book => store.omitted.includes(book.id)))
+        throw Error('This backup includes private books. Move them back before restoring it.');
       if (!confirm('Merge this backup into your library? Existing records will be kept.')) return;
 
       await mergeBackup(store, data, z);

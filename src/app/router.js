@@ -1,3 +1,4 @@
+import { uid } from '../shared/id.js';
 import { $, btn, el } from '../shared/dom.js';
 import { safe } from '../shared/feedback.js';
 
@@ -14,9 +15,18 @@ export function createRouter({
 }) {
   const historyKey = 'leafReader';
   let dismissingDialog, shownDialogRoute;
-  const currentRoute = () => history.state?.[historyKey];
+  // A private location is only resolvable during this unlocked session.
+  const resolveRoute = route => route?.privateToken
+    ? session.privateRoutes.get(route.privateToken) || { view: 'library', depth: 0 }
+    : route;
+  const currentRoute = () => resolveRoute(history.state?.[historyKey]);
   const shelfRoute = () => ({ view: app.view, depth: 0 });
   function writeRoute(route, replace = false) {
+    if (session.private && route.bookId) {
+      const privateToken = uid();
+      session.privateRoutes.set(privateToken, route);
+      route = { depth: route.depth, privateToken };
+    }
     history[replace ? 'replaceState' : 'pushState']({ ...history.state, [historyKey]: route }, '');
     $('#reader-back').hidden = route.depth < 2;
   }
@@ -35,14 +45,15 @@ export function createRouter({
     render();
   }
 
-  async function enterReader(entry, target = entry.cfi) {
+  async function enterReader(entry, target = entry.cfi, linked = false) {
     const focused = document.activeElement;
     session.returnFocus = focused?.closest('.hero')
       ? '.hero .primary'
       : focused?.closest('.book')
         ? '[data-book-id="' + CSS.escape(entry.id) + '"] .book-open'
         : null;
-    const route = { view: app.view, bookId: entry.id, cfi: target, depth: 1 };
+    const depth = linked ? (currentRoute()?.depth || 0) + 1 : 1;
+    const route = { view: app.view, bookId: entry.id, cfi: target, depth };
     writeRoute(route, Boolean(currentRoute()?.dialog));
     $('#dialog')?.close();
     await openBook(entry, target);
@@ -72,7 +83,7 @@ export function createRouter({
     $('#reader-back').hidden = route.depth < 2;
     if (app.view !== route.view) resetFilters();
     app.view = route.view;
-    const entry = route.bookId && store.books.find(book => book.id === route.bookId);
+    const entry = route.bookId && (session.private?.data.books || store.books).find(book => book.id === route.bookId);
     if (!entry) {
       if (session.current) closeReader();
       else render();
@@ -87,7 +98,7 @@ export function createRouter({
   window.addEventListener(
     'popstate',
     safe(event => {
-      const route = event.state?.[historyKey];
+      const route = resolveRoute(event.state?.[historyKey]);
       const closing = dismissingDialog || ($('#dialog').open && shownDialogRoute);
       dismissingDialog = null;
       if (

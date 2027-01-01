@@ -6,7 +6,7 @@ import { checkArchive } from '../storage/archive.js';
 import { fetchCatalogue } from '../storage/books.js';
 import { put, remove } from '../storage/database.js';
 
-export function createBookMenu({ render, router, session, store }) {
+export function createBookMenu({ render, router, session, store, privateLibrary }) {
   const pendingDownloads = new Set();
   function downloadButton(b) {
     const label = () => (store.downloads.has(b.id) ? 'Remove offline copy' : 'Save offline');
@@ -97,10 +97,18 @@ export function createBookMenu({ render, router, session, store }) {
         })
       ),
       b.demo ? downloadButton(b) : el('small', 'Imported · Available offline'),
+      btn('Move to Private Library', () => {
+        if (pendingDownloads.has(b.id)) d.append(el('p', 'Wait for the offline download to finish first.'));
+        else privateLibrary.prompt(b);
+      }),
       btn('Set collection', () => setCollection(b)),
       btn('Rename display title', () => {
         router.promptDialog('Rename title', 'Book title:', b.title, title => {
           if (title) {
+            for (const word of store.vocabulary) {
+              if (!word.bookId && word.book === b.title) word.bookId = b.id;
+              if (word.bookId === b.id) word.book = title;
+            }
             b.title = title;
             store.save();
             render();

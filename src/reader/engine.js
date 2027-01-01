@@ -10,6 +10,7 @@ export function createReader({
   controls,
   notes,
   position,
+  onClose,
   realBook,
   render,
   router,
@@ -46,7 +47,11 @@ export function createReader({
     const request = ++readerRequest;
     const active = () => request === readerRequest;
     try {
-      if (session.current) realBook?.dispose();
+      if (session.current) {
+        clock.pauseReading();
+        speech.stopTTS();
+        realBook?.dispose();
+      }
       session.current = b;
       $('#reader').hidden = false;
       $('#main').inert = true;
@@ -68,7 +73,7 @@ export function createReader({
 
       const local = !b.demo || store.downloads.has(b.id);
       const [data, ePub] = await Promise.all([
-        store.reopen.take(b, local) ?? bookBytes(b, store.downloads),
+        store.readPrivate ? store.readPrivate(b) : store.reopen.take(b, local) ?? bookBytes(b, store.downloads),
         loadReader(),
       ]);
       if (!active()) return;
@@ -158,7 +163,7 @@ export function createReader({
       const recovered = await session.firstDisplay;
       if (!active()) return;
       session.firstDisplay = null;
-      if (!document.hidden) store.reopen.remember(b, data, local);
+      if (!document.hidden && !session.private) store.reopen.remember(b, data, local);
       if (recovered) toast('Saved reading position unavailable. Opened from the beginning.');
 
       if (loader) loader.hidden = true;
@@ -232,6 +237,7 @@ export function createReader({
     disposeReader();
     session.current = null;
     controls?.quiet(false);
+    onClose?.();
     render();
     if (session.returnFocus) $(session.returnFocus)?.focus({ preventScroll: true });
     session.returnFocus = null;

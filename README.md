@@ -1,8 +1,22 @@
 # Leaf Reader 2.1
 
-Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js, JSZip and IndexedDB. It needs no build step, account or application server. Reading data stays in the browser. Dictionary lookups and translations contact external services when you choose those tools.
+Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js, JSZip and IndexedDB. It needs no build step, account or application server. Reading data stays in the browser. Web imports, dictionary lookups and translations contact external services when you choose those tools.
 
 [Open the published reader](https://vaikundamani-l.github.io/leaf-reader/) · [Architecture guide](docs/ARCHITECTURE.md) · [Test results and upgrade notes](docs/VALIDATION.md)
+
+## Web Reader
+
+1. Choose **My library → Web Reader**, paste a public article URL and select **Save and read**. Each page becomes a local EPUB with its original address and supported illustrations.
+2. If direct loading fails, you can opt into Jina Reader for that site. It receives the full public URL to fetch the page. This choice lasts until the tab reloads or closes. Avoid signed, confidential or login-only links. Use **Use saved HTML instead** with the original address for a local copy. Leave illustrations off for a fully local HTML import.
+3. Open **Chapters → Explore** or follow a link in the article. Same-site stories open in the reader and are saved individually. Back returns to the previous position. Other sites present a choice. Files and original-page links can open in the browser after confirmation.
+4. Saved pages work offline in Classic and 3D. Loading new pages requires a connection. Script-dependent, restricted or very large pages may fail. The importer keeps supported text and links, ignores active content, and limits images to 20 and 8 MB total. Use it only for pages you may save.
+
+## Private Library
+
+- Open **Book options → Move to Private Library** and set or enter your password. Catalogue books may need a connection for the first move. The book, progress, sessions, notes, bookmarks and associated vocabulary leave the ordinary shelf together. Regular search, reading insights and ZIP exports exclude them.
+- Open **My library → Private Library** to unlock, read or move books back. Leaving the private reader or hiding the tab locks it. Linked stories already stored privately can open there. New web imports start in My library.
+- Keep your password and original files. There is no password reset or server copy. Clearing site data or losing browser storage deletes private books. To include one in an ordinary backup, move it back first. Existing exports, original files, public catalogue sources and outside browser history are unchanged.
+- The browser encrypts the private index and separate book archives with Web Crypto AES-GCM. Password derivation uses PBKDF2-SHA-256 with a random salt and 600,000 iterations. The browser retains book IDs separately to suppress catalogue reappearance and conflicting restores. Anyone with access to an unlocked session or a compromised device may still see private content.
 
 ## RealBook 3D
 
@@ -76,7 +90,7 @@ Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. 
 - **Local-First**: All books, notes, and metrics remain in device IndexedDB.
 
 ### 💾 Backup & Restore
-- Full export and restore of library EPUBs, reading locations, highlights, notes, vocabulary, and preferences in a single `.zip` file with integrity checks and duplicate resolution.
+- Export and restore of regular library EPUBs, reading locations, highlights, notes, vocabulary, and preferences in a single `.zip` file with integrity checks and duplicate resolution.
 
 ### 📱 Responsive layout and accessibility
 - Responsive layout adapting seamlessly from mobile (320px–480px) with bottom thumb navigation to tablets and wide desktop screens.
