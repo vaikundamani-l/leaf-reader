@@ -14,7 +14,8 @@ async function run() {
     throw Error(condition + ' timed out ' + await evaluate('document.querySelector("#dialog").innerText'));
   }
   async function save(name, html) {
-    await click('.open-web');
+    await click('#import');
+    await click('#choose-web');
     await evaluate(`(() => {
       const form = document.querySelector('.web-import');
       form.querySelector('input[type=url]').value = "https://stories.example.com/" + ${JSON.stringify(name)};
@@ -30,7 +31,7 @@ async function run() {
   try {
     await send('Runtime.enable');
     await send('Page.navigate', { url });
-    await wait('!!document.querySelector(".open-web")');
+    await wait('!!document.querySelector("#choose-web")');
     assert.ok(await evaluate(`(async () => {
       const { publicUrl } = await import('./src/web/fetch.js');
       return ['file:///book', 'javascript:void(0)', 'https://127.0.0.1', 'https://localhost',

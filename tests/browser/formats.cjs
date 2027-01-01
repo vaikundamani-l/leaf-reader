@@ -56,6 +56,11 @@ async function run() {
     await send('Page.navigate', { url });
     await wait('!!document.querySelector(".book-open")');
     await click('#import');
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#import-menu button"), b=>b.innerText.trim())'), ['Choose files', 'Web Reader']);
+    assert.ok(await evaluate('!document.querySelector(".open-web, #dialog[open]") && document.querySelector("#import-menu").getBoundingClientRect().right <= innerWidth'));
+    await click('#breadcrumb');
+    assert.ok(await evaluate('document.querySelector("#import-menu").hidden'));
+    await click('#import');
     await click('#choose-web');
     await wait('!!document.querySelector(".web-import")');
     await click('#dismiss');

@@ -6,7 +6,7 @@ Leaf Reader is an installable reader for books, documents, comics, audiobooks an
 
 ## Import books
 
-Select **Import books → Choose files** for one or more files, or drag them onto the library. Select **Import books → Web Reader** to paste a public article link. The Web Reader shortcut on My library stays available.
+Select **Import books → Choose files** for one or more files, or drag them onto the library. Select **Import books → Web Reader** to paste a public article link.
 
 | Format | Reading controls |
 | --- | --- |
@@ -21,13 +21,13 @@ Select **Import books → Choose files** for one or more files, or drag them ont
 
 TXT, Markdown, HTML and web stories become local EPUBs for Classic and 3D reading. Backups contain the converted books. Keep the original documents separately. PDFs, comics and audiobooks use their own controls and retain the original files.
 
-Select local images together with the Markdown or HTML file. Use unique image filenames. Embedded images work offline too. To fetch remote images, check **Download linked images in Markdown and HTML** before choosing files. This contacts image hosts during import. Up to 20 supported images and 8 MB of image data can be saved per document.
+Select local images together with the Markdown or HTML file. Use unique image filenames. Embedded images work offline too. Local imports leave remote images as links. Up to 20 supported images and 8 MB of image data can be saved per document.
 
 The per-file limits are 10 MB for text documents, 100 MB for EPUBs, PDFs and comics, and 250 MB for audio. Device storage and memory may limit large imports.
 
 ## Web Reader
 
-1. Choose **My library → Web Reader**, paste a public article URL and select **Save and read**. Each page becomes a local EPUB with its original address and supported illustrations.
+1. Choose **Import books → Web Reader**, paste a public article URL and select **Save and read**. Each page becomes a local EPUB with its original address and supported illustrations.
 2. If direct loading fails, you can opt into Jina Reader for that site. It receives the full public URL to fetch the page. This choice lasts until the tab reloads or closes. Avoid signed, confidential or login-only links. Use **Use saved HTML instead** with the original address for a local copy. Leave illustrations off for a fully local HTML import.
 3. Open **Chapters → Explore** or follow a link in the article. Same-site stories open in the reader and are saved individually. Back returns to the previous position. Other sites present a choice. Files and original-page links can open in the browser after confirmation.
 4. Saved pages work offline in Classic and 3D. Loading new pages requires a connection. Script-dependent, restricted or very large pages may fail. The importer keeps supported text and links, ignores active content, and limits images to 20 and 8 MB total. Use it only for pages you may save.

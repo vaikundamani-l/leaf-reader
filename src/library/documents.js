@@ -1,6 +1,5 @@
 import { extractArticle, xml } from '../web/article.js';
 import { articleBook } from '../web/book.js';
-import { requestPage } from '../web/fetch.js';
 
 export const picture = /\.(?:png|jpe?g|webp|gif)$/i;
 const typeOf = name => 'image/' + name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
@@ -22,8 +21,8 @@ function plain(text, title) {
     images: [], links: new Map(), fragments: [] };
 }
 
-async function imageFile(image, files, online, signal) {
-  if (image.url) return online ? requestPage({ url: image.url, image: true }, signal) : null;
+async function imageFile(image, files) {
+  if (image.url) return null;
   const embedded = /^data:(image\/(?:png|jpeg|webp|gif));base64,([a-z0-9+/=\s]+)$/i.exec(image.src);
   if (embedded && embedded[2].length <= 4000000) {
     return { type: embedded[1].toLowerCase(), bytes: Uint8Array.from(atob(embedded[2]), c => c.charCodeAt(0)).buffer };
@@ -34,7 +33,7 @@ async function imageFile(image, files, online, signal) {
   return { type: typeOf(name), bytes: await file.arrayBuffer() };
 }
 
-export async function convertDocument(data, format, title, files, online) {
+export async function convertDocument(data, format, title, files) {
   if (data.byteLength > 10000000) throw Error('Choose a text document under 10 MB.');
   const bytes = new Uint8Array(data);
   const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' :
@@ -50,7 +49,7 @@ export async function convertDocument(data, format, title, files, online) {
       html = marked.parse(text, { gfm: true });
     }
     article = extractArticle(html, undefined, title);
-    article.localImage = (image, signal) => imageFile(image, files, online, signal);
+    article.localImage = image => imageFile(image, files);
   }
   const result = await articleBook(article, true, new AbortController().signal);
   result.book.category = 'Documents';

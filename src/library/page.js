@@ -5,7 +5,7 @@ import { langs } from '../settings/preferences.js';
 import { $, btn, el, field, icon, iconButton, selectControl } from '../shared/dom.js';
 import { safe, toast } from '../shared/feedback.js';
 
-export function createLibrary({ app, bookMenu, render, router, store, privateLibrary, web }) {
+export function createLibrary({ app, bookMenu, render, router, store, privateLibrary }) {
   let query = '',
     filter = 'all',
     category = '';
@@ -37,9 +37,7 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
       const lock = btn('Private Library', () => privateLibrary.prompt());
       lock.className = 'open-private';
       lock.prepend(icon('lock'));
-      const browse = btn('Web Reader', () => web.show(), 'open-web');
-      browse.prepend(icon('globe'));
-      actions.append(browse, lock);
+      actions.append(lock);
       c.append(actions);
       const feature = spotlight(store.books, router.enterReader);
       if (feature) c.append(feature);
