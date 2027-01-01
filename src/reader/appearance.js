@@ -334,6 +334,7 @@ export function createAppearance({ router, session, store, realBook }) {
     mode.onchange = () => {
       store.prefs.flow = mode.value;
       session.rendition?.flow(store.prefs.flow);
+      if (mode.value === 'paginated') session.rendition?.spread(realBook.spread(), realBook.minSpreadWidth());
       for (const contents of session.rendition?.getContents() || []) updateReadingGestures(contents);
       if (session.current?.cfi) session.rendition?.display(session.current.cfi);
       store.save();

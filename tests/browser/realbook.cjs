@@ -33,6 +33,16 @@ async function run() {
     return [0, innerWidth / 2].every(x => lines.some(r =>
       r.left + offset >= x && r.right + offset <= x + innerWidth / 2));
   })()`;
+  async function changeFlow(value) {
+    await click('#appearance');
+    await evaluate(`(() => {
+      const mode = document.querySelector('#dialog-body option[value="scrolled-doc"]').parentElement;
+      mode.value = ${JSON.stringify(value)};
+      mode.dispatchEvent(new Event('change'));
+    })()`);
+    await click('#dismiss');
+    await waitFor('!history.state?.leafReader?.dialog', 'Appearance should close');
+  }
   async function tap(x, y) {
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -50,6 +60,20 @@ async function run() {
     await waitFor(page + '?.contentDocument?.body && ' + location, 'No EPUB position');
     await delay(300);
     assert.equal(await evaluate('document.querySelector("#reader").matches(".realbook")'), false);
+    // Switching away from vertical flow resets the column policy in epub.js.
+    const scrolling = page + '?.contentDocument?.body?.style.touchAction.includes("pan-y")';
+    await changeFlow('scrolled-doc');
+    await waitFor(scrolling, 'Classic should start scrolling');
+    await click('#realbook-toggle');
+    await waitFor(full, 'RealBook from scroll should use the full viewport');
+    await waitFor(facing, 'Vertical scroll must switch to two facing pages');
+    await delay(350);
+    await click('#realbook-toggle');
+    await waitFor(scrolling, 'Classic should restore continuous scroll');
+    await changeFlow('paginated');
+    await waitFor(page + '?.contentDocument?.body?.style.touchAction === "pinch-zoom"',
+      'Classic should return to paginated gestures');
+    await delay(350);
     // Keep enough text for two complete spreads of this short sample.
     await click('#appearance');
     await click('.presets button:last-child');

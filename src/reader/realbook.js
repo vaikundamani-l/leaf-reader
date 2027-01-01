@@ -78,6 +78,7 @@ export function createRealBook({ session, store, tools }) {
   function apply(showHint = false) {
     const active = enabled();
     reader.classList.toggle('realbook', active);
+    if (!active) reader.classList.remove('ivory');
     reader.classList.remove('show-controls');
     button.textContent = active ? 'Classic' : '3D';
     button.title = active ? 'Return to Classic' : 'Open RealBook 3D';
@@ -143,13 +144,17 @@ export function createRealBook({ session, store, tools }) {
     // Change the column policy before resizing. epub.js caches its stage
     // size in spread(), which would otherwise leave the old frame clipped.
     // Classic may already use 'auto' with a different width threshold.
-    rendition.spread(spread(), minSpreadWidth());
+    if (oldFlow === flow()) rendition.spread(spread(), minSpreadWidth());
     apply(true);
     tools.expandTools(false);
     $('#selection').hidden = true;
     reader.focus({ preventScroll: true });
-    if (oldFlow !== flow()) rendition.flow(flow());
-    else rendition.resize('100%', '100%', anchor);
+    if (oldFlow !== flow()) {
+      rendition.flow(flow());
+      // Changing axes restores epub.js's initial spread policy. Apply the
+      // current policy after that reset, before it displays the new columns.
+      if (flow() === 'paginated') rendition.spread(spread(), minSpreadWidth());
+    } else rendition.resize('100%', '100%', anchor);
     if (anchor) {
       await displayAt(rendition, anchor);
       if (rendition !== session.rendition) return;
@@ -163,7 +168,7 @@ export function createRealBook({ session, store, tools }) {
     cancelAnimationFrame(resizeFrame);
     reflow = null;
     releaseScreen(close);
-    reader.classList.remove('realbook', 'show-controls');
+    reader.classList.remove('realbook', 'show-controls', 'ivory');
   }
 
   return { enabled, flow, spread, minSpreadWidth, updateBinding, displayAt, apply, dispose, toggle, showControls };

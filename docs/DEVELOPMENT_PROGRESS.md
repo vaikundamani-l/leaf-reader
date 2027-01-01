@@ -75,3 +75,8 @@ PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/rea
 - In 3D, Appearance now remembers the cover color and reading light for each book. A short section may end with a blank facing page. Classic is unchanged.
 - Verified Chromium at 844 × 390, 390 × 844 and 1100 × 750, including a page turn, changing cover and lamp, resizing the viewport and reopening offline. Fixed the center seam and encoded the inline grain texture. Structure tests and production staging passed with 257 files. Physical phone testing remains open.
 - For release status check the facing-page pull request, the main branch and its GitHub Pages job.
+
+## 12 · Entering 3D from continuous scroll
+
+- Testing with fullscreen and landscape requests denied exposed a one-page layout when entering RealBook from continuous scroll. Reapply the spread after epub.js switches from vertical to horizontal flow. Keep the usual pre-resize order when staying in paginated mode.
+- Verified the two-column layout and restoration of both Classic automatic layout and continuous scroll at 700 × 350. Added the scroll round trip to the 640 × 320 browser test and passed it locally. See PR #20 for the final regression check.
