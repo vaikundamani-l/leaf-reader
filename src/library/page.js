@@ -274,14 +274,14 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
       const hints = {
         later: 'Open a book’s ••• menu and choose Read later.',
         offline: 'Import a book or choose Save offline in a book’s ••• menu.',
-        own: 'Import an EPUB to see it here.',
+        own: 'Import a book or article to see it here.',
         demo: 'No catalogue books here.',
       };
       const views = {
         favorites: 'Tap ♡ on a book to add it to Favorites.',
         completed: 'Finished books will appear here.',
         reading: 'Open a book to start reading.',
-        library: 'Import an EPUB to get started.',
+        library: 'Import a book or article to get started.',
       };
       empty.append(
         el(
@@ -290,7 +290,7 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
         )
       );
       if (!refined && (filter === 'own' || filter === 'offline' || !store.books.length)) {
-        empty.append(btn('＋ Import an EPUB', () => $('#files').click(), 'primary'));
+        empty.append(btn('＋ Import books', () => $('#import').click(), 'primary'));
       }
       grid.append(empty);
     }

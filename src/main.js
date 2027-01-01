@@ -71,7 +71,7 @@ async function start(store) {
     store, session, router, render, closeReader, resetFilters: () => library.resetFilters(),
   });
   const web = createWebReader({ router, session, store, render });
-  const tools = createTools({ router, stopSpeech: () => speech.stopTTS() });
+  const tools = createTools({ router, stopSpeech: () => { speech.stopTTS(); session.media?.pause?.(); } });
   const speech = createSpeech({ clock, router, session, tools });
   const realBook = createRealBook({ session, store, tools });
   const styles = createAppearance({ router, session, store, realBook });
@@ -87,7 +87,7 @@ async function start(store) {
   const insights = createInsights({ render, router, store });
   const { settingsPage } = createSettings({ app, insights, library, render, store, styles });
   const { savedPage } = createNotebook({ app, render, router, store });
-  bindImports({ render, store });
+  bindImports({ render, store, router, web });
 
   function render() {
     renderLayout({ app, store, library, insights, savedPage, settingsPage });

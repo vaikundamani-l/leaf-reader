@@ -40,6 +40,8 @@ const backup = {
   downloads: new Set([sample.id]),
 };
 const bytes = new Uint8Array([10, 15, 42]);
+await assert.rejects(exportBackup(backup, new JSZip(), async () => null), /missing/);
+await assert.rejects(exportBackup(backup, new JSZip(), async () => ({ byteLength: 350 * 1024 * 1024 })), /restore limit/);
 const blob = await exportBackup(backup, new JSZip(), async () => bytes);
 const archive = await JSZip.loadAsync(await blob.arrayBuffer());
 const data = await readBackup(archive);

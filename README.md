@@ -1,8 +1,29 @@
 # Leaf Reader 2.1
 
-Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js, JSZip and IndexedDB. It needs no build step, account or application server. Reading data stays in the browser. Web imports, dictionary lookups and translations contact external services when you choose those tools.
+Leaf Reader is an installable reader for books, documents, comics, audiobooks and web stories. It runs in your browser without an account or application server. Reading data stays in the browser. Web imports, dictionary lookups and translations contact external services when you choose those tools.
 
 [Open the published reader](https://vaikundamani-l.github.io/leaf-reader/) · [Architecture guide](docs/ARCHITECTURE.md) · [Test results and upgrade notes](docs/VALIDATION.md)
+
+## Import books
+
+Select **Import books → Choose files** for one or more files, or drag them onto the library. Select **Import books → Web Reader** to paste a public article link. The Web Reader shortcut on My library stays available.
+
+| Format | Reading controls |
+| --- | --- |
+| EPUB | Choose Classic or RealBook 3D and adjust the page layout and typography. |
+| PDF | Swipe at **Fit**, use Previous or Next, jump by page number, zoom up to 4× and save bookmarks. **Search** finds text in searchable PDFs. Scanned images require an existing text layer. |
+| TXT | Read automatically paginated text with adjustable typography. Use UTF-8 or UTF-16 with a byte order mark. |
+| Markdown | Open .md or .markdown files with headings, images, tables and code blocks. |
+| CBZ | Read JPEG, PNG, WebP or GIF pages in numeric filename order. Zoom and pan, save pages or turn on **Manga** to swipe right for the next page. |
+| MP3 and M4B | Resume playback, skip 15 seconds, select 0.5× to 3× speed or set a sleep timer. Use unprotected files with a codec your browser supports. |
+| Web stories | Save a readable article and follow supported story links inside Leaf Reader. |
+| HTML | Open saved .html and .htm pages offline. The importer keeps readable content and removes scripts and interactive forms. |
+
+TXT, Markdown, HTML and web stories become local EPUBs for Classic and 3D reading. Backups contain the converted books. Keep the original documents separately. PDFs, comics and audiobooks use their own controls and retain the original files.
+
+Select local images together with the Markdown or HTML file. Use unique image filenames. Embedded images work offline too. To fetch remote images, check **Download linked images in Markdown and HTML** before choosing files. This contacts image hosts during import. Up to 20 supported images and 8 MB of image data can be saved per document.
+
+The per-file limits are 10 MB for text documents, 100 MB for EPUBs, PDFs and comics, and 250 MB for audio. Device storage and memory may limit large imports.
 
 ## Web Reader
 
@@ -90,7 +111,7 @@ Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. 
 - **Local-First**: All books, notes, and metrics remain in device IndexedDB.
 
 ### 💾 Backup & Restore
-- Export and restore of regular library EPUBs, reading locations, highlights, notes, vocabulary, and preferences in a single `.zip` file with integrity checks and duplicate resolution.
+- Export and restore regular library books, audio, reading positions, bookmarks, highlights, notes, vocabulary and preferences in a single `.zip` file. The archive limit is 350 MB uncompressed, including metadata. Private books are excluded.
 
 ### 📱 Responsive layout and accessibility
 - Responsive layout adapting seamlessly from mobile (320px–480px) with bottom thumb navigation to tablets and wide desktop screens.
@@ -101,7 +122,7 @@ Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. 
 - Install Leaf Reader from **Settings → Install app**, or use the browser's **Install app / Add to Home screen** command.
 - Runs in a standalone app window on supported Android, Chrome, Edge, Windows, Linux, and macOS devices.
 - On iPhone and iPad, open Leaf Reader in Safari and choose **Share → Add to Home Screen**.
-- The app shell works offline once the service worker finishes installing. Imported EPUBs remain in local browser storage.
+- The app shell works offline once the service worker finishes installing. Imported books and audio remain in local browser storage.
 
 ## Project structure
 
@@ -110,7 +131,7 @@ Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. 
 | Location | Purpose |
 | --- | --- |
 | [src/main.js](src/main.js) and [src/app](src/app/) | Application startup, history, dialogs and page rendering |
-| [src/library](src/library/), [src/reader](src/reader/) and [src/study](src/study/) | Bookshelf, EPUB reader, annotations and notebook |
+| [src/library](src/library/), [src/reader](src/reader/) and [src/study](src/study/) | Bookshelf, readers, audio player, annotations and notebook |
 | [src/insights](src/insights/) and [src/settings](src/settings/) | Reading activity, goals and preferences |
 | [src/storage](src/storage/) and [src/shared](src/shared/) | Local data, backups and common UI helpers |
 | [assets](assets/), [icons](icons/), [library](library/) and [vendor](vendor/) | Styles, artwork, app icons, EPUBs and browser libraries |
@@ -118,7 +139,7 @@ Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. 
 
 ## Running locally
 
-Use Node.js 22 or later. No package installation or bundler is required.
+Use Node.js 22.13 or later and npm. On a fresh checkout, `npm start`, `npm test` and `npm run stage` install the pinned dependencies and prepare the local PDF.js and Marked files. The first installation needs access to the npm registry. After dependency changes run `npm ci --ignore-scripts --omit=optional`.
 
 ```sh
 npm start
@@ -132,7 +153,7 @@ Set `CHROME_BIN` to the Chrome or Chromium executable if it is outside your path
 
 ```sh
 npm run test:core      # Unit, integration, catalogue and offline checks
-npm run test:browser   # Four browser suites
+npm run test:browser   # Seven browser suites
 npm test               # Both groups
 npm run benchmark      # Initial shelf scripts and three opens of the large Tamil EPUB
 npm run stage          # Prepare the public site in _site/

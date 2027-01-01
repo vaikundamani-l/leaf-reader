@@ -26,6 +26,8 @@ export function createTools({ router, stopSpeech }) {
       ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
       : 'Timer';
     $('#timer').textContent = label;
+    const audioTimer = $('#audio-timer');
+    if (audioTimer) audioTimer.textContent = sleepDeadline ? 'Sleep · ' + label : 'Sleep timer';
     $('#timer').setAttribute('aria-label', sleepDeadline ? 'Sleep timer · ' + label : 'Sleep timer');
     moreTools.classList.toggle('timed', !!sleepDeadline);
     const status = $('#timer-status');
@@ -54,7 +56,8 @@ export function createTools({ router, stopSpeech }) {
     const d = router.dialog('Sleep timer');
     d.className = '';
     d.append(
-      el('p', 'At the end of the countdown, read aloud stops and your book stays open.'),
+      el('p', $('#audio-timer') ? 'Playback pauses when the timer ends. Your place is saved.'
+        : 'At the end of the countdown, read aloud stops and your book stays open.'),
       timerControl()
     );
     updateTimer();

@@ -1,0 +1,126 @@
+/* Import sources */
+.import-menu { display: grid; gap: 12px; }
+.import-menu button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 18px 14px;
+  border-radius: 16px;
+}
+.import-menu button:hover { background: var(--soft); }
+.import-menu button > span { flex: 1; }
+.import-menu button strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+.import-menu button > .icon:first-child {
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 50%;
+  height: 42px;
+  width: 42px;
+}
+.import-menu small { font-size: .87rem; color: var(--muted); }
+.import-menu .web-option { display: flex; gap: 10px; margin-top: 8px; }
+.import-menu input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+
+/* Fixed pages keep the original aspect ratio and pan in both axes when zoomed. */
+#reader.media-reader .reader-top > div, #reader.media-reader .reader-bottom { display: none; }
+#reader.media-reader #reader-title { display: block; flex: 1; min-width: 0; }
+#reader.media-reader #viewer { max-width: none !important; padding: 0; margin: 0; overflow: hidden; }
+.page-reader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.page-tools, .page-controls, .play-controls, .play-times, .page-find {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.page-tools { padding: 4px; flex-wrap: wrap; }
+.page-tools button, .page-controls button, .play-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 44px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 12px;
+}
+.page-tools button[aria-pressed=true] { color: white; background: var(--accent); }
+.page-reader button:disabled { opacity: .42; cursor: default; }
+.page-tools button:nth-child(2), .page-number { background: var(--soft); }
+.page-stage {
+  background: color-mix(in srgb, var(--soft) 85%, #000 5%);
+  min-width: 0;
+  display: flex;
+  padding: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.page-stage > * { margin: auto; flex: none; }
+.page-stage canvas, .page-stage img {
+  display: block;
+  background: white;
+  box-shadow: 0 2px 12px #0002;
+  max-width: none;
+  user-select: none;
+}
+.page-controls { padding: 6px 6px max(6px,env(safe-area-inset-bottom)); gap: min(5vw,60px); }
+.page-controls.manga { flex-direction: row-reverse; }
+.page-find input { flex: 1; min-width: 0; }
+@media (max-width: 480px) {
+  .page-tools, .page-controls { gap: 2px; justify-content: space-evenly; }
+  .page-tools button { padding: 6px; min-width: 36px; font-size: 13px; }
+}
+
+/* Audiobooks */
+.audio-player {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: 22px 22px max(24px,env(safe-area-inset-bottom));
+  background: linear-gradient(var(--soft),transparent 78%);
+}
+.audio-card { width: min(100%,430px); margin: auto; text-align: center; }
+.audio-card h2 { margin-top: 24px; overflow-wrap: anywhere; font-size: clamp(22px,3.3vw,30px); }
+.audio-card p { margin: 8px 0 20px; }
+.audio-art {
+  width: min(56vw,30vh,260px);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12%;
+  margin: auto;
+  color: #ffefd6;
+  background:
+    radial-gradient(ellipse at 92% 108%,#c6b578 0 24%,transparent 24.5%),
+    radial-gradient(ellipse at 5% 120%,#7d9d81 0 40%,transparent 40.5%),
+    linear-gradient(135deg,#104038,#3b6d57);
+  border-radius: 12px 28px 28px 12px;
+  box-shadow: inset 7px 0 2px #0002, inset 10px 0 #fff2, 0 12px 24px #102c2326;
+}
+.audio-art .icon { width: 30%; height: 30%; stroke-width: 1; }
+.audio-art small { letter-spacing: .15em; font-size: 11px; }
+.audio-card input { width: 100%; accent-color: var(--accent); }
+.play-times { justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
+.play-controls { margin-top: 18px; gap: 14px; }
+.play-controls .play-toggle { min-width: 112px; min-height: 56px; border-radius: 30px; }
+.play-controls select, #audio-timer { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+@media (max-height: 540px) {
+  .audio-art { display: none; }
+  .audio-card h2 { margin-top: 0; }
+  .play-controls { margin-top: 8px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-stage > * { transform: translateX(var(--drag-offset, 0)); transition: transform .12s ease-out; }
+}
+.page-tools button[aria-pressed=true] .icon-bookmark { fill: currentColor; }

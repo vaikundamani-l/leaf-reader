@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Leaf Reader">
-  <meta name="description" content="Leaf Reader — A tranquil, distraction-free, local-first EPUB reading room.">
+  <meta name="description" content="Read books, documents, comics and web stories or listen to audiobooks offline with Leaf Reader.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' https://api.dictionaryapi.dev https://api.mymemory.translated.net https://translate.google.com; media-src 'self' blob: https://api.dictionaryapi.dev; worker-src 'self' blob:; child-src 'self' blob:;">
   <title>Leaf Reader — A little space to get lost</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%2338654e'/%3E%3Ctext x='50' y='65' font-size='60' text-anchor='middle' fill='%23f7f8f4' font-family='Georgia,serif'%3E%E2%97%92%3C/text%3E%3C/svg%3E">
@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="assets/styles/layout.css">
   <link rel="stylesheet" href="assets/styles/library.css">
   <link rel="stylesheet" href="assets/styles/realbook.css">
+  <link rel="stylesheet" href="assets/styles/formats.css">
 </head>
 <body>
   <aside class="sidebar">
@@ -30,10 +31,10 @@
       </svg>
       <span>Leaf Reader</span>
     </a>
-    <button id="import" class="primary" aria-label="Import EPUB books">
+    <button id="import" class="primary" aria-label="Import books or web stories">
       <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Import books
     </button>
-    <input id="files" type="file" accept=".epub" multiple hidden>
+    <input id="files" type="file" accept=".epub,.pdf,.txt,.md,.markdown,.cbz,.mp3,.m4b,.html,.htm,.png,.jpg,.jpeg,.webp,.gif" multiple hidden>
     <p class="eyebrow">Bookshelf</p>
     <nav aria-label="Navigation">
       <button data-view="library" class="active" aria-label="My library"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 4v16M8 4v16M13 4v16M17 4l4 16" /></svg> <span>My library</span><small id="count">0</small></button>
@@ -61,10 +62,10 @@
       <button id="theme-toggle" type="button" aria-label="Switch theme"></button>
     </header>
     <section id="content"></section>
-    <footer>Leaf Reader <span>Version 2.0</span></footer>
+    <footer>Leaf Reader <span>Version 2.1</span></footer>
   </main>
 
-  <section id="reader" tabindex="-1" hidden aria-label="EPUB Book Reader">
+  <section id="reader" tabindex="-1" hidden aria-label="Book reader">
     <div class="reader-top">
       <button id="close-reader" aria-label="Return to library">← Library</button>
       <span id="reader-title"></span>

@@ -27,7 +27,7 @@ export function createClock({ isSpeaking, onVisible, session, store }) {
     flushReading();
     lastReadingTick =
       session.current &&
-      session.rendition &&
+      (session.rendition || session.media?.reading) &&
       !session.firstDisplay &&
       !document.hidden &&
       (!$('#dialog').open || ($('#dialog-body').classList.contains('tts-panel') && isSpeaking()))

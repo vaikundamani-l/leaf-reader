@@ -143,7 +143,9 @@ export function bindReaderControls({
       }
       return;
     }
-    if (e.key === ' ' && e.target.closest?.('button, a, summary')) return;
+    if (e.key === ' ' && e.target.closest?.('button, a, summary, audio')) return;
+    if (session.media) return session.media.key(e);
+    if (!session.rendition) return;
     if (e.key === 'ArrowRight' || (e.key === ' ' && !e.shiftKey) || e.key === 'PageDown') {
       e.preventDefault();
       turn(1);

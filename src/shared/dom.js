@@ -12,6 +12,7 @@ export function btn(label, onClick, cls) {
 }
 
 const paths = {
+  bookmark: 'M6 3h12v18l-6-4-6 4Z',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6',

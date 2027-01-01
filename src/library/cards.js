@@ -1,3 +1,4 @@
+import { audioFormat, formatLabel } from '../shared/media.js';
 import { btn, el, icon, iconButton } from '../shared/dom.js';
 
 const jackets = ['demo-garden', 'demo-walden', 'demo-pride', 'demo-alice', 'demo-room', 'demo-siddhartha'];
@@ -49,7 +50,8 @@ export function spotlight(books, open) {
   function show(delta) {
     index = (index + delta + picks.length) % picks.length;
     const b = picks[index];
-    const label = b.opened ? 'Continue reading' : b.later ? 'Read later' : 'From your shelf';
+    const listening = audioFormat(b.format);
+    const label = b.opened ? (listening ? 'Continue listening' : 'Continue reading') : b.later ? 'Read later' : 'From your shelf';
     const eyebrow = el('p', label, 'eyebrow');
     eyebrow.prepend(icon('book'));
     const title = el('h2', b.title);
@@ -61,12 +63,13 @@ export function spotlight(books, open) {
       bar.value = b.progress || 0;
       bar.setAttribute('aria-label', 'Book progress');
       const status = el('div', undefined, 'feature-status');
-      const detail = [Math.round(bar.value) + '% read', b.chapter].filter(Boolean).join(' · ');
+      const detail = [Math.round(bar.value) + (listening ? '% played' : '% read'), b.chapter].filter(Boolean).join(' · ');
       status.append(bar, el('span', detail));
       status.title = detail;
       info.append(status);
     }
-    const action = btn(b.opened ? 'Resume reading' : 'Start reading', () => open(b), 'primary');
+    const action = btn(listening ? (b.opened ? 'Resume listening' : 'Start listening')
+      : b.opened ? 'Resume reading' : 'Start reading', () => open(b), 'primary');
     action.append(icon('arrow'));
     info.append(action);
   }
@@ -94,7 +97,7 @@ export function bookCard(b, { openBook, options, toggleFavorite, offline }) {
   const state = b.completed
     ? 'Finished'
     : b.opened
-      ? Math.round(b.progress || 0) + '% read'
+      ? Math.round(b.progress || 0) + (audioFormat(b.format) ? '% played' : '% read')
       : offline
         ? 'Offline'
         : 'EPUB';
@@ -106,7 +109,7 @@ export function bookCard(b, { openBook, options, toggleFavorite, offline }) {
   }
   update();
   meta.append(
-    el('span', state),
+    el('span', b.demo ? state : formatLabel(b) + ' · ' + state),
     fav,
     iconButton('more', 'Book options', () => options(b))
   );

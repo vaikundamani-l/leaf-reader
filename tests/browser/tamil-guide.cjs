@@ -338,7 +338,7 @@ async function runAffectedEpubIntegration() {
     console.log(`✓ PASS: Navigated pages through final pages of book (${pagesTraversed} pages traversed)`);
     await takeScreenshot('06-final-page-end.png');
 
-    assert.equal(consoleErrors.length, 0, 'No console errors allowed during entire integration run');
+    assert.deepEqual(consoleErrors, [], 'No console errors allowed during entire integration run');
     console.log('\n======================================================');
     console.log('ALL AFFECTED EPUB INTEGRATION & REGRESSION CHECKS PASSED!');
     console.log('======================================================\n');

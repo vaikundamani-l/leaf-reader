@@ -8,6 +8,9 @@ const types = {
   '.js': 'application/javascript',
   '.json': 'application/json',
   '.epub': 'application/epub+zip',
+  '.pfb': 'application/octet-stream',
+  '.ttf': 'font/ttf',
+  '.txt': 'text/plain',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webp': 'image/webp',
@@ -27,7 +30,7 @@ function siteFiles() {
   collect('src', ['.js']);
   collect('assets', ['.css', '.webp']);
   collect('icons', ['.png', '.svg']);
-  collect('vendor', ['.js']);
+  collect('vendor', ['.js', '.pfb', '.ttf', '.txt']);
   collect('library', ['.epub']);
   return files;
 }

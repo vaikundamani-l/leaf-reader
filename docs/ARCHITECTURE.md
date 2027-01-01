@@ -10,7 +10,7 @@ Leaf Reader runs as native browser modules. The HTML shell, manifest and service
 | --- | --- | --- |
 | History, dialogs or page selection | [app](../src/app/) | Router, modal dismissal, Back and Forward, active navigation and page rendering |
 | Catalogue, book cards or shelf | [library](../src/library/) | Catalogue metadata, filters, batching, imports, per-book actions and collections |
-| Reading a book | [reader](../src/reader/) | EPUB lifecycle, document sanitization, navigation, gestures, positions, search, appearance, speech and timer |
+| Reading a book | [reader](../src/reader/) | EPUB lifecycle, PDF and comic pages, audio player, gestures, search, appearance, speech and timer |
 | Notes or vocabulary | [study](../src/study/) | Annotations, dictionary, translation, notebook, flashcards and Markdown export |
 | Reading activity | [insights](../src/insights/) | Foreground clock, local-day accounting, history, streaks and goal editor |
 | Preferences and installation | [settings](../src/settings/) | Defaults, restore limits, install prompt, offline library and backup controls |
@@ -19,6 +19,13 @@ Leaf Reader runs as native browser modules. The HTML shell, manifest and service
 | Visual design | [assets/styles](../assets/styles/) | Base elements, reading, study, responsive layout and bookshelf styles in HTML cascade order |
 
 The EPUB files stay in [library](../library/) and their metadata lives in [catalogue.js](../src/library/catalogue.js). The [vendor](../vendor/) directory holds the browser distributions of JSZip and EPUB.js. The [icons](../icons/) directory preserves the paths in the web app manifest.
+
+## Format handling
+
+- [Import](../src/library/import.js) routes file selections, drops and Web Reader requests. The file importer writes the archive and library metadata in one epoch-checked transaction. [Document conversion](../src/library/documents.js) prepares TXT sections or passes Markdown and HTML through the [article extractor](../src/web/article.js) and EPUB writer. Markdown loads Marked on demand.
+- [Media](../src/reader/media.js) opens a fixed-page viewer or audio player for formats outside EPUB.js. [Pages](../src/reader/pages.js) renders the current PDF canvas or comic image, remembers page numbers and bookmarks, and cancels outdated work. [Playback](../src/reader/player.js) uses a local object URL, the browser decoder and the reader sleep timer. Closing the reader releases media resources.
+- [Format helpers](../src/shared/media.js) map source labels to stored file extensions. A document can be labeled Markdown on the shelf and stored as EPUB in a backup. Older records without a format use EPUB.
+- [Dependency staging](../scripts/dependencies.cjs) copies the pinned PDF.js browser module, worker, standard fonts, Marked and license files into `vendor/formats/`. This generated directory is ignored by Git and included in the staged site and offline shell. Run `npm run sync:offline` after changing these assets.
 
 ## State and ownership
 
@@ -34,7 +41,7 @@ IndexedDB uses database `leaf-reader`, version 1, object store `data`.
 | Key | Value |
 | --- | --- |
 | `meta` | Books, annotations, vocabulary, sessions and preferences |
-| Imported book ID | Original EPUB bytes |
+| Imported book ID | Original EPUB, PDF, CBZ, MP3 or M4B bytes, or a generated EPUB for TXT, Markdown, HTML and web imports |
 | `offline:<catalogue ID>` | Explicitly downloaded catalogue EPUB bytes |
 
 The initial download index reads keys only. A transient one-book cache in `src/reader/reopen.js` is excluded from metadata and backups. The reader clears it when the document is hidden, when the source changes or when an offline copy is removed. The library also checks `removed_<catalogue ID>` in local storage to respect removed catalogue titles. Keep catalogue IDs stable across title and path changes. Reconciliation updates paths and categories while preserving edited titles and reading data.
