@@ -19,16 +19,21 @@ const session = {
     location: { atStart: true },
   },
 };
-const turn = createPageTurn(session, prefs, { noteActivity() {} });
+const { turn } = createPageTurn(session, prefs, { noteActivity() {} });
 globalThis.matchMedia = () => ({ matches: false });
 await turn(-1);
 assert.equal(calls, 0);
 globalThis.matchMedia = () => ({ matches: true });
-await turn(1);
+await turn(1, true);
 assert.equal(calls, 1);
+session.rendition.location.atStart = false;
+globalThis.matchMedia = () => ({ matches: false });
+await turn(1); // Explicit controls navigate without any page animation.
+assert.equal(calls, 2);
+await turn(-1);
 session.current.pageMotion = 'none';
 globalThis.matchMedia = () => ({ matches: false });
-await turn(-1);
+await turn(-1, true);
 assert.equal(calls, 0);
 assert.deepEqual(prefs, { flow: 'scrolled-doc', motion: 'fade' });
 console.log('PASS per-book transitions, boundaries, reduced motion and Classic preferences');

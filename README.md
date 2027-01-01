@@ -8,16 +8,16 @@ Leaf Reader is an installable EPUB reader built with JavaScript modules, EPUB.js
 
 Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. Leaf Reader remembers this choice for that book. Classic stays the default for other books.
 
-- Two facing EPUB pages automatically fill the screen, including on small phones. The last spread of a section can have a blank page. Swipe or tap an edge to turn. Tap the center or press Escape to show the toolbar. Choose **Classic** to restore your usual reading width, page layout and scrolling preference.
+- RealBook opens two facing EPUB pages with visible stacks of paper along the sides. The last spread of a section can have a blank page. Swipe to turn. Tapping either edge keeps your place. Tap the center or press Escape to show the toolbar. Choose **Classic** to restore your usual reading width, page layout and scrolling preference.
 - Phones request fullscreen landscape when entering RealBook. If the device restricts these requests, the spread fits the available screen. Turn the phone to read in landscape.
 - In 3D, open **Aa** to choose a spruce, claret or indigo cover and adjust the light. These choices are saved for each book.
-- Use **Aa → Page transition** to change the effect. Paper curl uses the browser's page snapshots when available and a lighter animation elsewhere. Reduced motion disables transitions.
+- Use **Aa → Swipe effect** to change the effect. Paper curl uses the browser's page snapshots when available and a lighter animation elsewhere. Reduced motion disables transitions.
 - Text selection, links, bookmarks, highlights and read-aloud use the same EPUB and reading location in both modes. A change in screen dimensions can change how text breaks across pages.
 
 ## What's new in 2.1
 
 - **Quiet mode** hides the top bar while keeping page turns and an exit available. Select Quiet mode in the reader toolbar, under More on phones, or press Q. Use Escape or Exit quiet to return. Quiet mode ends when the reader closes.
-- **Page transitions and swipes** are under Aa. Choose Page turn, Fade or Instant. Use both swipe directions, horizontal only, or buttons and keys only. Continuous scroll preserves vertical scrolling. Reduced motion disables transitions.
+- **Page transitions and swipes** are under Aa. Choose Page slide, Fade or Instant. Slide follows your finger. Short drags settle back. Buttons and keys navigate without animating the page. Use both swipe directions, horizontal only, or buttons and keys only. Continuous scroll preserves vertical scrolling. Reduced motion disables transitions.
 - **Reading timeline** opens when you select the footer position or press G. Drag to preview a destination and choose Go to commit. The slider works with sections while indexing, then pages or percentages.
 - **Mist and Tamil typography** add a muted green theme and Tamil serif and sans-serif stacks. Under Aa → Custom font, enter the name of a font installed on your device. The browser uses a fallback when needed. No fonts are downloaded.
 - **Startup and reopening** defer EPUB, ZIP and backup code until needed. One recent archive can be reused in memory. To keep a title available offline, use Save offline.

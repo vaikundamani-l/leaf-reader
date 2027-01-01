@@ -89,7 +89,9 @@ export function createRealBook({ session, store, tools }) {
       $('#leave-quiet').hidden = true;
       updateBinding();
       void requestScreen();
-      if (showHint) toast('Tap the center for controls · Tap either edge to turn');
+      if (showHint) toast(store.prefs.swipes === 'off'
+        ? 'Tap the center for page controls'
+        : 'Swipe to turn · Tap the center for controls');
     } else releaseScreen();
   }
 
