@@ -31,6 +31,7 @@ export function createAppearance({ router, session, store, realBook }) {
   });
 
   function applyAppearance() {
+    if (realBook.enabled()) realBook.updateBinding();
     const custom = store.prefs.theme === 'custom';
     const [bg, preferredFg] =
       (custom
@@ -193,9 +194,22 @@ export function createAppearance({ router, session, store, realBook }) {
         $('#dialog').close();
         realBook.toggle();
       }, 'realbook-choice');
-      d.append(view, el('small', 'RealBook fills the screen with one page. Tap the center to show controls.', 'muted'));
+      d.append(view, el('small', 'RealBook opens two facing pages. Tap the center to show controls.', 'muted'));
     }
     d.append(sw);
+    if (realBook.enabled()) {
+      for (const [key, label, options] of [
+        ['binding', 'Book cover', [['spruce', 'Spruce'], ['claret', 'Claret'], ['indigo', 'Indigo']]],
+        ['lamp', 'Reading light', [['left', 'From the left'], ['front', 'Even'], ['right', 'From the right']]],
+      ]) {
+        const current = $('#reader').dataset[key];
+        field(d, label, selectControl(label, options, current, value => {
+          session.current[key] = value;
+          realBook.updateBinding();
+          store.save();
+        }));
+      }
+    }
     const presets = el('div', undefined, 'swatches presets');
     for (const [label, size, line, margin] of [
       ['Compact', 16, 1.5, 12],
@@ -320,6 +334,7 @@ export function createAppearance({ router, session, store, realBook }) {
     mode.onchange = () => {
       store.prefs.flow = mode.value;
       session.rendition?.flow(store.prefs.flow);
+      if (mode.value === 'paginated') session.rendition?.spread(realBook.spread(), realBook.minSpreadWidth());
       for (const contents of session.rendition?.getContents() || []) updateReadingGestures(contents);
       if (session.current?.cfi) session.rendition?.display(session.current.cfi);
       store.save();
@@ -329,7 +344,7 @@ export function createAppearance({ router, session, store, realBook }) {
     const spread = el('select');
     for (const [v, t] of [
       ['none', 'Single page'],
-      ['auto', 'Automatic two-page spread'],
+      ['auto', realBook.enabled() ? 'Two facing pages' : 'Automatic two-page spread'],
     ]) {
       const o = el('option', t);
       o.value = v;

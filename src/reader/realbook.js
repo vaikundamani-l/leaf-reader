@@ -9,9 +9,12 @@ export function createRealBook({ session, store, tools }) {
   const button = $('#realbook-toggle');
   const enabled = () => session.current?.realBook === true;
   const flow = () => enabled() ? 'paginated' : store.prefs.flow;
-  const spread = () => enabled() ? 'none' : store.prefs.spread || 'none';
+  const spread = () => enabled() ? 'auto' : store.prefs.spread || 'none';
+  // epub.js treats zero as the default threshold when opening a book.
+  const minSpreadWidth = () => enabled() ? 1 : 800;
   let display;
   let resizeFrame;
+  let reflow;
 
   function showControls(visible) {
     reader.classList.toggle('show-controls', visible && enabled());
@@ -61,9 +64,21 @@ export function createRealBook({ session, store, tools }) {
   });
   window.addEventListener('pagehide', () => releaseScreen());
 
+  function updateBinding() {
+    const entry = session.current;
+    const { binding, lamp } = entry || {};
+    reader.dataset.binding = ['claret', 'indigo'].includes(binding) ? binding : 'spruce';
+    reader.dataset.lamp = ['front', 'right'].includes(lamp) ? lamp : 'left';
+    reader.classList.toggle('ivory', store.prefs.theme === 'paper');
+    const fraction = Math.max(0, Math.min(1, (Number(entry?.progress) || 0) / 100));
+    const rtl = session.book?.package?.metadata?.direction === 'rtl';
+    reader.style.setProperty('--read', String(rtl ? 1 - fraction : fraction));
+  }
+
   function apply(showHint = false) {
     const active = enabled();
     reader.classList.toggle('realbook', active);
+    if (!active) reader.classList.remove('ivory');
     reader.classList.remove('show-controls');
     button.textContent = active ? 'Classic' : '3D';
     button.title = active ? 'Return to Classic' : 'Open RealBook 3D';
@@ -72,6 +87,7 @@ export function createRealBook({ session, store, tools }) {
     if (active) {
       reader.classList.remove('quiet');
       $('#leave-quiet').hidden = true;
+      updateBinding();
       void requestScreen();
       if (showHint) toast('Tap the center for controls · Tap either edge to turn');
     } else releaseScreen();
@@ -91,40 +107,58 @@ export function createRealBook({ session, store, tools }) {
   // browser viewport itself did not resize.
   new ResizeObserver(resize).observe(viewer);
 
+  // epub.js can resolve a CFI before the final fonts and columns settle.
+  // Check the first character, since a collapsed caret at a column break can
+  // also refer to the end of the preceding line.
+  async function displayAt(rendition, anchor) {
+    await rendition.display(anchor);
+    if (!anchor?.startsWith?.('epubcfi(')) return;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (rendition !== session.rendition) return;
+    const range = rendition.getRange(anchor);
+    const frame = range?.startContainer.ownerDocument.defaultView?.frameElement;
+    if (!frame) return;
+    const node = range.startContainer;
+    if (range.collapsed && node.nodeType === Node.TEXT_NODE && range.startOffset < node.length) {
+      range.setEnd(node, range.startOffset + 1);
+    }
+    const rect = range.getBoundingClientRect();
+    const origin = frame.getBoundingClientRect();
+    const bounds = viewer.getBoundingClientRect();
+    const x = origin.left + rect.left, y = origin.top + rect.top;
+    if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) {
+      await rendition.display(anchor);
+    }
+  }
+
   const toggle = safe(async () => {
     const entry = session.current;
     const rendition = session.rendition;
     if (!entry || !rendition || session.firstDisplay) return;
-    const anchor = entry.cfi;
+    // A single page and a spread rarely begin at the same word. If the
+    // reader hasn't moved, use the original word on the return trip.
+    const anchor = reflow && reflow.start === entry.cfi ? reflow.anchor : entry.cfi;
+    reflow = null;
     const oldFlow = flow();
-    const oldSpread = spread();
     entry.realBook = !enabled();
     // Change the column policy before resizing. epub.js caches its stage
     // size in spread(), which would otherwise leave the old frame clipped.
-    if (oldSpread !== spread()) rendition.spread(spread());
+    // Classic may already use 'auto' with a different width threshold.
+    if (oldFlow === flow()) rendition.spread(spread(), minSpreadWidth());
     apply(true);
     tools.expandTools(false);
     $('#selection').hidden = true;
     reader.focus({ preventScroll: true });
-    if (oldFlow !== flow()) rendition.flow(flow());
-    else rendition.resize('100%', '100%', anchor);
-    // The first relocation can precede font and column layout. Only correct
-    // the page if the original anchor is outside the new reading viewport.
+    if (oldFlow !== flow()) {
+      rendition.flow(flow());
+      // Changing axes restores epub.js's initial spread policy. Apply the
+      // current policy after that reset, before it displays the new columns.
+      if (flow() === 'paginated') rendition.spread(spread(), minSpreadWidth());
+    } else rendition.resize('100%', '100%', anchor);
     if (anchor) {
-      await rendition.display(anchor);
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await displayAt(rendition, anchor);
       if (rendition !== session.rendition) return;
-      const range = rendition.getRange(anchor);
-      const frame = range?.startContainer.ownerDocument.defaultView?.frameElement;
-      if (frame) {
-        const rect = range.getBoundingClientRect();
-        const origin = frame.getBoundingClientRect();
-        const bounds = viewer.getBoundingClientRect();
-        const x = origin.left + rect.left, y = origin.top + rect.top;
-        if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) {
-          await rendition.display(anchor);
-        }
-      }
+      reflow = { anchor, start: rendition.currentLocation()?.start?.cfi };
     }
     await store.save();
   });
@@ -132,9 +166,10 @@ export function createRealBook({ session, store, tools }) {
 
   function dispose(close = false) {
     cancelAnimationFrame(resizeFrame);
+    reflow = null;
     releaseScreen(close);
-    reader.classList.remove('realbook', 'show-controls');
+    reader.classList.remove('realbook', 'show-controls', 'ivory');
   }
 
-  return { enabled, flow, spread, apply, dispose, toggle, showControls };
+  return { enabled, flow, spread, minSpreadWidth, updateBinding, displayAt, apply, dispose, toggle, showControls };
 }

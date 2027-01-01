@@ -2,7 +2,7 @@
 
 ## Resume here
 
-Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continuation, read this file, compare the current branch and remote history, inspect the worktree and run the checks for the most recent checkpoint. Preserve any uncommitted work. Commit each finished milestone with its verification results and next task here.
+PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/realbook-spreads`. On a continuation, read this file, compare the current branch and remote history, inspect the worktree and run the checks for the most recent checkpoint. Preserve any uncommitted work. Commit each finished milestone with its verification results and next task here.
 
 ## 01 · Baseline and boundaries — complete
 
@@ -62,3 +62,21 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 
 - The full local suite passed. GitHub's first run reached text selection before the EPUB document was ready after a percentage jump and search. The test now waits for the route to return and validates a real selection in the loaded frame. The toolbar assertions remain in place.
 - Limited RealBook resize observation to its active mode. Classic uses its original resize behavior. Regenerated the offline cache and verified production staging. See the latest PR #19 check and the main branch deploy run for release status.
+
+## 10 · Automatic facing pages and reading position
+
+- RealBook uses paginated two-page spreads on entry and reopen, including below 800 px. Classic retains its layout preference and threshold.
+- Corrected position drift on a round trip through Classic and when reopening on a column break. The browser check passed at 640 × 320 with large print, two visible text columns, a bookmark, close and reopen, and a backward swipe with reduced motion.
+- Next restore the open-book visual treatment over live EPUB text, then verify production staging, regression and deployment.
+
+## 11 · Full-screen book finish
+
+- Restored the curved binding, textured paper, directional light, ribbon and changing page stacks over the selectable EPUB. Reading progress sets the depth of each stack. The front view has no surrounding desk or manual camera controls.
+- In 3D, Appearance now remembers the cover color and reading light for each book. A short section may end with a blank facing page. Classic is unchanged.
+- Verified Chromium at 844 × 390, 390 × 844 and 1100 × 750, including a page turn, changing cover and lamp, resizing the viewport and reopening offline. Fixed the center seam and encoded the inline grain texture. Structure tests and production staging passed with 257 files. Physical phone testing remains open.
+- For release status check the facing-page pull request, the main branch and its GitHub Pages job.
+
+## 12 · Entering 3D from continuous scroll
+
+- Testing with fullscreen and landscape requests denied exposed a one-page layout when entering RealBook from continuous scroll. Reapply the spread after epub.js switches from vertical to horizontal flow. Keep the usual pre-resize order when staying in paginated mode.
+- Verified the two-column layout and restoration of both Classic automatic layout and continuous scroll at 700 × 350. Added the scroll round trip to the 640 × 320 browser test and passed it locally. See PR #20 for the final regression check.
