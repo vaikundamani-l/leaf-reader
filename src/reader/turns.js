@@ -1,3 +1,4 @@
+import { createLeaf } from './leaf-curl.js';
 import { animatePage, pageMotion } from './paper.js';
 
 export function swipeDirection(dx, dy, { flow, swipes }, rtl, threshold = 48) {
@@ -20,20 +21,53 @@ export function createPageTurn(session, prefs, clock) {
     return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : pageMotion(session.current, prefs);
   };
 
-  let preview;
-  function cancel() {
-    if (!preview) return;
-    delete preview.dataset.drag;
-    preview.style.removeProperty('--pull');
-    preview = null;
+  let preview, leaf, leafSide;
+  function cancel(rollback = false) {
+    const current = leaf;
+    if (current) {
+      if (rollback && !pending) {
+        current.settle(false).then(() => {
+          if (leaf === current) cancel();
+        });
+        return;
+      }
+      leaf = null;
+      current.remove();
+    }
+    if (preview) {
+      delete preview.dataset.drag;
+      preview.style.removeProperty('--pull');
+      preview = null;
+    }
   }
 
-  function drag(direction, distance) {
+  function beginCurl(mount, direction) {
+    const physical = side(direction);
+    if (leaf && leafSide !== physical) cancel();
+    if (!leaf) {
+      leafSide = physical;
+      const spread = session.rendition.manager?.layout?.divisor === 2;
+      try {
+        leaf = createLeaf(mount, physical, spread);
+      } catch {
+        // Canvas may be unavailable or a chapter frame may be unloading.
+        // Keep the live page usable and fall back to direct navigation.
+        return null;
+      }
+    }
+    return leaf;
+  }
+
+  function drag(direction, distance, grip) {
     if (!direction || pending || blocked(session.rendition, direction)) return cancel();
     const style = motion();
-    if (style !== 'turn' && style !== 'curl') return cancel();
+    if (style !== 'slide' && style !== 'curl') return cancel();
     const mount = document.querySelector('#viewer .reader-mount');
     if (!mount) return;
+    if (style === 'curl') {
+      beginCurl(mount, direction)?.move(distance, grip);
+      return;
+    }
     preview = mount;
     const pull = Math.min(mount.clientWidth * .15, (distance - 12) * .45);
     mount.dataset.drag = side(direction) > 0 ? 'next' : 'previous';
@@ -54,6 +88,11 @@ export function createPageTurn(session, prefs, clock) {
       if (style === 'none') {
         cancel();
         await navigate();
+      } else if (style === 'curl') {
+        const mount = document.querySelector('#viewer .reader-mount');
+        const sheet = mount && beginCurl(mount, direction);
+        if (sheet) await sheet.settle(true);
+        if (active()) await navigate();
       } else {
         await animatePage(style, side(direction), navigate, active, cancel);
       }

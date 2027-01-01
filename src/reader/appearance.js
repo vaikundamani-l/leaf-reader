@@ -1,3 +1,4 @@
+import { pageMotion } from './paper.js';
 import { fonts, fontStack, palettes, validFont } from '../settings/preferences.js';
 import { $, btn, el, field, icon, selectControl } from '../shared/dom.js';
 import { safe } from '../shared/feedback.js';
@@ -30,7 +31,8 @@ export function createAppearance({ router, session, store, realBook }) {
     await store.save();
   });
 
-  function applyAppearance() {
+  let typeFrame;
+  function applyAppearance(remeasure = false) {
     if (realBook.enabled()) realBook.updateBinding();
     const custom = store.prefs.theme === 'custom';
     const [bg, preferredFg] =
@@ -170,6 +172,19 @@ export function createAppearance({ router, session, store, realBook }) {
         'border-color': cardBorder + ' !important',
       },
     });
+    // CSS columns can grow horizontally without firing a resize event.
+    // Refresh the iframe width so next() reaches the same column as the curl.
+    const rendition = session.rendition;
+    if (remeasure && rendition && realBook.flow() === 'paginated') {
+      cancelAnimationFrame(typeFrame);
+      typeFrame = requestAnimationFrame(() => {
+        if (session.rendition !== rendition || realBook.flow() !== 'paginated') return;
+        rendition.views().forEach(view => {
+          if (view.displayed && view.contents) view.expand();
+        });
+        rendition.reportLocation();
+      });
+    }
   }
 
   function appearance() {
@@ -219,7 +234,7 @@ export function createAppearance({ router, session, store, realBook }) {
       presets.append(
         btn(label, () => {
           Object.assign(store.prefs, { size, line, margin });
-          applyAppearance();
+          applyAppearance(true);
           store.save();
           appearance();
         })
@@ -253,7 +268,7 @@ export function createAppearance({ router, session, store, realBook }) {
       i.oninput = () => {
         output.value = i.value;
         store.prefs[key] = +i.value;
-        applyAppearance();
+        applyAppearance(true);
         store.save();
       };
     }
@@ -265,7 +280,7 @@ export function createAppearance({ router, session, store, realBook }) {
     f.onchange = () => {
       store.prefs.localFont = local.value = '';
       store.prefs.font = f.value;
-      applyAppearance();
+      applyAppearance(true);
       store.save();
     };
     field(d, 'Typeface', f);
@@ -283,7 +298,7 @@ export function createAppearance({ router, session, store, realBook }) {
         return;
       }
       store.prefs.localFont = name;
-      applyAppearance();
+      applyAppearance(true);
       store.save();
     };
     local.oninput = () => local.setCustomValidity('');
@@ -295,7 +310,7 @@ export function createAppearance({ router, session, store, realBook }) {
     align.value = store.prefs.align;
     align.onchange = () => {
       store.prefs.align = align.value;
-      applyAppearance();
+      applyAppearance(true);
       store.save();
     };
     field(advanced, 'Text alignment', align);
@@ -359,11 +374,10 @@ export function createAppearance({ router, session, store, realBook }) {
     };
     field(d, 'Page layout', spread);
     for (const [key, label, choices] of [
-      ['motion', 'Swipe effect', [['turn', 'Page slide'], ['fade', 'Fade'], ['none', 'Instant']]],
+      ['motion', 'Swipe effect', [['curl', 'Paper curl'], ['slide', 'Page slide'], ['fade', 'Fade'], ['none', 'Instant']]],
       ['swipes', 'Swipe navigation', [['both', 'Horizontal and vertical'], ['horizontal', 'Horizontal only'], ['off', 'Off']]],
     ]) {
-      if (realBook.enabled() && key === 'motion') choices.unshift(['curl', 'Paper curl']);
-      const selected = realBook.enabled() && key === 'motion' ? session.current.pageMotion || 'curl' : store.prefs[key];
+      const selected = key === 'motion' ? pageMotion(session.current, store.prefs) : store.prefs[key];
       field(d, label, selectControl(label, choices, selected, value => {
         if (realBook.enabled() && key === 'motion') {
           session.current.pageMotion = value;

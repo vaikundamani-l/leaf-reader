@@ -39,6 +39,7 @@
   left: 0;
   right: 0;
   visibility: hidden;
+  z-index: 3;
   padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
   box-shadow: 0 2px 14px #0001;
 }
@@ -154,7 +155,7 @@
 #viewer .reader-mount[data-drag] {
   overflow: clip;
 }
-#viewer .reader-mount[data-drag]::after {
+#viewer .reader-mount[data-drag]:not(.curling)::after {
   content: "";
   position: absolute;
   inset: 0 0 0 auto;
@@ -167,8 +168,8 @@
   right: auto;
   transform: scaleX(-1);
 }
-#reader:not(.realbook) [data-drag=next] .epub-container { transform: translateX(calc(-1 * var(--pull))); }
-#reader:not(.realbook) [data-drag=previous] .epub-container { transform: translateX(var(--pull)); }
+#reader:not(.realbook) [data-drag=next]:not(.curling) .epub-container { transform: translateX(calc(-1 * var(--pull))); }
+#reader:not(.realbook) [data-drag=previous]:not(.curling) .epub-container { transform: translateX(var(--pull)); }
 #reader.realbook [data-drag]::after {
   background: linear-gradient(90deg, #0003, transparent 20%, #fff3 65%, #0002), var(--bg);
   box-shadow: -5px 0 16px #0002;
@@ -212,63 +213,19 @@ html[data-slide]::view-transition-old(reading-sheet) {
   to { transform: translateX(0); filter: brightness(1); }
 }
 
-/* Clip the outgoing snapshot along a changing crease. The back of the
-   moving leaf is a separately lit strip with a soft shadow on the next page. */
-.paper-fold {
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 20;
+/* The live frame still owns selection and gestures. The flat page rests
+   below the spine shadow, while the moving paper crosses above it. */
+.paper-under, .paper-fold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  width: 26vw;
-  transform: translateX(100vw);
-  background: linear-gradient(90deg, #0002, transparent 18%, #fff5 59%, #0001 85%, #0003), var(--bg);
-  box-shadow: 3vw 0 4vw #0003, -1vw 0 2vw #0001;
-  view-transition-name: paper;
+  user-select: none;
 }
-html[data-curl] { --turn-time: 520ms; --pace: cubic-bezier(.32,.06,.26,1); }
-html[data-curl]::view-transition { pointer-events: none; overflow: clip; }
-html[data-curl]::view-transition-group(root),
-html[data-curl]::view-transition-image-pair(root),
-html[data-curl]::view-transition-new(root),
-html[data-curl]::view-transition-old(root),
-html[data-curl]::view-transition-new(paper),
-html[data-curl]::view-transition-image-pair(paper) {
-  animation: none;
-  mix-blend-mode: normal;
+.paper-under {
+  width: 200%;
+  background: var(--bg);
+  clip-path: inset(100%);
 }
-html[data-curl]::view-transition-old(paper) { display: none; }
-html[data-curl]::view-transition-old(root) {
-  z-index: 1;
-  animation: peel-left var(--turn-time) var(--pace) both;
-}
-html[data-curl=previous]::view-transition-old(root) { animation-name: peel-right; }
-html[data-curl]::view-transition-group(paper), .plain-fold {
-  z-index: 2;
-  transform-origin: 0 50%;
-  animation: roll-left var(--turn-time) var(--pace) both;
-}
-html[data-curl=previous]::view-transition-group(paper),
-html[data-curl=previous] .plain-fold {
-  transform-origin: 100% 50%;
-  animation-name: roll-right;
-}
-@keyframes peel-left {
-  from { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); }
-  50% { clip-path: polygon(0 0,52% 0,41% 100%,0 100%); }
-  to { clip-path: polygon(0 0,0 0,0 100%,0 100%); }
-}
-@keyframes peel-right {
-  from { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); }
-  50% { clip-path: polygon(48% 0,100% 0,100% 100%,59% 100%); }
-  to { clip-path: polygon(100% 0,100% 0,100% 100%,100% 100%); }
-}
-@keyframes roll-left {
-  from { transform: translateX(calc(100vw - var(--lift))) scaleX(.08); }
-  50% { transform: translateX(34vw) skewX(-7deg) scaleX(1); }
-  to { transform: translateX(-4vw) scaleX(.03); }
-}
-@keyframes roll-right {
-  from { transform: translateX(calc(-26vw + var(--lift))) scaleX(.08); }
-  50% { transform: translateX(40vw) skewX(7deg) scaleX(1); }
-  to { transform: translateX(78vw) scaleX(.03); }
-}
+.paper-fold { z-index: 2; }

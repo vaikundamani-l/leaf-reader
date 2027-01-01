@@ -28,6 +28,10 @@ export function bindReaderControls({
     };
   const pages = createPageTurn(session, store.prefs, clock);
   const turn = safe(pages.turn);
+  window.addEventListener('resize', () => pages.cancel());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pages.cancel();
+  });
   $('#previous').onclick = () => turn(-1);
   $('#next').onclick = () => turn(1);
 
@@ -209,7 +213,14 @@ export function bindReaderControls({
       finishTurn();
       const touch = e.touches[0];
       // Screen coordinates are stable when the sheet under the finger moves.
-      start = { id: touch.identifier, x: touch.screenX, y: touch.screenY, time: e.timeStamp };
+      const frame = win.frameElement?.getBoundingClientRect();
+      const bounds = $('#viewer .reader-mount')?.getBoundingClientRect();
+      if (!bounds) return;
+      start = {
+        id: touch.identifier, x: touch.screenX, y: touch.screenY, time: e.timeStamp,
+        gripX: touch.clientX + (frame?.left || 0) - bounds.left,
+        gripY: touch.clientY + (frame?.top || 0) - bounds.top,
+      };
     }, { passive: true });
     surface.addEventListener('touchcancel', reset, { passive: true });
     surface.addEventListener('touchmove', e => {
@@ -219,7 +230,9 @@ export function bindReaderControls({
       const dx = touch.screenX - start.x, dy = touch.screenY - start.y;
       const distance = Math.max(Math.abs(dx), Math.abs(dy));
       if (distance >= 8) start.moved = true;
-      pages.drag(swipeDirection(dx, dy, options(), rtl(), 12), distance);
+      pages.drag(swipeDirection(dx, dy, options(), rtl(), 12), distance, {
+        x: start.gripX, y: start.gripY, dy, vertical: Math.abs(dy) > Math.abs(dx),
+      });
     }, { passive: true });
     surface.addEventListener('touchend', e => {
       const origin = start;
@@ -234,7 +247,7 @@ export function bindReaderControls({
         turn(direction, true);
         return;
       }
-      pages.cancel();
+      pages.cancel(true);
       // Suppress the duplicate click on touch, but preserve long-press selection.
       if (realBook.enabled() && e.cancelable && !origin.moved &&
           Math.hypot(dx, dy) < 8 && e.timeStamp - origin.time < 350) {
@@ -275,5 +288,5 @@ export function bindReaderControls({
       if (!contents.window.getSelection().toString()) $('#selection').hidden = true;
     });
   }
-  return { setSelectionExpanded, bindContent, quiet };
+  return { setSelectionExpanded, bindContent, quiet, cancelGesture: pages.cancel };
 }
