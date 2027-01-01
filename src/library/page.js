@@ -324,5 +324,8 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
     filter = 'offline';
     render();
   }
-  return { renderLibrary, collectionsPage, resetFilters, setCollectionFilter, showOffline };
+  return {
+    renderLibrary, collectionsPage, resetFilters, setCollectionFilter, showOffline,
+    get selection() { return { collection, filter }; },
+  };
 }

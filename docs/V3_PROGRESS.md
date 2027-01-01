@@ -1,0 +1,16 @@
+# Leaf Reader 3.0 development log
+
+Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuing, read this file, inspect `git status -sb` and `git log -5 --oneline`, then resume the first unfinished item. Preserve uncommitted work. Append each verified milestone and the next step here before committing. Check the remote branch before pushing.
+
+## 01 · Baseline
+
+- Confirmed main matches GitHub and started a separate React branch. The working web app will live in apps/web. The existing tests, static build and Pages entry stay available.
+- Retain the IndexedDB v1 schema, book IDs, serialized locations, vault and ZIP format. Test upgrades on an isolated local origin with disposable books. Do not point a preview at a live library.
+- Plan to share the tested engines while replacing the UI in stages. Compare alternate EPUB engines against the Tamil guides, bookmarks and 3D gestures before choosing one.
+- Next build a runnable TypeScript shell, connect the current library and import pipeline, then add reading and upgrade tests. Release only after parity, accessibility, device and offline checks.
+
+## 02 · Shared runtime
+
+- Split the 2.1 bootstrap into a shared controller runtime and the existing entry point. React can own rendering and file selection. Reading sessions, storage, vault and navigation stay single-instance.
+- Refreshed the 2.1 offline manifest. Root core tests passed, including all 195 catalogue books, backup checks and module structure.
+- Next wire the separate apps/web build to these controllers and verify the production bundle.

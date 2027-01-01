@@ -8,6 +8,7 @@ export function createInsights({ render, router, store }) {
   function updateGoal() {
     const today = readingHistory(store.sessions).today;
     const goal = $('#daily-goal');
+    if (!goal) return;
     const label = Math.floor(today / 60) + ' / ' + store.prefs.goal + ' min';
     goal.setAttribute('aria-label', 'Daily goal, ' + label + '. Open reading insights');
     goal.style.setProperty('--goal', Math.min(100, (today / (store.prefs.goal * 60)) * 100) + '%');

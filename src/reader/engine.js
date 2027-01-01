@@ -61,7 +61,7 @@ export function createReader({
       session.current = b;
       $('#reader').hidden = false;
       $('#main').inert = true;
-      $('.sidebar').inert = true;
+      if ($('.sidebar')) $('.sidebar').inert = true;
       $('#reader').focus?.({ preventScroll: true });
       document.body.style.overflow = 'hidden';
       session.selected = null;
@@ -244,7 +244,7 @@ export function createReader({
     realBook?.dispose(true);
     $('#reader').hidden = true;
     $('#main').inert = false;
-    $('.sidebar').inert = false;
+    if ($('.sidebar')) $('.sidebar').inert = false;
     document.body.style.overflow = '';
     session.selected = null;
     $('#selection').hidden = true;

@@ -72,7 +72,7 @@ async function prepare(file, files, store) {
   store.books.unshift(book);
 }
 
-export function bindImports({ render, store, router, web }) {
+export function bindImports({ render, store, router, web, managed = false }) {
   let importing = false;
   async function importFiles(files) {
     if (importing) return toast('Wait for the current import to finish.');
@@ -96,6 +96,18 @@ export function bindImports({ render, store, router, web }) {
       } else toast(errors[0] || (count === 1 ? 'Book added to your shelf.' : count + ' books added.'));
     } finally { importing = false; }
   }
+
+  document.addEventListener('dragover', e => {
+    e.preventDefault();
+    document.body.classList.add('drop');
+  });
+  document.addEventListener('dragleave', () => document.body.classList.remove('drop'));
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    document.body.classList.remove('drop');
+    if ($('#reader').hidden && e.dataTransfer?.files?.length) importFiles([...e.dataTransfer.files]);
+  });
+  if (managed) return { importFiles };
 
   const input = $('#files');
   const trigger = $('#import');
@@ -150,14 +162,4 @@ export function bindImports({ render, store, router, web }) {
     close();
     importFiles(files);
   };
-  document.addEventListener('dragover', e => {
-    e.preventDefault();
-    document.body.classList.add('drop');
-  });
-  document.addEventListener('dragleave', () => document.body.classList.remove('drop'));
-  document.addEventListener('drop', e => {
-    e.preventDefault();
-    document.body.classList.remove('drop');
-    if ($('#reader').hidden && e.dataTransfer?.files?.length) importFiles([...e.dataTransfer.files]);
-  });
 }

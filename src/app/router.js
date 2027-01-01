@@ -184,7 +184,8 @@ export function createRouter({
   }
 
   document.querySelectorAll('[data-view]').forEach(b => (b.onclick = () => showShelf(b.dataset.view)));
-  $('.brand').onclick = event => {
+  const brand = $('.brand');
+  if (brand) brand.onclick = event => {
     event.preventDefault();
     showShelf('library');
   };
