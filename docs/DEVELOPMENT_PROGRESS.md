@@ -68,3 +68,10 @@ PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/rea
 - RealBook uses paginated two-page spreads on entry and reopen, including below 800 px. Classic retains its layout preference and threshold.
 - Corrected position drift on a round trip through Classic and when reopening on a column break. The browser check passed at 640 × 320 with large print, two visible text columns, a bookmark, close and reopen, and a backward swipe with reduced motion.
 - Next restore the open-book visual treatment over live EPUB text, then verify production staging, regression and deployment.
+
+## 11 · Full-screen book finish
+
+- Restored the curved binding, textured paper, directional light, ribbon and changing page stacks over the selectable EPUB. Reading progress sets the depth of each stack. The front view has no surrounding desk or manual camera controls.
+- In 3D, Appearance now remembers the cover color and reading light for each book. A short section may end with a blank facing page. Classic is unchanged.
+- Verified Chromium at 844 × 390, 390 × 844 and 1100 × 750, including a page turn, changing cover and lamp, resizing the viewport and reopening offline. Fixed the center seam and encoded the inline grain texture. Structure tests and production staging passed with 257 files. Physical phone testing remains open.
+- For release status check the facing-page pull request, the main branch and its GitHub Pages job.

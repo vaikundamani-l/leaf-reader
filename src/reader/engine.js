@@ -120,6 +120,7 @@ export function createReader({
             Math.min(100, (loc.start.index / Math.max(1, openedBook.spine.length - 1)) * 100)
           );
         }
+        if (realBook.enabled()) realBook.updateBinding();
         position.updateReaderStatus(loc);
         store.save();
       });
@@ -188,6 +189,7 @@ export function createReader({
         const cur = session.rendition?.currentLocation();
         if (cur?.start?.cfi) {
           b.progress = Math.max(0, Math.min(100, openedBook.locations.percentageFromCfi(cur.start.cfi) * 100));
+          if (realBook.enabled()) realBook.updateBinding();
           position.updateReaderStatus(cur);
         }
         if ($('#dialog')?.open) {

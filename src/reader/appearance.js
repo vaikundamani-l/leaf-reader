@@ -31,6 +31,7 @@ export function createAppearance({ router, session, store, realBook }) {
   });
 
   function applyAppearance() {
+    if (realBook.enabled()) realBook.updateBinding();
     const custom = store.prefs.theme === 'custom';
     const [bg, preferredFg] =
       (custom
@@ -196,6 +197,19 @@ export function createAppearance({ router, session, store, realBook }) {
       d.append(view, el('small', 'RealBook opens two facing pages. Tap the center to show controls.', 'muted'));
     }
     d.append(sw);
+    if (realBook.enabled()) {
+      for (const [key, label, options] of [
+        ['binding', 'Book cover', [['spruce', 'Spruce'], ['claret', 'Claret'], ['indigo', 'Indigo']]],
+        ['lamp', 'Reading light', [['left', 'From the left'], ['front', 'Even'], ['right', 'From the right']]],
+      ]) {
+        const current = $('#reader').dataset[key];
+        field(d, label, selectControl(label, options, current, value => {
+          session.current[key] = value;
+          realBook.updateBinding();
+          store.save();
+        }));
+      }
+    }
     const presets = el('div', undefined, 'swatches presets');
     for (const [label, size, line, margin] of [
       ['Compact', 16, 1.5, 12],

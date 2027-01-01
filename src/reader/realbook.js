@@ -64,6 +64,17 @@ export function createRealBook({ session, store, tools }) {
   });
   window.addEventListener('pagehide', () => releaseScreen());
 
+  function updateBinding() {
+    const entry = session.current;
+    const { binding, lamp } = entry || {};
+    reader.dataset.binding = ['claret', 'indigo'].includes(binding) ? binding : 'spruce';
+    reader.dataset.lamp = ['front', 'right'].includes(lamp) ? lamp : 'left';
+    reader.classList.toggle('ivory', store.prefs.theme === 'paper');
+    const fraction = Math.max(0, Math.min(1, (Number(entry?.progress) || 0) / 100));
+    const rtl = session.book?.package?.metadata?.direction === 'rtl';
+    reader.style.setProperty('--read', String(rtl ? 1 - fraction : fraction));
+  }
+
   function apply(showHint = false) {
     const active = enabled();
     reader.classList.toggle('realbook', active);
@@ -75,6 +86,7 @@ export function createRealBook({ session, store, tools }) {
     if (active) {
       reader.classList.remove('quiet');
       $('#leave-quiet').hidden = true;
+      updateBinding();
       void requestScreen();
       if (showHint) toast('Tap the center for controls · Tap either edge to turn');
     } else releaseScreen();
@@ -154,5 +166,5 @@ export function createRealBook({ session, store, tools }) {
     reader.classList.remove('realbook', 'show-controls');
   }
 
-  return { enabled, flow, spread, minSpreadWidth, displayAt, apply, dispose, toggle, showControls };
+  return { enabled, flow, spread, minSpreadWidth, updateBinding, displayAt, apply, dispose, toggle, showControls };
 }

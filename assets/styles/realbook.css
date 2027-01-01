@@ -1,4 +1,4 @@
-/* A single, front-facing leaf occupies the entire reading surface. */
+/* Both pages fill the viewport. Only the leaves move during a turn. */
 #realbook-toggle { font-weight: 650; color: var(--accent); padding-inline: 8px; }
 #realbook-toggle[aria-pressed=true], .realbook-choice {
   background: var(--soft);
@@ -35,6 +35,97 @@
   .reader-top #reader-title { display: none; }
   .reader-top > div button { min-width: 38px; }
   .reader-top > div #realbook-toggle { font-size: 12px; padding-inline: 4px; }
+}
+
+/* Keep the original EPUB selectable. The binding, paper and light are
+   decorative layers, independent of chapter width and reading direction. */
+.book-binding { display: none; }
+.realbook .book-binding {
+  --cloth: #0b3838;
+  --edge: clamp(2px, .53vw, 7px);
+  --depth: clamp(4px, 1.1vw, 16px);
+  --leaves: #eadfc9;
+  --light: 90deg;
+  --spine: #24180ee0;
+  --sheet: transparent;
+  --sheen: #fff9e639;
+  display: flex;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  direction: ltr;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: linear-gradient(var(--light), #ffefa00a, transparent 40%, #462a100a), var(--sheet);
+  border: var(--edge) solid var(--cloth);
+  border-block-width: min(var(--edge), 5px);
+}
+.realbook[data-binding=claret] .book-binding { --cloth: #682636; }
+.realbook[data-binding=indigo] .book-binding { --cloth: #25325a; }
+.realbook[data-lamp=right] .book-binding { --light: 270deg; }
+.realbook[data-lamp=front] .book-binding { --light: 180deg; }
+.realbook.ivory .book-binding { --sheet: #ffc04414; }
+.dark .realbook .book-binding {
+  --leaves: #353830;
+  --spine: #000e;
+  --sheen: #ffffff0c;
+}
+.book-binding::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='128' height='128' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url%28%23grain%29' d='M0 0H128V128H0Z'/%3E%3C/svg%3E");
+  opacity: .075;
+}
+.book-binding > span {
+  --stack: calc(1px + var(--depth) * var(--read, 0));
+  flex: 1;
+  position: relative;
+  border-radius: 14% 45% 38% 12% / 3px 6px 5px 2px;
+  box-shadow: 0 -6px 0 var(--cloth), 0 6px 0 var(--cloth), inset 0 1px 0 #fffcdf70, inset 0 -1px 1px #3b250d50;
+  background:
+    linear-gradient(90deg, #40261123, transparent 5%, transparent 72%, var(--sheen) 83%, transparent 92%),
+    linear-gradient(90deg, transparent 85%, #48291209 90%, #39221123 95%, #29160655 99%, var(--spine));
+}
+.book-binding > span + span {
+  --stack: calc(1px + var(--depth) * (1 - var(--read, 0)));
+  transform: scaleX(-1);
+}
+.book-binding > span::before {
+  content: "";
+  position: absolute;
+  inset: 1px auto 1px 0;
+  width: var(--stack);
+  background: repeating-linear-gradient(90deg, #37210b75 0 1px, transparent 1px 2px, #fff4 2px 3px), var(--leaves);
+  box-shadow: 1px 0 1px #3521165e;
+  border-radius: 2px;
+}
+.book-binding > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 100% 45%, transparent 65%, #4b250611),
+    linear-gradient(to left, #0004, #241a0b11 7%, transparent 16%);
+}
+.realbook[data-lamp=left] .book-binding > span:first-child::after,
+.realbook[data-lamp=right] .book-binding > span:last-child::after,
+.realbook[data-lamp=front] .book-binding > span::after { opacity: .15; }
+/* The notched ribbon stays within the outer margin. */
+.book-binding::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--depth) + 2px);
+  top: -1px;
+  width: min(1.45vw, 19px);
+  height: clamp(24px, 9vh, 66px);
+  background: linear-gradient(#4b20065c, transparent 22%),
+    linear-gradient(90deg, #873417, #c36234 15%, #ac4826 54%, #b34b25 89%, #67220f);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+}
+@media (forced-colors: active) {
+  .realbook .book-binding { display: none; }
 }
 
 /* Clip the outgoing snapshot along a changing crease. The back of the

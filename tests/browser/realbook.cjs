@@ -61,6 +61,10 @@ async function run() {
     await waitFor(full, 'The actual EPUB must fill the viewport');
     await waitFor(facing, '3D should show two live pages below the automatic spread threshold');
     await delay(500);
+    assert.deepEqual(await evaluate(`(() => {
+      const binding = document.querySelector('.book-binding');
+      return [binding.offsetWidth, binding.offsetHeight, getComputedStyle(binding).pointerEvents];
+    })()`), [640, 320, 'none']);
     assert.equal(await evaluate('getComputedStyle(document.querySelector(".reader-top")).visibility'), 'hidden');
     assert.equal(await evaluate('document.querySelector("#viewer canvas")'), null);
     await evaluate(`window.turnStarted = false;
@@ -81,6 +85,7 @@ async function run() {
       'Classic must return to the same passage after reflow');
     await delay(400);
     assert.equal(await evaluate(facing), false, 'Classic should restore single-page mode');
+    assert.equal(await evaluate('document.querySelector(".book-binding").offsetWidth'), 0);
     await click('#appearance');
     await click('.realbook-choice');
     await waitFor(full, 'Appearance should switch to RealBook');

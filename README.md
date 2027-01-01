@@ -10,6 +10,7 @@ Open a book and tap **3D** in the toolbar or **Open RealBook 3D** under **Aa**. 
 
 - Two facing EPUB pages automatically fill the screen, including on small phones. The last spread of a section can have a blank page. Swipe or tap an edge to turn. Tap the center or press Escape to show the toolbar. Choose **Classic** to restore your usual reading width, page layout and scrolling preference.
 - Phones request fullscreen landscape when entering RealBook. If the device restricts these requests, the spread fits the available screen. Turn the phone to read in landscape.
+- In 3D, open **Aa** to choose a spruce, claret or indigo cover and adjust the light. These choices are saved for each book.
 - Use **Aa → Page transition** to change the effect. Paper curl uses the browser's page snapshots when available and a lighter animation elsewhere. Reduced motion disables transitions.
 - Text selection, links, bookmarks, highlights and read-aloud use the same EPUB and reading location in both modes. A change in screen dimensions can change how text breaks across pages.
 
