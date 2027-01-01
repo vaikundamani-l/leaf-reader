@@ -47,7 +47,7 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Checked a 390 × 844 Chromium viewport switching from The Art of Slowing Down in 3D to The Secret Garden in Classic, opening the Tamil Gita and Sattam Arivom, then repeating the first two opens. The React test passed without browser errors. One run of the older classic regression suite timed out loading the second EPUB in the RealBook check. The isolated rerun passed. Watch this transition in future runs.
 - [Setup and test guide](../apps/web/README.md). React is still an alpha. No release merge or production deployment.
 
-## Resume here · 08
+## Roadmap after 07
 
 1. Migrate the collection manager to React. Preserve bulk choice, search, rename, assignment and removal. Test collection navigation with Back, persistence, keyboard and mobile. Use the existing collection operations and add coverage before removing the controller fallback.
 2. Migrate Notebook, Vocabulary, Insights and Settings one at a time. Keep the public and private state boundary and the shared reading engines. Repeat both test suites at each milestone.
@@ -57,3 +57,9 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 
 - Reused the existing membership change calculation and extracted one bulk save with rollback for the classic and React interfaces. The core tests passed, including a failed multi-book save and a check that removing a group keeps every book and its reading metadata.
 - Added collection restoration on ordinary shelf history entries and an optional React assignment callback to Book options. Next build the React list, editor and single-book assignment, then exercise the complete flow offline in Chromium.
+
+## 08b · React Collections
+
+- Moved the collection list, bulk editor and single-book assignment into React. Search by collection, title or author. Review transfers before a bulk move. Confirm deletion separately. Books still belong to at most one collection, so removing the last member dissolves the group.
+- React's offline upgrade suite passed against the released 2.1 build. At 320 px the test selected the full library across batches of 40, narrowed results in Tamil and English and used keyboard controls. It checked Back, Forward, reload, duplicate names, reassignment, deletion, stale filters and the absence of a private title from the editor. Book bytes, favorite, bookmark and position matched the seed after deletion.
+- Next check keyboard focus on save and deletion, rerun both suites and record the next migration step.

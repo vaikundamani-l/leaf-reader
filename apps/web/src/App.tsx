@@ -4,6 +4,8 @@ import {
   FolderClosed, Heart, LibraryBig, LockKeyhole, Menu, NotebookPen, Settings2, X,
 } from 'lucide-react'
 import { readingHistory } from '../../../src/insights/history.js'
+import { Collections } from './Collections'
+import { CollectionProvider } from './CollectionDialog'
 import { Import } from './Import'
 import { Shelf } from './Shelf'
 import type { Runtime, View } from './runtime'
@@ -60,14 +62,13 @@ function Brand() {
   </span>
 }
 
-// Settings, study pages and collection editing still own their child DOM.
+// Settings and study pages still own their child DOM.
 function Panel({ runtime }: { runtime: Runtime }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const host = ref.current!
-    const { app, settingsPage, library, insights, savedPage } = runtime
-    const draw = app.view === 'settings' ? settingsPage : app.view === 'collections'
-      ? library.collectionsPage : app.view === 'statistics' ? insights.stats : savedPage
+    const { app, settingsPage, insights, savedPage } = runtime
+    const draw = app.view === 'settings' ? settingsPage : app.view === 'statistics' ? insights.stats : savedPage
     draw(host)
     return () => host.replaceChildren()
   }, [runtime])
@@ -95,15 +96,17 @@ export function App({ runtime }: {runtime?: Runtime}) {
       <div className="desk-head">
         <button aria-label="Open navigation" className="hamburger" onClick={() => setShowNav(true)}><Menu /></button>
         <div className="mobile-name"><Brand /></div>
-        {onShelf ? <h1>{section}</h1> : <div className="section-name">{section}</div>}
+        {onShelf || view === 'collections' ? <h1>{section}</h1> : <div className="section-name">{section}</div>}
         <div className="desk-actions">
           <button id="theme-toggle" type="button" aria-label="Change theme" />
           {runtime && <Import runtime={runtime} />}
         </div>
       </div>
-      {runtime ? onShelf
-        ? <Shelf runtime={runtime} key={[view, runtime.library.revision, runtime.library.selection.collection, runtime.library.selection.filter].join("/")} />
-        : <Panel runtime={runtime} />
+      {runtime ? <CollectionProvider runtime={runtime}>
+        {onShelf
+          ? <Shelf runtime={runtime} key={[view, runtime.library.revision, runtime.library.selection.filter].join('/')} />
+          : view === 'collections' ? <Collections runtime={runtime} /> : <Panel runtime={runtime} />}
+      </CollectionProvider>
         : <p role="status" className="startup">Opening your library…</p>}
     </div>
   </div>

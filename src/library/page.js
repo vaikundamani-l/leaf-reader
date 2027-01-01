@@ -124,7 +124,7 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
         'Collection',
         [['', 'All collections'], ...collections.map(v => [v, v])],
         collection,
-        v => (collection = v)
+        v => router.rememberCollection(v)
       );
     const codes = unique(languageOf);
     if (!codes.includes(language)) language = '';
@@ -177,6 +177,7 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
     activeFilters.id = 'active-filters';
     const reset = btn('Clear filters', () => {
       resetFilters();
+      router.rememberCollection('');
       render();
       $('.tools input').focus();
     });

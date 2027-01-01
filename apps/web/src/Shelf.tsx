@@ -25,7 +25,8 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
   const { app, store, library } = runtime
   const { books, prefs } = store
   const [query, setQuery] = useState('')
-  const [filters, setFilters] = useState({ ...empty, ...library.selection })
+  const [options, setOptions] = useState({ ...empty, filter: library.selection.filter })
+  const filters = { ...options, collection: library.selection.collection }
   const [limit, setLimit] = useState(batch)
   const search = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -40,7 +41,10 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
   const refine = (key: keyof typeof empty, value: string) => {
-    setFilters({ ...filters, [key]: value })
+    if (key === 'collection') {
+      runtime.router.rememberCollection(value)
+      runtime.render()
+    } else setOptions({ ...options, [key]: value })
     setLimit(batch)
   }
   const active = (Object.keys(empty) as (keyof typeof empty)[]).filter(key => filters[key] !== empty[key])
@@ -51,6 +55,7 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
   const hits = query.trim() ? savedMatches(runtime, scope(''), query) : []
   const searching = !!(active.length || query)
   function reset() {
+    runtime.router.rememberCollection('')
     library.resetFilters()
     runtime.render()
   }

@@ -31,13 +31,14 @@ npm run stage
 npm test
 ```
 
-The web test starts a loopback server with a disposable browser context. It switches from the classic entry to the React build on the same origin and scope, updates the worker and takes the browser offline. It compares book bytes, ID, favorite, bookmark and reading position, checks the two reading modes, exercises each import type, follows saved story links and moves a book into the encrypted library.
+The web test starts a loopback server with a disposable browser context. It switches from the classic entry to the React build on the same origin and scope, updates the worker and takes the browser offline. It compares book bytes, ID, favorite, bookmark and reading position, checks the two reading modes, exercises each import type, follows saved story links and moves a book into the encrypted library. The [collection checks](tests/collections.mjs) cover mobile and desktop editing, bulk selection, history and data preservation. The suite also checks that private titles stay out of collection search.
 
 For an exact release comparison, stage an unmodified release checkout separately with `npm run stage` and set `LEAF_CLASSIC_DIR` to that checkout's absolute `_site` path before the web test. The default uses the classic entry from this branch.
 
 ## Boundaries
 
-- React owns the shell, responsive navigation, import choices, shelf, grid/list, featured books and search across saved material. The small TypeScript contract in [runtime.ts](src/runtime.ts) exposes the ordinary shelf. The search reads existing records on demand. No private index is built.
+- React owns the shell, responsive navigation, import choices, shelf, grid/list, featured books, collections and search across saved material. The small TypeScript contract in [runtime.ts](src/runtime.ts) exposes the ordinary shelf. The search reads existing records on demand. No private index is built.
+- The [collection editor](src/CollectionDialog.tsx) renders inside the common dialog. Both interfaces share [membership operations](../../src/library/collections.js). A book can be in one collection at a time. Removing a collection clears the membership fields and keeps the books.
 - [Shared startup](../../src/app/runtime.js) creates one set of controllers for both applications. It connects the existing history, reading engines, storage, study tools and password-protected library. Current EPUB, PDF, comic and audio engines retain their existing controls.
 - The Vite plugin reuses the classic reader and dialog markup, stages only the static site's public file list and fingerprints the offline shell. The two obsolete EPUB.js unload registrations are removed only in the alpha output. The reader still disposes of the rendition explicitly. Recheck this adaptation if the vendor file changes.
 - Use `npm run sync:offline` at the root after changing shared assets. Test both entries. The app keeps database version 1 and the established backup format. New storage code must preserve the vault revision checks and avoid copying private data to the public shelf.

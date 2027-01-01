@@ -32,9 +32,10 @@ export function createRouter({
   }
 
   function showShelf(nextView, selectedCollection = '') {
-    const fromDialog = Boolean(currentRoute()?.dialog);
-    if (app.view === nextView && !fromDialog) return;
-    if (app.view !== nextView) resetFilters();
+    const current = currentRoute();
+    const fromDialog = Boolean(current?.dialog);
+    if (app.view === nextView && !fromDialog && !current?.collection && !selectedCollection) return;
+    if (app.view !== nextView || current?.collection) resetFilters();
 
     if (selectedCollection) selectCollection(selectedCollection);
 
@@ -52,10 +53,19 @@ export function createRouter({
   function rememberCollection(name) {
     const route = currentRoute();
     if (!route || route.dialog || route.bookId) return;
+    selectCollection(name);
     const next = { ...route };
     if (name) next.collection = name;
     else delete next.collection;
     writeRoute(next, true);
+  }
+
+  // A group ceases to exist when its last book is reassigned or made private.
+  function clearMissingCollection(route) {
+    if (!route.collection || store.books.some(book => book.collection === route.collection)) return false;
+    resetFilters();
+    rememberCollection('');
+    return true;
   }
 
   async function enterReader(entry, target = entry.cfi, linked = false) {
@@ -98,10 +108,7 @@ export function createRouter({
     $('#reader-back').hidden = route.depth < 2;
     if (app.view !== route.view) resetFilters();
     app.view = route.view;
-    if (!route.bookId && route.collection) {
-      if (store.books.some(book => book.collection === route.collection)) selectCollection(route.collection);
-      else rememberCollection('');
-    }
+    if (!route.bookId && !clearMissingCollection(route)) selectCollection(route.collection || '');
     const entry = route.bookId && (session.private?.data.books || store.books).find(book => book.id === route.bookId);
     if (!entry) {
       if (session.current) closeReader();
@@ -129,6 +136,7 @@ export function createRouter({
         closing.depth === route.depth
       ) {
         $('#dialog').close();
+        if (!route.bookId && clearMissingCollection(route)) render();
         if (session.current?.id === route.bookId && session.current?.cfi)
           writeRoute({ ...route, cfi: session.current.cfi }, true);
         return;

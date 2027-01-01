@@ -1,3 +1,4 @@
+import { checkCollections } from './collections.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import fs from 'node:fs'
@@ -197,6 +198,7 @@ try {
   await leave()
   console.log('PASS saved HTML in Web Reader, offline linked stories and Back')
 
+  await checkCollections({ page, button, at, changeSize, readStored })
   await button('List view').click()
   await at('.tiles.rows').waitFor()
   await button('Filters').click()
@@ -236,6 +238,13 @@ try {
   assert.ok(!JSON.stringify(await page.evaluate(() => history.state)).includes(before.id))
   await leave()
   assert.ok(!(await at('body').innerText()).includes('Tamil Sample'))
+  await button('Collections').click()
+  await button('New collection').click()
+  await page.getByLabel('Find books to add').fill('Tamil Sample')
+  await at('.group-books').getByText('No matching books.').waitFor()
+  await page.getByLabel('Find books to add').clear()
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !history.state.leafReader.dialog)
   await button('Notebook').click()
   await at('#content h1').waitFor()
   assert.ok(!(await at('#content').innerText()).includes('Tamil Sample'))

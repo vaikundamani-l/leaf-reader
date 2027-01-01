@@ -3,6 +3,7 @@ import {
   ArrowRight, BookOpen, ChevronLeft, ChevronRight, Ellipsis, Headphones, Heart, Sparkles,
 } from 'lucide-react'
 import { audioFormat, formatLabel } from '../../../src/shared/media.js'
+import { useCollectionDialog } from './CollectionDialog'
 import { change, type Book, type Runtime } from './runtime'
 
 const jackets = ['demo-garden', 'demo-walden', 'demo-pride', 'demo-alice', 'demo-room', 'demo-siddhartha']
@@ -10,7 +11,7 @@ const palette = ['#37554d', '#aa573b', '#35506d', '#88444d', '#535c35', '#684768
 const illustration = "url('assets/images/jackets.webp')"
 const progress = (book: Book) => Math.round(book.completed ? 100 : book.progress ?? 0)
 
-function Cover({ book }: { book: Book }) {
+export function Cover({ book }: { book: Book }) {
   const index = book.demo ? jackets.indexOf(book.id) : -1
   if (index >= 0) return <span aria-hidden="true" className="jacket illustrated" style={{
     backgroundImage: illustration,
@@ -61,6 +62,7 @@ export function Featured({ runtime }: { runtime: Runtime }) {
 }
 
 export function BookTile({ runtime, book }: {runtime: Runtime; book: Book}) {
+  const edit = useCollectionDialog()
   return <article className="tile" data-book-id={book.id}>
     <button className="open-tile" aria-label={'Open ' + book.title} onClick={() => runtime.router.enterReader(book)}>
       <Cover book={book} />
@@ -75,7 +77,7 @@ export function BookTile({ runtime, book }: {runtime: Runtime; book: Book}) {
         onClick={() => change(runtime, book, 'favorite', !book.favorite)}>
         <Heart fill={book.favorite ? 'currentColor' : 'none'} />
       </button>
-      <button aria-label={'Options for ' + book.title} onClick={() => runtime.bookMenu(book)}><Ellipsis /></button>
+      <button aria-label={'Options for ' + book.title} onClick={() => runtime.bookMenu(book, entry => edit({book: entry}))}><Ellipsis /></button>
     </div>
   </article>
 }

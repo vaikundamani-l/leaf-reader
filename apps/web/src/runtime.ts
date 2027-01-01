@@ -37,6 +37,8 @@ export interface Runtime {
   }
   router: {
     showShelf(view: View, collection?: string): void
+    rememberCollection(name: string): void
+    dialog(title: string): HTMLElement
     enterReader(book: Book, target?: string): Promise<void>
   }
   imports: { importFiles(files: File[]): Promise<void> }
@@ -45,13 +47,12 @@ export interface Runtime {
     revision: number
     selection: { collection: string; filter: string }
     resetFilters(): void
-    collectionsPage: Panel
   }
   insights: { stats: Panel; goalEditor(): void }
   privateLibrary: { prompt(): void }
   savedPage: Panel
   settingsPage: Panel
-  bookMenu(book: Book): void
+  bookMenu(book: Book, assign: (entry: Book) => void): void
   render(): void
 }
 
