@@ -1,5 +1,5 @@
 import { bookCard, spotlight } from './cards.js';
-import { showCollections } from './collections.js';
+import { showCollections, saveMemberships } from './collections.js';
 import { languageOf, shelfBooks } from './filters.js';
 import { langs } from '../settings/preferences.js';
 import { $, btn, el, field, icon, iconButton, selectControl } from '../shared/dom.js';
@@ -303,14 +303,7 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
         router.showShelf('library', name);
       },
       async commit(changes, name) {
-        const original = changes.map(([b]) => [b, b.collection]);
-        for (const [b, value] of changes) b.collection = value;
-        try {
-          await store.save();
-        } catch (error) {
-          for (const [b, value] of original) b.collection = value;
-          throw error;
-        }
+        await saveMemberships(store, changes);
         $('#dialog').close();
         render();
         toast(name ? 'Collection saved.' : 'Collection removed. All books kept.');

@@ -24,6 +24,22 @@ export function collectionChanges(books, previous, name, selected) {
   return changes;
 }
 
+// Persist all memberships together. Keep the same book objects for the reader
+// and restore their exact previous shape if the IndexedDB transaction fails.
+export async function saveMemberships(store, changes) {
+  const original = changes.map(([book]) => [book, book.collection]);
+  for (const [book, value] of changes) book.collection = value;
+  try {
+    await store.save();
+  } catch (error) {
+    for (const [book, value] of original) {
+      if (value === undefined) delete book.collection;
+      else book.collection = value;
+    }
+    throw error;
+  }
+}
+
 export function showCollections(container, books, { dialog, openShelf, commit }) {
   const groups = collectionGroups(books);
   const create = btn('New collection', () => edit(), 'primary create-collection');

@@ -40,9 +40,22 @@ export function createRouter({
 
     app.view = nextView;
     window.scrollTo(0, 0);
-    writeRoute(shelfRoute(), fromDialog);
+    const route = shelfRoute();
+    if (selectedCollection) route.collection = selectedCollection;
+    writeRoute(route, fromDialog);
     $('#dialog')?.close();
     render();
+  }
+
+  // Collection names only belong to ordinary shelf routes. Private reader
+  // routes continue to use temporary tokens.
+  function rememberCollection(name) {
+    const route = currentRoute();
+    if (!route || route.dialog || route.bookId) return;
+    const next = { ...route };
+    if (name) next.collection = name;
+    else delete next.collection;
+    writeRoute(next, true);
   }
 
   async function enterReader(entry, target = entry.cfi, linked = false) {
@@ -85,6 +98,10 @@ export function createRouter({
     $('#reader-back').hidden = route.depth < 2;
     if (app.view !== route.view) resetFilters();
     app.view = route.view;
+    if (!route.bookId && route.collection) {
+      if (store.books.some(book => book.collection === route.collection)) selectCollection(route.collection);
+      else rememberCollection('');
+    }
     const entry = route.bookId && (session.private?.data.books || store.books).find(book => book.id === route.bookId);
     if (!entry) {
       if (session.current) closeReader();
@@ -215,6 +232,7 @@ export function createRouter({
     enterReader,
     jumpReading,
     showShelf,
+    rememberCollection,
     currentRoute,
     writeRoute,
     sizeMobileDialog,

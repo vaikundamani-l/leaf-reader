@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chapterAt } from '../../src/reader/navigation.js';
 import { literalPattern, scanBook } from '../../src/reader/search.js';
-import { collectionGroups, collectionChanges } from '../../src/library/collections.js';
+import { collectionGroups, collectionChanges, saveMemberships } from '../../src/library/collections.js';
 import { featuredBooks } from '../../src/library/cards.js';
 
 const books = [
@@ -32,6 +32,19 @@ assert.deepEqual(collectionChanges(books, 'A', '', new Set()), [
   [books[1], ''],
 ]);
 assert.equal(books[0].collection, 'A', 'Previewing changes cannot modify books');
+const original = structuredClone(books);
+const selected = new Set(['a', 'c', 'd']);
+const edits = collectionChanges(books, 'A', 'Renamed', selected);
+await assert.rejects(saveMemberships({ save: async () => { throw Error('Storage full'); } }, edits), /Storage full/);
+assert.deepEqual(books, original, 'A failed transfer must restore all memberships');
+let writes = 0;
+const store = { save: async () => { writes++; } };
+await saveMemberships(store, edits);
+assert.equal(writes, 1);
+assert.deepEqual(collectionGroups(books).map(([name, entries]) => [name, entries.length]), [['Renamed', 3]]);
+await saveMemberships(store, collectionChanges(books, 'Renamed', '', new Set()));
+assert.equal(collectionGroups(books).length, 0);
+assert.deepEqual(books.map(({ collection, ...rest }) => rest), original.map(({ collection, ...rest }) => rest));
 console.log('PASS reading order and non-destructive collection edits');
 
 const chapters = [{ cfi: 6 }, { cfi: 3, label: 'first' }, { cfi: 8 }, { cfi: 3, label: 'second' }];

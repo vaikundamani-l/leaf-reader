@@ -52,3 +52,8 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 1. Migrate the collection manager to React. Preserve bulk choice, search, rename, assignment and removal. Test collection navigation with Back, persistence, keyboard and mobile. Use the existing collection operations and add coverage before removing the controller fallback.
 2. Migrate Notebook, Vocabulary, Insights and Settings one at a time. Keep the public and private state boundary and the shared reading engines. Repeat both test suites at each milestone.
 3. Benchmark EPUB alternatives on the large Tamil files, test accessibility and physical devices, then evaluate new reading features. Test real-device offline updates, backup compatibility and rollback before planning a release. Keep work on v3-react.
+
+## 08a · Shared collection operations
+
+- Reused the existing membership change calculation and extracted one bulk save with rollback for the classic and React interfaces. The core tests passed, including a failed multi-book save and a check that removing a group keeps every book and its reading metadata.
+- Added collection restoration on ordinary shelf history entries and an optional React assignment callback to Book options. Next build the React list, editor and single-book assignment, then exercise the complete flow offline in Chromium.

@@ -1,5 +1,5 @@
 import { loadZip } from '../shared/formats.js';
-import { collectionGroups } from './collections.js';
+import { collectionGroups, saveMemberships } from './collections.js';
 import { $, btn, el, field, selectControl } from '../shared/dom.js';
 import { safe, toast } from '../shared/feedback.js';
 import { checkArchive } from '../storage/archive.js';
@@ -64,16 +64,9 @@ export function createBookMenu({ render, router, session, store, privateLibrary 
       btn(
         'Save',
         safe(async () => {
-          const previous = b.collection;
           const title = input.value.trim().normalize();
           const existing = groups.find(([name]) => name.normalize().toLowerCase() === title.toLowerCase());
-          b.collection = existing?.[0] || title || choice.value;
-          try {
-            await store.save();
-          } catch (error) {
-            b.collection = previous;
-            throw error;
-          }
+          await saveMemberships(store, [[b, existing?.[0] || title || choice.value]]);
           $('#dialog').close();
           render();
         }),
@@ -82,7 +75,7 @@ export function createBookMenu({ render, router, session, store, privateLibrary 
     );
   }
 
-  function bookMenu(b) {
+  function bookMenu(b, assign = setCollection) {
     const d = router.dialog(b.title || 'Book options');
     d.className = 'stack';
     d.append(el('p', [b.author, b.publisher, b.language].filter(Boolean).join(' · ')));
@@ -101,7 +94,7 @@ export function createBookMenu({ render, router, session, store, privateLibrary 
         if (pendingDownloads.has(b.id)) d.append(el('p', 'Wait for the offline download to finish first.'));
         else privateLibrary.prompt(b);
       }),
-      btn('Set collection', () => setCollection(b)),
+      btn('Set collection', () => assign(b)),
       btn('Rename display title', () => {
         router.promptDialog('Rename title', 'Book title:', b.title, title => {
           if (title) {
