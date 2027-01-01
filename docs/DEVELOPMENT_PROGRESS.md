@@ -113,3 +113,11 @@ PR #21 shipped in `ef6fe8e`. The printed paper curl and orientation work continu
 - Tested the supplied Tamil story on a phone-sized Chromium viewport. The relay returned the story, all nine illustrations loaded, the 1000 Coins link opened a second book with seven illustrations and Back restored Explore. Adjusted Tamil heading typography and removed footer links.
 - Verified the regular backup omits a private web story, its file, source URL and vocabulary. Checked that a stale tab cannot rewrite ordinary metadata after a move. The encrypted copy reopened with its Tamil text. Normal restore now detects matching private book IDs.
 - Local browser and regression checks passed during development. Production staging includes 265 files. Check the feature/web-and-private-library pull request and the main branch deployment for final release status. Physical device verification remains open.
+
+## 18 · Universal import and dedicated readers
+
+- Added Choose files and Web Reader to Import books. Kept the direct Web Reader shortcut and drag-and-drop. TXT, Markdown and saved HTML become local EPUBs. Select companion images together or opt into downloading linked images.
+- Added zoomable PDF and CBZ readers with page navigation, saved position and bookmarks. PDF search reads the text layer. Manga mode reverses the page gesture and controls. Added MP3 and M4B playback, seeking, speed, resume and sleep controls.
+- Integrated native files and converted EPUBs with the regular backup, private shelf and offline worker. Block missing-file and oversized ZIP exports that would fail on restore. Added pinned, locally staged PDF.js and Marked dependencies.
+- Exercised imports, PDF text search, bookmarks, Tamil text, Markdown, HTML filtering, right-to-left swipes, audio decoding and backup restore in Chromium. Checked disconnected reopening, timer expiry and private M4B playback and lock in a phone-sized viewport. Physical device testing remains open.
+- Fixed early cleanup of EPUB.js stylesheet resources during a Tamil EPUB import. Fresh production staging included 293 files and 97 offline shell entries. See the feature/universal-import pull request and Pages run for full test and deployment results.

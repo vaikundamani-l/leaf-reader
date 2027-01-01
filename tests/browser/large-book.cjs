@@ -64,12 +64,15 @@ async function runLargeBookTest() {
       const index = doc?.querySelector('.verseindex');
       return index && doc.defaultView.getComputedStyle(index).fontFamily.includes('TamilSans');
     })()`, 'EPUB stylesheet should load in the frame');
-    assert.ok(await evaluate(`(() => {
-      const doc = document.querySelector('#viewer iframe').contentDocument;
-      const index = doc.querySelector('.verseindex');
-      const image = doc.querySelector('figure img');
-      return index.scrollWidth <= index.clientWidth && image.offsetWidth <= image.closest('figure').clientWidth;
-    })()`), 'Verse links and chapter illustration should fit the column');
+    // CSS can be visible before the chapter image and embedded fonts finish loading.
+    await waitFor(`(() => {
+      const doc = document.querySelector('#viewer iframe')?.contentDocument;
+      const index = doc?.querySelector('.verseindex');
+      const image = doc?.querySelector('figure img');
+      return index?.clientWidth && image?.naturalWidth && doc.fonts.status === 'loaded' &&
+        index.scrollWidth <= index.clientWidth && image.offsetWidth > 0 &&
+        image.offsetWidth <= image.closest('figure').clientWidth;
+    })()`, 'Verse links and chapter illustration should fit the column');
 
     async function checkThemes(selectors) {
       const themes = [

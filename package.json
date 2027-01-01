@@ -1,14 +1,19 @@
 {
   "name": "leaf-reader",
   "version": "2.1.0",
-  "description": "Leaf Reader — A tranquil, distraction-free, local-first EPUB reader.",
+  "description": "Leaf Reader — A local-first reader for books, documents, comics, web stories and audiobooks.",
   "scripts": {
+    "prestart": "node scripts/dependencies.cjs",
+    "pretest:core": "node scripts/dependencies.cjs",
+    "pretest:browser": "node scripts/dependencies.cjs",
+    "prestage": "node scripts/dependencies.cjs",
+    "presync:offline": "node scripts/dependencies.cjs",
     "benchmark": "node scripts/benchmark.cjs",
     "start": "node scripts/serve.cjs",
     "stage": "node scripts/offline.cjs --check && node scripts/stage.cjs",
     "test": "npm run test:core && npm run test:browser",
     "test:core": "npm run test:comfort && npm run test:reading && npm run test:library && npm run test:navigation && npm run test:unit && npm run test:structure && npm run test:regression && npm run test:offline && npm run test:epub && npm run test:categories && npm run test:realbook",
-    "test:browser": "node tests/browser/private.cjs && node tests/browser/web.cjs && npm run test:e2e && npm run test:large && npm run test:affected && npm run test:realbook:browser",
+    "test:browser": "node tests/browser/formats.cjs && node tests/browser/private.cjs && node tests/browser/web.cjs && npm run test:e2e && npm run test:large && npm run test:affected && npm run test:realbook:browser",
     "test:comfort": "node tests/unit/comfort.mjs",
     "test:reading": "node tests/unit/reading.mjs",
     "test:library": "node tests/unit/library.mjs",
@@ -35,5 +40,9 @@
     "accessibility"
   ],
   "author": "Vaikundamani L",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "marked": "17.0.1",
+    "pdfjs-dist": "5.4.624"
+  }
 }

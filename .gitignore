@@ -151,3 +151,5 @@ vite.config.ts.timestamp-*
 # Leaf Reader generated output
 /_site/
 /screenshots/
+
+/vendor/formats/

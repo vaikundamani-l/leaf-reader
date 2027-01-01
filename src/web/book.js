@@ -10,10 +10,11 @@ async function addImages(zip, article, signal) {
   async function next() {
     while (queue.length && total < 8000000) {
       const image = queue.shift();
-      const host = new URL(image.url).hostname;
-      if (host !== new URL(article.source).hostname && !/^(?:[1-4]\.bp\.blogspot|blogger\.googleusercontent)\.com$/.test(host)) continue;
+      const host = image.url && new URL(image.url).hostname;
+      if (article.source && host !== new URL(article.source).hostname && !/^(?:[1-4]\.bp\.blogspot|blogger\.googleusercontent)\.com$/.test(host)) continue;
       try {
-        const file = await requestPage({ url: image.url, image: true }, signal);
+        const file = article.localImage ? await article.localImage(image, signal)
+          : await requestPage({ url: image.url, image: true }, signal);
         if (!file || total + file.bytes.byteLength > 8000000) continue;
         total += file.bytes.byteLength;
         const id = 'picture' + manifest.length;
@@ -33,7 +34,7 @@ export async function articleBook(article, images, signal) {
   const Zip = await loadZip();
   const zip = new Zip();
   const id = uid();
-  const author = new URL(article.source).hostname;
+  const author = article.source ? new URL(article.source).hostname : 'Local document';
   const title = xml(article.title);
   zip.file('mimetype', 'application/epub+zip');
   zip.file('META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
@@ -41,9 +42,10 @@ export async function articleBook(article, images, signal) {
   const content = article.fragments.map(part => {
     if (typeof part === 'string') return part;
     if (part.path) return '<img src="' + part.path + '" alt="' + xml(part.alt) + '"/>';
+    if (!part.url) return xml(part.alt || 'Image unavailable');
     return '<a href="' + xml(part.url) + '">' + xml(part.alt || 'View illustration') + '</a>';
   }).join('');
-  const chapters = [{ name: 'read', label: 'Article', body:
+  const chapters = article.sections || [{ name: 'read', label: article.source ? 'Article' : title, body:
     '<p><small>' + xml(author) + '</small></p><h1>' + title + '</h1>' + content }];
   if (article.links.size) {
     chapters[0].body += '<p><a href="explore.xhtml">Explore more stories and links</a></p>';
@@ -51,12 +53,14 @@ export async function articleBook(article, images, signal) {
       '<li><a href="' + xml(url) + '">' + xml(name) + '</a></li>').join('');
     chapters.push({ name: 'explore', label: 'Explore', body: '<h1>Explore</h1><p>' + xml(author) + '</p><ul>' + links + '</ul>' });
   }
-  chapters[0].body += '<p><a href="' + xml(article.source) + '">Open original page</a></p>';
+  if (article.source) chapters[0].body += '<p><a href="' + xml(article.source) + '">Open original page</a></p>';
   function page(label, body) {
     return '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="' + article.language + '"><head><title>' + label +
       '</title><style>body{overflow-wrap:anywhere}h1{font-size:1.35em;line-height:1.45;margin:.5em 0}' +
       (article.language === 'ta' ? 'h1,h2,h3{font-family:"Noto Sans Tamil",Latha,sans-serif;font-weight:500}' : '') +
-      'li{margin-bottom:1em}img{max-height:50vh;max-width:100%;display:block;margin:auto}</style></head><body>' + body + '</body></html>';
+      'pre,code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92em}pre{padding:.6em;background:#8881}' +
+      'table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.9em}th,td{border:1px solid;padding:.35em;overflow-wrap:anywhere}' +
+      'th{background:#8882}li{margin-bottom:1em}img{max-height:50vh;max-width:100%;display:block;margin:auto}</style></head><body>' + body + '</body></html>';
   }
   for (const chapter of chapters) zip.file(chapter.name + '.xhtml', page(chapter.label, chapter.body));
   const nav = chapters.map(c => '<li><a href="' + c.name + '.xhtml">' + c.label + '</a></li>').join('');

@@ -154,7 +154,7 @@ export function createSettings({ app, insights, library, render, store, styles }
       el('h2', 'Private by design'),
       el(
         'p',
-        'Books and annotations stay in this browser. Translation and dictionary requests require an explicit click. For offline reading, import an EPUB or choose Save offline before disconnecting.'
+        'Books and annotations stay in this browser. Translation and dictionary requests require an explicit click. For offline reading, import a local file or choose Save offline before disconnecting.'
       ),
       btn(
         'Request persistent storage',

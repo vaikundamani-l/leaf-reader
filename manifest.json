@@ -1,7 +1,7 @@
 {
   "name": "Leaf Reader",
   "short_name": "Leaf",
-  "description": "A tranquil, distraction-free, local-first EPUB reader.",
+  "description": "Read books, documents, comics and web stories or listen to audiobooks offline with Leaf Reader.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

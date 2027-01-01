@@ -1,6 +1,7 @@
+import { fileType } from '../shared/media.js';
 import { catalogue } from '../library/catalogue.js';
 import { restorePreferences } from '../settings/preferences.js';
-import { checkArchive } from './archive.js';
+import { archiveBytes, archiveEntries, checkArchive } from './archive.js';
 import { get, put } from './database.js';
 import { metadata } from './library.js';
 
@@ -12,10 +13,19 @@ export function isSafeCoverUrl(cover) {
 }
 
 export async function exportBackup(store, zip, read = get) {
-  zip.file('leaf.json', JSON.stringify({ version: 1, ...metadata(store) }));
-  for (const b of store.books.filter(b => !b.demo)) {
+  const manifest = JSON.stringify({ version: 1, ...metadata(store) });
+  const imports = store.books.filter(b => !b.demo);
+  let size = new TextEncoder().encode(manifest).byteLength;
+  // Account for leaf.json and the books/ directory. Do not offer an unrestorable ZIP.
+  if (imports.length + 2 > archiveEntries || size > archiveBytes)
+    throw Error('This library exceeds the backup archive limits.');
+  zip.file('leaf.json', manifest);
+  for (const b of imports) {
     const data = await read(b.id);
-    if (data) zip.file('books/' + b.id + '.epub', data);
+    if (!data) throw Error('Backup stopped. A book is missing from browser storage.');
+    size += data.byteLength ?? data.size;
+    if (size > archiveBytes) throw Error('Backup exceeds the 350 MB restore limit. Keep your original files.');
+    zip.file('books/' + b.id + '.' + fileType(b), data);
   }
   return zip.generateAsync({ type: 'blob' });
 }
@@ -65,6 +75,11 @@ export async function readBackup(z) {
     ) {
       throw Error('Invalid book data.');
     }
+    if (b.format != null && !['epub','md','html','txt','pdf','cbz','mp3','m4b'].includes(b.format))
+      throw Error('Unknown book format.');
+    if (b.demo && fileType(b) !== 'epub') throw Error('Invalid catalogue format.');
+    if (b.pageMarks != null && (!Array.isArray(b.pageMarks) || !b.pageMarks.every(Number.isSafeInteger)))
+      throw Error('Invalid page bookmarks.');
     backupIds.add(b.id);
     if (
       ['collection', 'category', 'language', 'cfi', 'chapter', 'sourceUrl'].some(
@@ -77,7 +92,7 @@ export async function readBackup(z) {
       b.cover = null;
     }
     if (b.demo && !catalogue.some(x => x.id === b.id && x.path === b.path)) throw Error('Unknown sample book.');
-    if (!b.demo && !z.file('books/' + b.id + '.epub')) throw Error('Backup is missing a book.');
+    if (!b.demo && !z.file('books/' + b.id + '.' + fileType(b))) throw Error('Backup is missing a book.');
   }
   for (const a of data.annotations) {
     if (typeof a?.id !== 'string' || typeof a.cfi !== 'string' || typeof a.text !== 'string')
@@ -105,7 +120,7 @@ export async function mergeBackup({ books, annotations, vocabulary, sessions, pr
       idMap.set(b.id, existing.id);
       continue;
     }
-    if (!b.demo) await write(b.id, await z.file('books/' + b.id + '.epub').async('arraybuffer'));
+    if (!b.demo) await write(b.id, await z.file('books/' + b.id + '.' + fileType(b)).async('arraybuffer'));
     books.push(b);
     idMap.set(b.id, b.id);
   }

@@ -1,3 +1,4 @@
+import { audioFormat, fixedFormat } from '../shared/media.js';
 import { loadReader } from '../shared/formats.js';
 import { sanitizeDocument } from './content.js';
 import { displayWithResumeRecovery, prepareBookChapters, restoreBookLocations } from './navigation.js';
@@ -24,6 +25,11 @@ export function createReader({
 
   function disposeReader() {
     controls?.cancelGesture?.();
+    if (session.media) {
+      session.media.destroy();
+      session.media = null;
+      $('#reader').classList.remove('media-reader');
+    }
     const oldRendition = session.rendition;
     const oldBook = session.book;
     const pending = session.firstDisplay;
@@ -69,16 +75,28 @@ export function createReader({
         if (lt) lt.textContent = 'Opening ' + (b.title || 'book') + '…';
       }
       disposeReader();
-      realBook?.apply();
+      const media = audioFormat(b.format) || fixedFormat(b.format);
+      if (!media) realBook?.apply();
 
       const local = !b.demo || store.downloads.has(b.id);
-      const [data, ePub] = await Promise.all([
+      const [data, renderer] = await Promise.all([
         store.readPrivate ? store.readPrivate(b) : store.reopen.take(b, local) ?? bookBytes(b, store.downloads),
-        loadReader(),
+        media ? import('./media.js') : loadReader(),
       ]);
       if (!active()) return;
       if (!data) throw Error('Book data is missing. Please import it again.');
 
+      if (media) {
+        $('#reader').classList.add('media-reader');
+        session.media = renderer.createMedia({ book: b, clock, tools, store, router, active });
+        await session.media.start(data);
+        if (!active()) return;
+        loader.hidden = true;
+        clock.noteActivity();
+        clock.syncReading();
+        return;
+      }
+      const ePub = renderer;
       const openedBook = ePub(data);
       session.book = openedBook;
       await openedBook.ready;
