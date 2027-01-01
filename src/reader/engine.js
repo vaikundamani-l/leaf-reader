@@ -22,6 +22,7 @@ export function createReader({
   let readerRequest = 0;
 
   function disposeReader() {
+    controls?.cancelGesture?.();
     const oldRendition = session.rendition;
     const oldBook = session.book;
     const pending = session.firstDisplay;

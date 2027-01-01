@@ -136,8 +136,8 @@ async function runLargeBookTest() {
     // Start on page content so the gesture is not reserved for a chapter link.
     async function swipeContent(horizontal) {
       // Wait for visual movement before mapping viewport points into the frame.
-      await waitFor('!document.documentElement.hasAttribute("data-slide")',
-        'The Classic page slide should finish before hit-testing the next page');
+      await waitFor('!document.documentElement.matches("[data-slide], [data-curl]")',
+        'The Classic page turn should finish before hit-testing the next page');
       const point = await evaluate(`(() => {
         const frame = document.querySelector('#viewer iframe');
         const bounds = frame.getBoundingClientRect();

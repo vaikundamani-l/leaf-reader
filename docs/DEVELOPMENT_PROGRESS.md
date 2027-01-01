@@ -2,7 +2,7 @@
 
 ## Resume here
 
-PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/realbook-spreads`. On a continuation, read this file, compare the current branch and remote history, inspect the worktree and run the checks for the most recent checkpoint. Preserve any uncommitted work. Commit each finished milestone with its verification results and next task here.
+PR #21 shipped in `ef6fe8e`. The printed paper curl and orientation work continues on `feature/finger-page-curl`. See the latest numbered entry below. On a continuation, read this file, compare the current branch and remote history, inspect the worktree and run the checks for the most recent checkpoint. Preserve any uncommitted work. Commit each finished milestone with its verification results and next task here.
 
 ## 01 · Baseline and boundaries — complete
 
@@ -92,3 +92,11 @@ PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/rea
 
 - Removed the landscape lock and unlock calls. RealBook still requests fullscreen and adapts to the current viewport.
 - The mobile browser test passed with a monitored orientation API and no lock calls on entry or reopen. Continue with a finger-driven paper curl in Classic and RealBook.
+
+## 15 · Finger-driven paper with printed backs
+
+- Classic pages and RealBook now default to Paper curl. A deliberate one-finger swipe lifts the sheet. The edge tracks the grip, ink compresses around the fold and a short pull settles back. The binding stays underneath. Buttons, keys and reduced motion skip the animation. Page slide, Fade and Instant remain available.
+- Read the visible and neighboring columns from the sanitized EPUB into temporary canvases. The reverse shows adjacent print plus faint mirrored ink. At an unloaded section boundary only the mirrored ink is available. Dispose of the canvases on navigation, cancellation, resize, hiding or closing. No additional URLs or stored pages are needed.
+- A 390 × 844 test revealed that a larger type preset could add a column without expanding the iframe. The preview showed that column but both swiping and Next skipped it. Refresh the paginated width after typography changes and check the first swipe and return trip in portrait.
+- Local geometry tests, production staging (259 files), the full regression suite and the expanded phone browser test passed during development. Inspected forward and backward turns at 390 × 844 and held turns at 844 × 390. The browser regression also covers 640 × 320, tap safety, interrupted swipes, actual ink during a drag, two-page layout, bookmarks, reopening and reduced motion.
+- Check the pull request for this branch and its main deployment for final release status. Physical device testing remains open.
