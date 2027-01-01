@@ -29,6 +29,7 @@ export function createPrivateLibrary({ store, session, router, render, closeRead
       node.textContent = '';
       node.removeAttribute('title');
     }
+    $('#position').setAttribute('aria-label', 'Jump to page or percentage');
     $('#reader-progress').value = 0;
     $('#bookmark').classList.remove('marked');
   }

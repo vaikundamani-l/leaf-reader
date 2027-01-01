@@ -1,3 +1,4 @@
+import { createWebReader } from './web/reader.js';
 import { createPrivateLibrary, readerStorage } from './library/private.js';
 import { createReopenCache } from './reader/reopen.js';
 import { renderLayout } from './app/layout.js';
@@ -69,6 +70,7 @@ async function start(store) {
   const privateLibrary = createPrivateLibrary({
     store, session, router, render, closeReader, resetFilters: () => library.resetFilters(),
   });
+  const web = createWebReader({ router, session, store, render });
   const tools = createTools({ router, stopSpeech: () => speech.stopTTS() });
   const speech = createSpeech({ clock, router, session, tools });
   const realBook = createRealBook({ session, store, tools });
@@ -77,11 +79,11 @@ async function start(store) {
   const lookup = createLookup({ router, session, store: readingStore });
   const position = createPosition({ notes, router, session, store: readingStore });
   const reading = { clock, realBook, notes, position, router, session, speech, store: readingStore, styles, tools };
-  const controls = bindReaderControls({ ...reading, closeReader, lookup });
+  const controls = bindReaderControls({ ...reading, closeReader, lookup, web });
   const reader = createReader({ ...reading, controls, render, onClose: privateLibrary.ended });
 
   const { bookMenu } = createBookMenu({ render, router, session, store, privateLibrary });
-  const library = createLibrary({ app, bookMenu, render, router, store, privateLibrary });
+  const library = createLibrary({ app, bookMenu, render, router, store, privateLibrary, web });
   const insights = createInsights({ render, router, store });
   const { settingsPage } = createSettings({ app, insights, library, render, store, styles });
   const { savedPage } = createNotebook({ app, render, router, store });

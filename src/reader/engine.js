@@ -47,7 +47,11 @@ export function createReader({
     const request = ++readerRequest;
     const active = () => request === readerRequest;
     try {
-      if (session.current) realBook?.dispose();
+      if (session.current) {
+        clock.pauseReading();
+        speech.stopTTS();
+        realBook?.dispose();
+      }
       session.current = b;
       $('#reader').hidden = false;
       $('#main').inert = true;

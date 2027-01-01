@@ -132,7 +132,7 @@ export function createSettings({ app, insights, library, render, store, styles }
       const data = await readBackup(z);
 
       if (data.books.some(book => store.omitted.includes(book.id)))
-        throw Error('This backup includes hidden catalogue entries. Move them back before restoring it.');
+        throw Error('This backup includes private books. Move them back before restoring it.');
       if (!confirm('Merge this backup into your library? Existing records will be kept.')) return;
 
       await mergeBackup(store, data, z);

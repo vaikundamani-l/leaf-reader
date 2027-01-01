@@ -53,7 +53,7 @@ export function installBookLinks(
   section,
   book,
   rendition,
-  { confirmExternal, openExternal, showError, navigate = target => rendition.display(target) }
+  { confirmExternal, openExternal, showError, followLink, navigate = target => rendition.display(target) }
 ) {
   const click = event => {
     const anchor = event.target?.closest?.('a[href]');
@@ -63,6 +63,7 @@ export function installBookLinks(
     // Handle once, before epub.js's href-only handler and before the browser.
     event.stopImmediatePropagation();
     if (link.kind === 'external') {
+      if (followLink?.(link.href)) return;
       if (confirmExternal('Open this external website?')) openExternal(link.href);
     } else if (link.kind === 'internal') {
       if (link.fragment && link.section?.index === section.index) {

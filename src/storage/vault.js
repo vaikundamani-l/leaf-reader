@@ -100,10 +100,10 @@ export async function unlock(password, creating) {
     const visible = intoPrivate ? kept : combined;
     const hidden = intoPrivate ? combined : kept;
     const omitted = store.omitted.filter(id => id !== book.id);
-    if (book.demo && intoPrivate) omitted.push(book.id);
+    if (intoPrivate) omitted.push(book.id);
     const epoch = uid();
     await persist(JSON.stringify(hidden), [['shelf:epoch', store.epoch]], [
-      ['meta', { ...metadata(store), ...visible, epoch, omitted }],
+      ['meta', { ...metadata(store), ...visible, epoch }], ['shelf:omitted', omitted],
       ['shelf:epoch', epoch], [intoPrivate ? slot : publicKey, payload],
     ], [intoPrivate ? publicKey : slot]);
     Object.assign(store, visible, { omitted, epoch });

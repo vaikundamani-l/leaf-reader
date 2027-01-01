@@ -27,7 +27,9 @@ export function reconcileCatalogue(books, entries, isRemoved) {
 }
 
 export async function loadLibrary() {
-  const [data, local] = await Promise.all([get('meta'), downloadedIds().catch(() => new Set())]);
+  const [data, omitted, local] = await Promise.all([
+    get('meta'), get('shelf:omitted'), downloadedIds().catch(() => new Set()),
+  ]);
   const store = {
     books: data?.books ?? [],
     annotations: data?.annotations ?? [],
@@ -36,9 +38,9 @@ export async function loadLibrary() {
     prefs: { ...defaultPreferences, ...data?.prefs },
     downloads: local,
     epoch: data?.epoch,
-    omitted: data?.omitted || [],
+    omitted: omitted || [],
     save: () => commit([['shelf:epoch', store.epoch]], [
-      ['meta', { ...metadata(store), epoch: store.epoch, omitted: store.omitted }],
+      ['meta', { ...metadata(store), epoch: store.epoch }],
     ]),
   };
   const changed = reconcileCatalogue(

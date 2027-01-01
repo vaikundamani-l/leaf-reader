@@ -105,6 +105,10 @@ export function createBookMenu({ render, router, session, store, privateLibrary 
       btn('Rename display title', () => {
         router.promptDialog('Rename title', 'Book title:', b.title, title => {
           if (title) {
+            for (const word of store.vocabulary) {
+              if (!word.bookId && word.book === b.title) word.bookId = b.id;
+              if (word.bookId === b.id) word.book = title;
+            }
             b.title = title;
             store.save();
             render();

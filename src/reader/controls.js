@@ -18,6 +18,7 @@ export function bindReaderControls({
   store,
   styles,
   tools,
+  web,
 }) {
   const closeReaderBtn = $('#close-reader');
   if (closeReaderBtn)
@@ -268,6 +269,7 @@ export function bindReaderControls({
     );
     if (section) {
       installBookLinks(doc, section, openedBook, session.rendition, {
+        followLink: web.followLink,
         confirmExternal: msg => confirm(msg || 'Open this external website?'),
         openExternal: href => window.open(href, '_blank', 'noopener,noreferrer'),
         showError: msg => toast(msg),

@@ -28,6 +28,7 @@ async function run() {
       assert.ok(!data[key].some(x => (key === 'books' ? x.id : x.bookId) === 'demo-room'), key);
     }
     assert.ok(!JSON.stringify(data).includes('The Art of Slowing Down'));
+    assert.ok(!JSON.stringify(data).includes('demo-room'));
     assert.ok(!await evaluate('document.body.textContent.includes("The Art of Slowing Down")'));
   };
   try {

@@ -560,3 +560,12 @@ button:disabled { opacity: .6; cursor: default; }
 @media (max-width: 460px) {
   .library-actions button { padding-inline: 8px; flex: 1; font-size: .85rem; gap: 5px; }
 }
+
+.web-import p { margin: 0; overflow-wrap: anywhere; }
+.web-import small { line-height: 1.5; color: var(--muted); }
+.web-import .web-option { display: flex; align-items: flex-start; gap: 12px; line-height: 1.5; }
+.web-import input[type=checkbox] {
+  flex: 0 0 20px; width: 20px; height: 20px; min-height: 0; margin: 2px 0; accent-color: var(--accent);
+}
+.web-import summary { cursor: pointer; padding-block: 8px; color: var(--accent); }
+.web-import input { max-width: 100%; }

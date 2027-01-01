@@ -45,14 +45,15 @@ export function createRouter({
     render();
   }
 
-  async function enterReader(entry, target = entry.cfi) {
+  async function enterReader(entry, target = entry.cfi, linked = false) {
     const focused = document.activeElement;
     session.returnFocus = focused?.closest('.hero')
       ? '.hero .primary'
       : focused?.closest('.book')
         ? '[data-book-id="' + CSS.escape(entry.id) + '"] .book-open'
         : null;
-    const route = { view: app.view, bookId: entry.id, cfi: target, depth: 1 };
+    const depth = linked ? (currentRoute()?.depth || 0) + 1 : 1;
+    const route = { view: app.view, bookId: entry.id, cfi: target, depth };
     writeRoute(route, Boolean(currentRoute()?.dialog));
     $('#dialog')?.close();
     await openBook(entry, target);

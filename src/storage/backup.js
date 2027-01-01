@@ -67,7 +67,7 @@ export async function readBackup(z) {
     }
     backupIds.add(b.id);
     if (
-      ['collection', 'category', 'language', 'cfi', 'chapter'].some(
+      ['collection', 'category', 'language', 'cfi', 'chapter', 'sourceUrl'].some(
         key => b[key] != null && typeof b[key] !== 'string'
       )
     ) {
