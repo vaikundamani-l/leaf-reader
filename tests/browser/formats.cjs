@@ -33,7 +33,7 @@ async function run() {
       if (await evaluate(condition)) return;
       await delay(60);
     }
-    throw Error(condition + ' timed out. ' + await evaluate('document.querySelector("#toast").innerText') + consoleErrors);
+    throw Error(condition + ' timed out. ' + await evaluate('document.querySelector("#toast")?.innerText') + consoleErrors);
   }
   const picture = fs.readFileSync(path.join(__dirname, '../../icons/icon-192.png'));
   const comic = new Zip();
@@ -111,9 +111,18 @@ async function run() {
     await open('cbz');
     await wait('document.querySelector(".page-stage img")?.alt==="page1.png"');
     await click('.page-tools button:nth-child(4)');
-    for (const [type, x] of [['touchStart', 95], ['touchMove', 240], ['touchEnd', 0]]) {
-      await send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{x, y: 390}] : [] });
+    // Let Chrome publish the new hit-test regions after switching from PDF to CBZ.
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+    const [left, y, width] = await evaluate(`(() => {
+      const box = document.querySelector('.page-stage').getBoundingClientRect();
+      return [box.left, box.top + box.height / 2, box.width];
+    })()`);
+    for (let i = 0; i <= 5; i++) {
+      const x = left + width * (.25 + i * .09);
+      await send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
+      await delay(32);
     }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await wait('document.querySelector(".page-stage img")?.alt==="page2.png"');
     await exit();
     for (const format of ['mp3','m4b']) {
