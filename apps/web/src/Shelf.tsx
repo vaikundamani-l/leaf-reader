@@ -4,6 +4,7 @@ import { shelfBooks, languageOf } from '../../../src/library/filters.js'
 import { formatLabel } from '../../../src/shared/media.js'
 import { change, type Book, type Runtime, type Sort } from './runtime'
 import { BookTile, Featured } from './Books'
+import { SavedMatches, savedMatches } from './SavedMatches'
 import { Popover } from './Popover'
 
 const sources = [['all', 'All books'], ['own', 'Imported'], ['offline', 'Offline'], ['later', 'Read later'], ['demo', 'Catalogue']]
@@ -43,14 +44,15 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
     setLimit(batch)
   }
   const active = (Object.keys(empty) as (keyof typeof empty)[]).filter(key => filters[key] !== empty[key])
-  const visible: Book[] = shelfBooks(books, { ...filters, query, view: app.view, sort: prefs.sort }, store.downloads)
-    .filter((book: Book) => !filters.format || formatLabel(book) === filters.format)
+  const byFormat = (book: Book) => !filters.format || formatLabel(book) === filters.format
+  const scope = (text: string): Book[] => shelfBooks(books,
+    { ...filters, query: text, view: app.view, sort: prefs.sort }, store.downloads).filter(byFormat)
+  const visible = scope(query)
+  const hits = query.trim() ? savedMatches(runtime, scope(''), query) : []
   const searching = !!(active.length || query)
   function reset() {
     library.resetFilters()
-    setFilters(empty)
-    setQuery('')
-    setLimit(batch)
+    runtime.render()
   }
   function select(key: keyof typeof empty, label: string, values: string[][]) {
     return <label>{label}
@@ -65,7 +67,7 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
     <div className="shelf-tools">
       <label className="find">
         <Search />
-        <input aria-label="Search library" placeholder="Search" type="search"
+        <input aria-label="Search library" title="Search books, saved passages and words" placeholder="Search" type="search"
           ref={search} value={query} onChange={event => { setQuery(event.target.value); setLimit(batch) }} />
         {!query && <kbd>/</kbd>}
       </label>
@@ -91,14 +93,15 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
         <button aria-label="List view" aria-pressed={prefs.list} onClick={() => change(runtime, prefs, 'list', true)}><List /></button>
       </div>
     </div>
+    {hits.length > 0 && <SavedMatches hits={hits} key={query} />}
     <div className="shelf-label">
-      <h2>{filters.collection || (searching ? 'Results' : app.view === 'library' ? 'All books' : 'Books')}</h2>
+      <h2>{filters.collection || (searching ? 'Books' : app.view === 'library' ? 'All books' : 'Books')}</h2>
       <span role="status" aria-label="Book count">{visible.length}</span>
       {searching && <button onClick={reset}><X />Clear all</button>}
     </div>
     {visible.length ? <div className={'tiles' + (prefs.list ? ' rows' : '')}>
       {visible.slice(0, limit).map(book => <BookTile book={book} runtime={runtime} key={book.id} />)}
-    </div> : <p className="vacant">{searching ? 'No matches. Try another search or clear the filters.' :
+    </div> : hits.length ? null : <p className="vacant">{searching ? 'No matches. Try another search or clear the filters.' :
         app.view === 'favorites' ? 'Select the heart on a book to save it here.' :
         app.view === 'reading' ? 'Open a book and it will appear here.' :
         app.view === 'completed' ? 'Books you mark as completed will appear here.' : 'Import a book to get started.'}</p>}

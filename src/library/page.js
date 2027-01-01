@@ -15,7 +15,9 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
     statusFilter = '',
     refining = false;
 
+  let revision = 0;
   function resetFilters() {
+    revision++;
     query = category = collection = language = statusFilter = '';
     filter = 'all';
     shelfLimit = shelfBatch;
@@ -326,6 +328,7 @@ export function createLibrary({ app, bookMenu, render, router, store, privateLib
   }
   return {
     renderLibrary, collectionsPage, resetFilters, setCollectionFilter, showOffline,
+    get revision() { return revision; },
     get selection() { return { collection, filter }; },
   };
 }

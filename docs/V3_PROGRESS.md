@@ -28,3 +28,14 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Confirmed Classic and RealBook switching, both themes, shelf widths, batch imports, Markdown tables, PDF search/zoom/bookmark, CBZ, MP3 and M4B playback, navigation, favorites, encrypted moves, private reading and lock on exit. Confirmed both Vite dev and the production build open the shelf.
 - Removed two obsolete EPUB.js unload listeners from the 3.0 output only. Keep the explicit reader cleanup. The transformation checks the vendored code before applying. The new app passed the browser error audit.
 - Next validate clean installs, the release build upgrade path and repeated navigation, and document how to run the alpha. No deployment yet.
+
+## 05 · Released 2.1 compatibility
+
+- Staged the exact main commit e82f8f1 in a disposable directory and ran the production browser test with LEAF_CLASSIC_DIR pointing at that _site directory. The new installed app reopened offline at the same position. Verified every byte of the imported test EPUB, the saved bookmark and favorite. The test also saves two local web articles, follows a link offline and returns to the first article.
+- Next connect shelf search to saved passages and vocabulary, recheck private isolation, then validate a clean build and write the handoff.
+
+## 06 · Saved passage search
+
+- Shelf search now includes notes, highlights, bookmarks, words and definitions from books in the active filters. Opening a saved passage uses its exact EPUB location. No additional search database is written. The shelf resets its filters and query after a private transfer.
+- The released 2.1 upgrade test located a bookmark by text, reopened the exact passage offline and confirmed the book and bookmark disappeared from ordinary results after an encrypted move.
+- Next run the final clean install and regression checks and record remaining 3.0 work.

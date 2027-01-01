@@ -77,6 +77,9 @@ function Panel({ runtime }: { runtime: Runtime }) {
 export function App({ runtime }: {runtime?: Runtime}) {
   const drawer = useRef<HTMLDialogElement>(null)
   const [showNav, setShowNav] = useState(false)
+  useLayoutEffect(() => {
+    if (showNav) drawer.current?.showModal()
+  }, [showNav])
   const view = runtime?.app.view ?? 'library'
   const onShelf = ['library', 'reading', 'favorites', 'completed'].includes(view)
   const section = groups.flatMap(([, links]) => [...links]).find(([id]) => id === view)?.[1] ?? 'Settings'
@@ -90,10 +93,7 @@ export function App({ runtime }: {runtime?: Runtime}) {
     </dialog>
     <div className="desk" role="main">
       <div className="desk-head">
-        <button aria-label="Open navigation" className="hamburger" onClick={() => {
-          setShowNav(true)
-          drawer.current?.showModal()
-        }}><Menu /></button>
+        <button aria-label="Open navigation" className="hamburger" onClick={() => setShowNav(true)}><Menu /></button>
         <div className="mobile-name"><Brand /></div>
         {onShelf ? <h1>{section}</h1> : <div className="section-name">{section}</div>}
         <div className="desk-actions">
@@ -102,7 +102,7 @@ export function App({ runtime }: {runtime?: Runtime}) {
         </div>
       </div>
       {runtime ? onShelf
-        ? <Shelf runtime={runtime} key={view + runtime.library.selection.collection + runtime.library.selection.filter} />
+        ? <Shelf runtime={runtime} key={[view, runtime.library.revision, runtime.library.selection.collection, runtime.library.selection.filter].join("/")} />
         : <Panel runtime={runtime} />
         : <p role="status" className="startup">Opening your library…</p>}
     </div>

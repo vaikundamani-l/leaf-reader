@@ -16,7 +16,6 @@ import { createPosition } from '../reader/position.js';
 import { createSpeech } from '../reader/speech.js';
 import { createTools } from '../reader/tools.js';
 import { createSettings } from '../settings/page.js';
-import { $ } from '../shared/dom.js';
 import { toast } from '../shared/feedback.js';
 import { loadLibrary } from '../storage/library.js';
 import { createAnnotations } from '../study/annotations.js';

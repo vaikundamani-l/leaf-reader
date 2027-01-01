@@ -304,3 +304,16 @@
   .tiles { column-gap: 15px; }
   .spot-copy h2 { font-size: 21px; }
 }
+
+.matches { padding: 14px; margin-block: 16px; border-radius: 14px; border: 1px solid var(--line); }
+.matches h3 { margin: 0 10px 8px; font-size: 15px; }
+.matches > button, .matches > div {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.matches small { display: block; color: var(--muted); text-transform: capitalize; margin-bottom: 3px; }
+.matches span span { white-space: pre-wrap; }

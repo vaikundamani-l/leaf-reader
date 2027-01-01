@@ -28,6 +28,8 @@ export interface Runtime {
   app: { view: View }
   store: {
     books: Book[]
+    annotations: Array<{ id: string; bookId: string; cfi: string; text: string; note?: string; type?: string }>
+    vocabulary: Array<{ id: string; bookId?: string; book?: string; word: string; definition: string }>
     sessions: Array<{ day: string; seconds: number; bookId: string }>
     prefs: { list: boolean; sort: Sort; goal: number }
     downloads: Set<string>
@@ -35,11 +37,12 @@ export interface Runtime {
   }
   router: {
     showShelf(view: View, collection?: string): void
-    enterReader(book: Book): Promise<void>
+    enterReader(book: Book, target?: string): Promise<void>
   }
   imports: { importFiles(files: File[]): Promise<void> }
   web: { show(): void }
   library: {
+    revision: number
     selection: { collection: string; filter: string }
     resetFilters(): void
     collectionsPage: Panel
