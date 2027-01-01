@@ -1,0 +1,47 @@
+# Leaf Reader 3.0 alpha
+
+The React application is under development on `v3-react`. The root application and the published Pages site are still 2.1. [Development log](../../docs/V3_PROGRESS.md)
+
+## Run it
+
+Use Node.js 22.13 or newer with npm. From the repository root run
+
+```sh
+npm ci --prefix apps/web --ignore-scripts
+npm run dev --prefix apps/web
+```
+
+Open the local URL printed by Vite. The first run also prepares the pinned PDF.js and Marked files using the root lockfile. After changing root dependencies use `npm ci --ignore-scripts --omit=optional` at the root.
+
+## Try the offline build
+
+```sh
+npm run build --prefix apps/web
+npm run preview --prefix apps/web
+```
+
+The static output in `apps/web/dist` contains the catalogue and locally hosted modules. The service worker is enabled in the production build only. Use a separate browser profile or test origin for experiments. All paths on one origin share IndexedDB. Never use real private books in test fixtures.
+
+## Test it
+
+```sh
+# Set CHROME_BIN to the installed Chrome executable if needed.
+npm test --prefix apps/web
+npm run stage
+npm test
+```
+
+The web test starts a loopback server with a disposable browser context. It switches from the classic entry to the React build on the same origin and scope, updates the worker and takes the browser offline. It compares book bytes, ID, favorite, bookmark and reading position, checks the two reading modes, exercises each import type, follows saved story links and moves a book into the encrypted library.
+
+For an exact release comparison, stage an unmodified release checkout separately with `npm run stage` and set `LEAF_CLASSIC_DIR` to that checkout's absolute `_site` path before the web test. The default uses the classic entry from this branch.
+
+## Boundaries
+
+- React owns the shell, responsive navigation, import choices, shelf, grid/list, featured books and search across saved material. The small TypeScript contract in [runtime.ts](src/runtime.ts) exposes the ordinary shelf. The search reads existing records on demand. No private index is built.
+- [Shared startup](../../src/app/runtime.js) creates one set of controllers for both applications. It connects the existing history, reading engines, storage, study tools and password-protected library. Current EPUB, PDF, comic and audio engines retain their existing controls.
+- The Vite plugin reuses the classic reader and dialog markup, stages only the static site's public file list and fingerprints the offline shell. The two obsolete EPUB.js unload registrations are removed only in the alpha output. The reader still disposes of the rendition explicitly. Recheck this adaptation if the vendor file changes.
+- Use `npm run sync:offline` at the root after changing shared assets. Test both entries. The app keeps database version 1 and the established backup format. New storage code must preserve the vault revision checks and avoid copying private data to the public shelf.
+
+## Release status
+
+The alpha has no production deployment. Remaining work includes migrating the controller-rendered panels, measuring EPUB engine alternatives with Tamil books, accessibility and physical-device testing, and a release and rollback rehearsal. Keep the live app on 2.1 during these checks.

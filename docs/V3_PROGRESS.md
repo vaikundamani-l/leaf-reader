@@ -39,3 +39,16 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Shelf search now includes notes, highlights, bookmarks, words and definitions from books in the active filters. Opening a saved passage uses its exact EPUB location. No additional search database is written. The shelf resets its filters and query after a private transfer.
 - The released 2.1 upgrade test located a bookmark by text, reopened the exact passage offline and confirmed the book and bookmark disappeared from ordinary results after an encrypted move.
 - Next run the final clean install and regression checks and record remaining 3.0 work.
+
+## 07 · Clean build and continuous checks
+
+- The clean checkout installed locked dependencies and passed the React build, type check and offline browser suite. The exact released 2.1 upgrade path passed. The 3.0 output has 99 offline assets plus the scope URL. The other catalogue books load on demand. The default classic build remains unchanged on main.
+- Added a read-only GitHub Actions workflow on pushes to v3-react. It checks shared modules and builds the React reader, then runs the offline upgrade suite in Chrome. The [initial run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53170963329) passed.
+- Checked a 390 × 844 Chromium viewport switching from The Art of Slowing Down in 3D to The Secret Garden in Classic, opening the Tamil Gita and Sattam Arivom, then repeating the first two opens. The React test passed without browser errors. One run of the older classic regression suite timed out loading the second EPUB in the RealBook check. The isolated rerun passed. Watch this transition in future runs.
+- [Setup and test guide](../apps/web/README.md). React is still an alpha. No release merge or production deployment.
+
+## Resume here · 08
+
+1. Migrate the collection manager to React. Preserve bulk choice, search, rename, assignment and removal. Test collection navigation with Back, persistence, keyboard and mobile. Use the existing collection operations and add coverage before removing the controller fallback.
+2. Migrate Notebook, Vocabulary, Insights and Settings one at a time. Keep the public and private state boundary and the shared reading engines. Repeat both test suites at each milestone.
+3. Benchmark EPUB alternatives on the large Tamil files, test accessibility and physical devices, then evaluate new reading features. Test real-device offline updates, backup compatibility and rollback before planning a release. Keep work on v3-react.

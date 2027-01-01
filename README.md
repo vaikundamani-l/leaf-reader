@@ -1,4 +1,8 @@
-# Leaf Reader 2.1
+# Leaf Reader 3.0 alpha
+
+The [React and TypeScript application](apps/web/README.md) is on the `v3-react` branch. See [milestones and next steps](docs/V3_PROGRESS.md) to resume development. The published reader and root commands still use version 2.1.
+
+## Leaf Reader 2.1
 
 Leaf Reader is an installable reader for books, documents, comics, audiobooks and web stories. It runs in your browser without an account or application server. Reading data stays in the browser. Web imports, dictionary lookups and translations contact external services when you choose those tools.
 
