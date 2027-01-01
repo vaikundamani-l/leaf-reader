@@ -1,3 +1,4 @@
+import { createPrivateLibrary, readerStorage } from './library/private.js';
 import { createReopenCache } from './reader/reopen.js';
 import { renderLayout } from './app/layout.js';
 import { createRouter } from './app/router.js';
@@ -34,6 +35,7 @@ async function start(store) {
   });
   const session = {
     current: null,
+    privateRoutes: new Map(),
     book: null,
     rendition: null,
     firstDisplay: null,
@@ -42,9 +44,10 @@ async function start(store) {
   };
 
   // Event callbacks run after every controller is connected.
+  const readingStore = readerStorage(store, session);
   const clock = createClock({
     session,
-    store,
+    store: readingStore,
     isSpeaking: () => speech.playing,
     onVisible() {
       if (tools.active) tools.updateTimer();
@@ -63,19 +66,22 @@ async function start(store) {
     resetFilters: () => library.resetFilters(),
     selectCollection: name => library.setCollectionFilter(name),
   });
+  const privateLibrary = createPrivateLibrary({
+    store, session, router, render, closeReader, resetFilters: () => library.resetFilters(),
+  });
   const tools = createTools({ router, stopSpeech: () => speech.stopTTS() });
   const speech = createSpeech({ clock, router, session, tools });
   const realBook = createRealBook({ session, store, tools });
   const styles = createAppearance({ router, session, store, realBook });
-  const notes = createAnnotations({ router, session, store });
-  const lookup = createLookup({ router, session, store });
-  const position = createPosition({ notes, router, session, store });
-  const reading = { clock, realBook, notes, position, router, session, speech, store, styles, tools };
+  const notes = createAnnotations({ router, session, store: readingStore });
+  const lookup = createLookup({ router, session, store: readingStore });
+  const position = createPosition({ notes, router, session, store: readingStore });
+  const reading = { clock, realBook, notes, position, router, session, speech, store: readingStore, styles, tools };
   const controls = bindReaderControls({ ...reading, closeReader, lookup });
-  const reader = createReader({ ...reading, controls, render });
+  const reader = createReader({ ...reading, controls, render, onClose: privateLibrary.ended });
 
-  const { bookMenu } = createBookMenu({ render, router, session, store });
-  const library = createLibrary({ app, bookMenu, render, router, store });
+  const { bookMenu } = createBookMenu({ render, router, session, store, privateLibrary });
+  const library = createLibrary({ app, bookMenu, render, router, store, privateLibrary });
   const insights = createInsights({ render, router, store });
   const { settingsPage } = createSettings({ app, insights, library, render, store, styles });
   const { savedPage } = createNotebook({ app, render, router, store });

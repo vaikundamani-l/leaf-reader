@@ -109,3 +109,36 @@ export async function downloadedIds() {
     req.onerror = () => reject(req.error);
   });
 }
+
+// All checks and writes share one transaction. A tab with an old shelf
+// cannot write a moved book back into the ordinary metadata on pagehide.
+export async function commit(checks, writes, deletes = []) {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('data', 'readwrite');
+    const data = tx.objectStore('data');
+    let error, remaining = checks.length;
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(error || tx.error || Error('Storage transaction aborted.'));
+    function apply() {
+      try {
+        for (const [key, value] of writes) data.put(value, key);
+        for (const key of deletes) data.delete(key);
+      } catch (e) {
+        error = e;
+        tx.abort();
+      }
+    }
+    if (!remaining) apply();
+    for (const [key, expected] of checks) {
+      const request = data.get(key);
+      request.onsuccess = () => {
+        if (error) return;
+        if (request.result !== expected) {
+          error = Error('Library changed in another tab. Reload before continuing.');
+          tx.abort();
+        } else if (!--remaining) apply();
+      };
+    }
+  });
+}

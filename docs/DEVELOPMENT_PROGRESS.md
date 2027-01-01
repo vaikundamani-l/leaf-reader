@@ -100,3 +100,9 @@ PR #21 shipped in `ef6fe8e`. The printed paper curl and orientation work continu
 - A 390 × 844 test revealed that a larger type preset could add a column without expanding the iframe. The preview showed that column but both swiping and Next skipped it. Refresh the paginated width after typography changes and check the first swipe and return trip in portrait.
 - Local geometry tests, production staging (259 files), the full regression suite and the expanded phone browser test passed during development. Inspected forward and backward turns at 390 × 844 and held turns at 844 × 390. The browser regression also covers 640 × 320, tap safety, interrupted swipes, actual ink during a drag, two-page layout, bookmarks, reopening and reduced motion.
 - Check the pull request for this branch and its main deployment for final release status. Physical device testing remains open.
+
+## 16 · Private Library
+
+- Use Private Library on My library or Move to Private Library in Book options. An encrypted index holds progress, vocabulary, sessions and annotations. Individual EPUBs are encrypted separately. Moves use an IndexedDB transaction with revision checks. The regular backup excludes the private shelf.
+- The phone and desktop interface locks when leaving the reader or hiding the page. Private routes only place temporary tokens in history.
+- Verified the unlock, incorrect password, reload, bookmark, background lock, public history isolation and restore paths in Chromium. Next integrate linked web stories on feature/web-and-private-library and verify the full suite before release.

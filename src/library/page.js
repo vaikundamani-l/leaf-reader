@@ -5,7 +5,7 @@ import { langs } from '../settings/preferences.js';
 import { $, btn, el, field, icon, iconButton, selectControl } from '../shared/dom.js';
 import { safe, toast } from '../shared/feedback.js';
 
-export function createLibrary({ app, bookMenu, render, router, store }) {
+export function createLibrary({ app, bookMenu, render, router, store, privateLibrary }) {
   let query = '',
     filter = 'all',
     category = '';
@@ -33,6 +33,12 @@ export function createLibrary({ app, bookMenu, render, router, store }) {
     count.setAttribute('role', 'status');
     $('#breadcrumb').replaceChildren(el('h1', heading[app.view]), count);
     if (app.view === 'library') {
+      const actions = el('div', undefined, 'library-actions');
+      const lock = btn('Private Library', () => privateLibrary.prompt());
+      lock.className = 'open-private';
+      lock.prepend(icon('lock'));
+      actions.append(lock);
+      c.append(actions);
       const feature = spotlight(store.books, router.enterReader);
       if (feature) c.append(feature);
     }

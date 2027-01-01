@@ -1,6 +1,6 @@
 import { catalogue } from '../library/catalogue.js';
 import { defaultPreferences } from '../settings/preferences.js';
-import { downloadedIds, get, put } from './database.js';
+import { commit, downloadedIds, get } from './database.js';
 
 // Keep the v1 metadata shape stable. Downloaded files have separate keys.
 export function metadata({ books, annotations, vocabulary, sessions, prefs }) {
@@ -35,12 +35,16 @@ export async function loadLibrary() {
     sessions: data?.sessions ?? [],
     prefs: { ...defaultPreferences, ...data?.prefs },
     downloads: local,
-    save: () => put('meta', metadata(store)),
+    epoch: data?.epoch,
+    omitted: data?.omitted || [],
+    save: () => commit([['shelf:epoch', store.epoch]], [
+      ['meta', { ...metadata(store), epoch: store.epoch, omitted: store.omitted }],
+    ]),
   };
   const changed = reconcileCatalogue(
     store.books,
     catalogue,
-    id => data && localStorage.getItem('removed_' + id)
+    id => store.omitted.includes(id) || data && localStorage.getItem('removed_' + id)
   );
   if (!data && matchMedia('(prefers-color-scheme: dark)').matches) store.prefs.theme = 'dark';
   if (!data || changed) await store.save();
