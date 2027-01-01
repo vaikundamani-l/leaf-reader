@@ -13,6 +13,19 @@ const read = name => fs.readFileSync(fromRoot(name), 'utf8')
 const assets = [...siteFiles()].filter(name => !['index.html', 'sw.js', 'src/main.js'].includes(name))
 const shared = new Set(assets)
 
+// The two upstream unload listeners retain disposed EPUB managers and trigger
+// a browser policy error. Reader disposal is explicit in src/reader/engine.js.
+// Restrict the adaptation to this version of the file and the v3 output.
+function epubForWeb() {
+  let source = read('vendor/epub.min.js')
+  for (const body of ['this.destroy()', 'this.ignore=!0,this.destroy()']) {
+    const listener = 'window.addEventListener("unload",function(t){' + body + '}.bind(this)),'
+    if (!source.includes(listener)) throw Error('Review EPUB.js lifecycle after vendor update')
+    source = source.replace(listener, '')
+  }
+  return source
+}
+
 function shell(html) {
   const template = read('index.html')
   const head = template.match(/<head>([\s\S]*?)<\/head>/)?.[1].replace(/<title>.*?<\/title>/, '')
@@ -25,7 +38,8 @@ function stage(output) {
   for (const file of assets) {
     const target = path.join(output, file)
     fs.mkdirSync(path.dirname(target), { recursive: true })
-    fs.copyFileSync(fromRoot(file), target)
+    if (file === 'vendor/epub.min.js') fs.writeFileSync(target, epubForWeb())
+    else fs.copyFileSync(fromRoot(file), target)
   }
   const worker = read('sw.js').split('// End of generated offline assets.\n')[1]
   if (!worker) throw Error('Missing service worker logic')
@@ -59,6 +73,7 @@ export default defineConfig({
         const file = decodeURI(req.url.split('?')[0].slice(1))
         if (!shared.has(file)) return next()
         res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream')
+        if (file === 'vendor/epub.min.js') return res.end(epubForWeb())
         fs.createReadStream(fromRoot(file)).on('error', next).pipe(res)
       })
     },

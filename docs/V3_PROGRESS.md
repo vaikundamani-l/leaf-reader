@@ -21,3 +21,10 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Reused reader, web, vault, settings, notebook, insights and collections controllers. Engine dependencies and private records stay outside React. Build generates a static app with a content-versioned worker. No automatic production switch.
 - Root browser suites passed after the runtime extraction. The TypeScript check and Vite build passed. Inspected the two-column mobile shelf and six-column desktop shelf. Fixed a mobile cover overlap and confirmed no page overflow at 320, 390, 500, 768 and 1440 px.
 - Next exercise the React production app across an in-place upgrade under /leaf-reader/, offline, bookmarks, formats and private mode. Add reproducible test and run instructions.
+
+## 04 · Upgrade and mobile tests
+
+- Reused the format fixtures across both test suites. The new Playwright test serves the classic entry and the React build sequentially at one disposable /leaf-reader/ origin. It updates the installed worker, disconnects and reloads. Stored book count, ID, byte length, favorite, bookmark and exact EPUB position survived. The test seeded the current branch's classic entry.
+- Confirmed Classic and RealBook switching, both themes, shelf widths, batch imports, Markdown tables, PDF search/zoom/bookmark, CBZ, MP3 and M4B playback, navigation, favorites, encrypted moves, private reading and lock on exit. Confirmed both Vite dev and the production build open the shelf.
+- Removed two obsolete EPUB.js unload listeners from the 3.0 output only. Keep the explicit reader cleanup. The transformation checks the vendored code before applying. The new app passed the browser error audit.
+- Next validate clean installs, the release build upgrade path and repeated navigation, and document how to run the alpha. No deployment yet.

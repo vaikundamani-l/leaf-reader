@@ -47,16 +47,13 @@ export function createRouter({
 
   async function enterReader(entry, target = entry.cfi, linked = false) {
     const focused = document.activeElement;
-    const tile = focused?.closest('[data-book-id]');
-    session.returnFocus = focused?.matches('.resume')
-      ? '.resume'
-      : tile && focused.matches('.open-tile')
-        ? '[data-book-id="' + CSS.escape(entry.id) + '"] .open-tile'
-        : focused?.closest('.hero')
-      ? '.hero .primary'
-      : focused?.closest('.book')
-        ? '[data-book-id="' + CSS.escape(entry.id) + '"] .book-open'
-        : null;
+    session.returnFocus = null;
+    if (focused?.closest('.hero')) session.returnFocus = '.hero .primary';
+    if (focused?.matches('.resume')) session.returnFocus = '.resume';
+    if (focused?.closest('[data-book-id]')) {
+      const targetClass = focused.matches('.open-tile') ? '.open-tile' : '.book-open';
+      session.returnFocus = '[data-book-id="' + CSS.escape(entry.id) + '"] ' + targetClass;
+    }
     const depth = linked ? (currentRoute()?.depth || 0) + 1 : 1;
     const route = { view: app.view, bookId: entry.id, cfi: target, depth };
     writeRoute(route, Boolean(currentRoute()?.dialog));
