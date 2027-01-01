@@ -87,6 +87,7 @@ export function createReader({
         height: '100%',
         flow: realBook.flow(),
         spread: realBook.spread(),
+        minSpreadWidth: realBook.minSpreadWidth(),
         allowScriptedContent: false,
       });
 
@@ -146,7 +147,9 @@ export function createReader({
 
       const openingRendition = session.rendition;
       session.firstDisplay = displayWithResumeRecovery(
-        target => openingRendition.display(target),
+        target => realBook.enabled() && target
+          ? realBook.displayAt(openingRendition, target)
+          : openingRendition.display(target),
         startAt,
         active
       );

@@ -193,7 +193,7 @@ export function createAppearance({ router, session, store, realBook }) {
         $('#dialog').close();
         realBook.toggle();
       }, 'realbook-choice');
-      d.append(view, el('small', 'RealBook fills the screen with one page. Tap the center to show controls.', 'muted'));
+      d.append(view, el('small', 'RealBook opens two facing pages. Tap the center to show controls.', 'muted'));
     }
     d.append(sw);
     const presets = el('div', undefined, 'swatches presets');
@@ -329,7 +329,7 @@ export function createAppearance({ router, session, store, realBook }) {
     const spread = el('select');
     for (const [v, t] of [
       ['none', 'Single page'],
-      ['auto', 'Automatic two-page spread'],
+      ['auto', realBook.enabled() ? 'Two facing pages' : 'Automatic two-page spread'],
     ]) {
       const o = el('option', t);
       o.value = v;

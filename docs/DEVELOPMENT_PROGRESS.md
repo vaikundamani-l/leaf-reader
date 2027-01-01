@@ -2,7 +2,7 @@
 
 ## Resume here
 
-Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continuation, read this file, compare the current branch and remote history, inspect the worktree and run the checks for the most recent checkpoint. Preserve any uncommitted work. Commit each finished milestone with its verification results and next task here.
+PR #19 shipped in `71c5eaf`. The facing-page update starts there on `feature/realbook-spreads`. On a continuation, read this file, compare the current branch and remote history, inspect the worktree and run the checks for the most recent checkpoint. Preserve any uncommitted work. Commit each finished milestone with its verification results and next task here.
 
 ## 01 · Baseline and boundaries — complete
 
@@ -62,3 +62,9 @@ Branch `feature/realbook-3d` starts at Leaf Reader 2.1 (`97b408d`). On a continu
 
 - The full local suite passed. GitHub's first run reached text selection before the EPUB document was ready after a percentage jump and search. The test now waits for the route to return and validates a real selection in the loaded frame. The toolbar assertions remain in place.
 - Limited RealBook resize observation to its active mode. Classic uses its original resize behavior. Regenerated the offline cache and verified production staging. See the latest PR #19 check and the main branch deploy run for release status.
+
+## 10 · Automatic facing pages and reading position
+
+- RealBook uses paginated two-page spreads on entry and reopen, including below 800 px. Classic retains its layout preference and threshold.
+- Corrected position drift on a round trip through Classic and when reopening on a column break. The browser check passed at 640 × 320 with large print, two visible text columns, a bookmark, close and reopen, and a backward swipe with reduced motion.
+- Next restore the open-book visual treatment over live EPUB text, then verify production staging, regression and deployment.

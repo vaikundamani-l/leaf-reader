@@ -18,6 +18,21 @@ async function run() {
   const full = `document.querySelector('#reader').classList.contains('realbook') &&
     document.querySelector('#viewer').clientWidth === innerWidth &&
     ${page}?.clientHeight === innerHeight`;
+  // Check actual EPUB text ranges on both sides of the spine.
+  const facing = `(() => {
+    const frame = ${page};
+    const doc = frame?.contentDocument;
+    if (!doc?.body) return false;
+    const style = getComputedStyle(doc.body);
+    const pitch = parseFloat(style.columnWidth) + parseFloat(style.columnGap);
+    if (Math.abs(pitch * 2 - innerWidth) > 1) return false;
+    const range = doc.createRange();
+    range.selectNodeContents(doc.body);
+    const offset = frame.getBoundingClientRect().left;
+    const lines = Array.from(range.getClientRects()).filter(r => r.width && r.height);
+    return [0, innerWidth / 2].every(x => lines.some(r =>
+      r.left + offset >= x && r.right + offset <= x + innerWidth / 2));
+  })()`;
   async function tap(x, y) {
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -26,7 +41,7 @@ async function run() {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', {
-      width: 844, height: 390, deviceScaleFactor: 1, mobile: true,
+      width: 640, height: 320, deviceScaleFactor: 1, mobile: true,
     });
     await send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await send('Page.navigate', { url });
@@ -35,9 +50,16 @@ async function run() {
     await waitFor(page + '?.contentDocument?.body && ' + location, 'No EPUB position');
     await delay(300);
     assert.equal(await evaluate('document.querySelector("#reader").matches(".realbook")'), false);
+    // Keep enough text for two complete spreads of this short sample.
+    await click('#appearance');
+    await click('.presets button:last-child');
+    await click('#dismiss');
+    await waitFor('!history.state?.leafReader?.dialog', 'Appearance should close');
+    await delay(350);
     const start = await evaluate(location);
     await click('#realbook-toggle');
     await waitFor(full, 'The actual EPUB must fill the viewport');
+    await waitFor(facing, '3D should show two live pages below the automatic spread threshold');
     await delay(500);
     assert.equal(await evaluate('getComputedStyle(document.querySelector(".reader-top")).visibility'), 'hidden');
     assert.equal(await evaluate('document.querySelector("#viewer canvas")'), null);
@@ -45,11 +67,12 @@ async function run() {
       new MutationObserver(changes => {
         if (changes.some(change => change.attributeName === 'data-curl')) window.turnStarted = true;
       }).observe(document.documentElement, {attributes:true});`);
-    await tap(771, 170);
+    await tap(590, 150);
     await waitFor(location + ' !== ' + JSON.stringify(start) + ' && !document.querySelector(".paper-fold")',
       'An edge tap should animate and advance the live book');
     assert.ok(await evaluate('window.turnStarted'));
-    await tap(424, 174);
+    const secondSpread = await evaluate(location);
+    await tap(320, 150);
     await waitFor('document.querySelector("#reader").matches(".show-controls")', 'Center tap should reveal tools');
     await click('#bookmark');
     await waitFor('document.querySelector("#bookmark").classList.contains("marked")', 'Bookmark not saved');
@@ -57,27 +80,33 @@ async function run() {
     await waitFor(page + '?.clientHeight < innerHeight && document.querySelector(".epub-container")?.scrollLeft > 0',
       'Classic must return to the same passage after reflow');
     await delay(400);
+    assert.equal(await evaluate(facing), false, 'Classic should restore single-page mode');
     await click('#appearance');
     await click('.realbook-choice');
     await waitFor(full, 'Appearance should switch to RealBook');
+    await waitFor(facing, 'Re-entering 3D should restore facing pages');
+    await waitFor(location + ' === ' + JSON.stringify(secondSpread),
+      'Switching through Classic must not drift to the previous spread');
     await delay(650);
     await evaluate('document.querySelector("#reader").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true}))');
     await click('#close-reader');
     await waitFor('document.querySelector("#reader").hidden', 'Library should be restored');
     await click(open);
     await waitFor(full, 'Reopening the book should remember its presentation');
+    await waitFor(facing, 'Opening a saved 3D book should preserve two pages');
     await delay(450);
     await send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
     await evaluate('window.turnStarted = false');
     const before = await evaluate(location);
-    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 650, y: 180 }] });
-    await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 220, y: 180 }] });
+    assert.equal(before, secondSpread, 'Reopening should keep the same visible spread');
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 140, y: 160 }] });
+    await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 470, y: 160 }] });
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await waitFor(location + ' !== ' + JSON.stringify(before), 'Horizontal swipe did not turn the page');
     assert.equal(await evaluate('window.turnStarted'), false);
-    await tap(420, 171);
+    await tap(320, 150);
     await waitFor('document.querySelector("#reader").matches(".show-controls")', 'Missing controls');
     await click('#close-reader');
     await waitFor('document.querySelector("#reader").hidden', 'Library did not reopen');
@@ -85,7 +114,7 @@ async function run() {
     await waitFor(page + '?.contentDocument?.body && ' + location, 'Second EPUB did not load');
     assert.equal(await evaluate('document.querySelector("#reader").matches(".realbook")'), false);
     assert.deepEqual(consoleErrors, []);
-    console.log('PASS full-page EPUB, animated turns, bookmark, reflow, saved book mode, reduced motion and swipe');
+    console.log('PASS two-page EPUB, animated turns, bookmark, reflow, saved book mode, reduced motion and swipe');
   } finally {
     await close();
   }
