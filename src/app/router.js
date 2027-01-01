@@ -47,7 +47,12 @@ export function createRouter({
 
   async function enterReader(entry, target = entry.cfi, linked = false) {
     const focused = document.activeElement;
-    session.returnFocus = focused?.closest('.hero')
+    const tile = focused?.closest('[data-book-id]');
+    session.returnFocus = focused?.matches('.resume')
+      ? '.resume'
+      : tile && focused.matches('.open-tile')
+        ? '[data-book-id="' + CSS.escape(entry.id) + '"] .open-tile'
+        : focused?.closest('.hero')
       ? '.hero .primary'
       : focused?.closest('.book')
         ? '[data-book-id="' + CSS.escape(entry.id) + '"] .book-open'

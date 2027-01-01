@@ -14,3 +14,10 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Split the 2.1 bootstrap into a shared controller runtime and the existing entry point. React can own rendering and file selection. Reading sessions, storage, vault and navigation stay single-instance.
 - Refreshed the 2.1 offline manifest. Root core tests passed, including all 195 catalogue books, backup checks and module structure.
 - Next wire the separate apps/web build to these controllers and verify the production bundle.
+
+## 03 · React library alpha
+
+- Built apps/web with React 19, strict TypeScript and Vite. The React shell owns navigation, responsive shelf and list views, featured books, reading goal, favorites, sorting, search, filters including format and the two-choice Import dropdown.
+- Reused reader, web, vault, settings, notebook, insights and collections controllers. Engine dependencies and private records stay outside React. Build generates a static app with a content-versioned worker. No automatic production switch.
+- Root browser suites passed after the runtime extraction. The TypeScript check and Vite build passed. Inspected the two-column mobile shelf and six-column desktop shelf. Fixed a mobile cover overlap and confirmed no page overflow at 320, 390, 500, 768 and 1440 px.
+- Next exercise the React production app across an in-place upgrade under /leaf-reader/, offline, bookmarks, formats and private mode. Add reproducible test and run instructions.

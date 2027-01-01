@@ -1,0 +1,30 @@
+{
+  "name": "@leaf-reader/web",
+  "version": "3.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "predev": "npm --prefix ../.. run prepare:assets",
+    "prebuild": "npm --prefix ../.. run prepare:assets",
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "npm run build && node tests/browser.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "0.577.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "playwright-core": "1.58.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

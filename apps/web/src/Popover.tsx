@@ -1,0 +1,40 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+
+interface Props {
+  trigger: ReactNode
+  label: string
+  name: string
+  children: (close: () => void) => ReactNode
+}
+
+export function Popover({ trigger, label, name, children }: Props) {
+  const host = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const [visible, setVisible] = useState(false)
+  function close() {
+    setVisible(false)
+    button.current?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    if (!visible) return
+    const outside = (event: Event) => {
+      if (!host.current?.contains(event.target as Node)) setVisible(false)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [visible])
+  return <div className={'popover ' + name} ref={host}>
+    <button ref={button} aria-label={label} aria-expanded={visible} aria-controls={visible ? name : undefined}
+      onClick={() => setVisible(!visible)}>{trigger}</button>
+    {visible && <div role="group" aria-label={label} className="popup" id={name}>{children(close)}</div>}
+  </div>
+}

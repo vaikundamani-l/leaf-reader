@@ -3,6 +3,7 @@
   "version": "2.1.0",
   "description": "Leaf Reader — A local-first reader for books, documents, comics, web stories and audiobooks.",
   "scripts": {
+    "prepare:assets": "node scripts/dependencies.cjs",
     "prestart": "node scripts/dependencies.cjs",
     "pretest:core": "node scripts/dependencies.cjs",
     "pretest:browser": "node scripts/dependencies.cjs",
