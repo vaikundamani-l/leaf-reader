@@ -97,3 +97,9 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Resolve words against the full ordinary shelf before any filter, including in shelf search. Never substitute a title for a missing ID. Resolve legacy title-only records only with a unique match. Standalone lookups remain available.
 - Added optional review dates on the existing word record. Correct answers schedule local calendar intervals of 1, 3, 7, 14 and 30 days. Early practice keeps the original date. A miss returns the word to the current day.
 - TypeScript and the study tests passed, including local date boundaries, ambiguity and save rollback. Next build the Vocabulary view and practice dialog and exercise them across an offline upgrade.
+
+## 10b · React Vocabulary and practice
+
+- Migrated Vocabulary to React. Search saved words, translations and notes, filter by source and review status, export all matches and practice beyond the first batch. Share the router's native dialog with Collections and the export control with Notebook. The classic UI still uses its original controller.
+- The full classic regression suite passed. Against the staged 2.1 release, the React browser suite saved a dictionary result using a local response, loaded legacy records, upgraded offline, exercised the repeat queue, keyboard and history, and confirmed the two review dates survived a private transfer and restore. Search, exports and the practice deck excluded the private words.
+- Next show the proposed date on the answer button, check mobile layout and review error handling, then run the final suite and record the handoff.

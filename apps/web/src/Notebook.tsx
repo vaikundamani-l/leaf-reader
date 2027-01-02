@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Download, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { searchFor } from '../../../src/library/filters.js'
 import { markdown } from '../../../src/study/markdown.js'
 import { download } from '../../../src/shared/dom.js'
-import { Popover } from './Popover'
+import { StudyExport } from './StudyExport'
 import type { Runtime } from './runtime'
 import './notebook.css'
 
@@ -102,12 +102,7 @@ export function Notebook({ runtime }: { runtime: Runtime }) {
       <div className="journal-actions">
         <span role="status">{visible.length} of {entries.length} saved</span>
         {(query || source || kind) && <button onClick={() => { setQuery(''); setSource(''); setKind('') }}>Clear filters</button>}
-        {!!visible.length && !busy && <Popover trigger={<><Download />Export</>} label="Export" name="journal-export">
-          {close => <>{[false,true].map(json => <button key={String(json)} onClick={() => {
-            close()
-            exportResults(json)
-          }}>{json ? 'JSON (.json)' : 'Markdown (.md)'}</button>)}</>}
-        </Popover>}
+        {!!visible.length && !busy && <StudyExport onExport={exportResults} />}
       </div>
       {!visible.length && <p className="vacant">No matches. Try another book or search phrase.</p>}
       {visible.slice(0, limit).map(item => <article key={item.id}

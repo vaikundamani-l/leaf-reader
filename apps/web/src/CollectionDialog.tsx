@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom'
 import { FolderInput, Search, Trash2 } from 'lucide-react'
 import { collectionChanges, collectionGroups, saveMemberships } from '../../../src/library/collections.js'
 import { searchFor } from '../../../src/library/filters.js'
+import { useReaderDialog, type ReaderDialog } from './useReaderDialog'
 import type { Book, Runtime } from './runtime'
 
 type Request = { previous: string; onSaved: (name: string) => void } | { book: Book }
-type Editor = { request: Request; host: HTMLElement; modal: HTMLDialogElement }
+type Editor = ReaderDialog<Request>
 const DialogContext = createContext<((request: Request) => void) | null>(null)
 
 export function useCollectionDialog() {
@@ -15,22 +16,11 @@ export function useCollectionDialog() {
   return open
 }
 
-// The existing router owns the history entry, Escape handling and focus return.
-// Give React a separate host so the other reader dialogs can safely reuse the modal.
 export function CollectionProvider({ runtime, children }: { runtime: Runtime; children: ReactNode }) {
-  const [editor, setEditor] = useState<Editor>()
+  const [editor, show] = useReaderDialog<Request>(runtime)
   function open(request: Request) {
     const title = 'book' in request ? 'Set collection' : request.previous ? 'Edit collection' : 'New collection'
-    const body = runtime.router.dialog(title)
-    body.className = ''
-    const host = document.createElement('div')
-    body.append(host)
-    const modal = body.closest('dialog')!
-    modal.addEventListener('close', () => {
-      host.remove()
-      setEditor(current => current?.host === host ? undefined : current)
-    }, { once: true })
-    setEditor({ host, request, modal })
+    show(title, request)
   }
   return <DialogContext.Provider value={open}>
     {children}

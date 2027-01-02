@@ -1,4 +1,3 @@
-import { Notebook } from './Notebook'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   BarChart3, BookCheck, BookMarked, BookOpen, ChevronRight, Flame,
@@ -8,6 +7,8 @@ import { readingHistory } from '../../../src/insights/history.js'
 import { Collections } from './Collections'
 import { CollectionProvider } from './CollectionDialog'
 import { Import } from './Import'
+import { Notebook } from './Notebook'
+import { Vocabulary } from './Vocabulary'
 import { Shelf } from './Shelf'
 import type { Runtime, View } from './runtime'
 
@@ -63,17 +64,29 @@ function Brand() {
   </span>
 }
 
-// Settings and study pages still own their child DOM.
+// Settings and Insights still own their child DOM.
 function Panel({ runtime }: { runtime: Runtime }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const host = ref.current!
-    const { app, settingsPage, insights, savedPage } = runtime
-    const draw = app.view === 'settings' ? settingsPage : app.view === 'statistics' ? insights.stats : savedPage
+    const { app, settingsPage, insights } = runtime
+    const draw = app.view === 'settings' ? settingsPage : insights.stats
     draw(host)
     return () => host.replaceChildren()
   }, [runtime])
   return <div ref={ref} id="content" />
+}
+
+function Content({ runtime }: { runtime: Runtime }) {
+  const { app, library } = runtime
+  switch (app.view) {
+    case 'collections': return <Collections runtime={runtime} />
+    case 'annotations': return <Notebook runtime={runtime} />
+    case 'vocabulary': return <Vocabulary runtime={runtime} />
+    case 'statistics':
+    case 'settings': return <Panel runtime={runtime} />
+    default: return <Shelf runtime={runtime} key={[app.view, library.revision, library.selection.filter].join('/')} />
+  }
 }
 
 export function App({ runtime }: {runtime?: Runtime}) {
@@ -83,7 +96,7 @@ export function App({ runtime }: {runtime?: Runtime}) {
     if (showNav) drawer.current?.showModal()
   }, [showNav])
   const view = runtime?.app.view ?? 'library'
-  const onShelf = ['library', 'reading', 'favorites', 'completed'].includes(view)
+  const ownHeading = ['annotations', 'statistics', 'settings'].includes(view)
   const section = groups.flatMap(([, links]) => [...links]).find(([id]) => id === view)?.[1] ?? 'Settings'
   return <div className="workspace">
     {runtime && <aside className="rail" aria-label="Navigation">
@@ -97,16 +110,14 @@ export function App({ runtime }: {runtime?: Runtime}) {
       <div className="desk-head">
         <button aria-label="Open navigation" className="hamburger" onClick={() => setShowNav(true)}><Menu /></button>
         <div className="mobile-name"><Brand /></div>
-        {onShelf || view === 'collections' ? <h1>{section}</h1> : <div className="section-name">{section}</div>}
+        {ownHeading ? <div className="section-name">{section}</div> : <h1>{section}</h1>}
         <div className="desk-actions">
           <button id="theme-toggle" type="button" aria-label="Change theme" />
           {runtime && <Import runtime={runtime} />}
         </div>
       </div>
       {runtime ? <CollectionProvider runtime={runtime}>
-        {onShelf
-          ? <Shelf runtime={runtime} key={[view, runtime.library.revision, runtime.library.selection.filter].join('/')} />
-          : view === 'collections' ? <Collections runtime={runtime} /> : view === 'annotations' ? <Notebook runtime={runtime} /> : <Panel runtime={runtime} />}
+        <Content runtime={runtime} />
       </CollectionProvider>
         : <p role="status" className="startup">Opening your library…</p>}
     </div>

@@ -1,4 +1,5 @@
 import { checkNotebook, checkPrivateExports } from './notebook.mjs'
+import { saveLookup, seedWords, checkVocabulary, checkPrivateWords } from './vocabulary.mjs'
 import { checkCollections } from './collections.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -87,6 +88,7 @@ try {
   await old.locator('.book-open').click()
   await opened('#viewer iframe')
   await page.waitForFunction(() => !!history.state.leafReader.cfi)
+  await saveLookup(page)
   const first = await page.evaluate(() => history.state.leafReader.cfi)
   await at('#next').click()
   await page.waitForFunction(start => history.state.leafReader.cfi !== start, first)
@@ -98,6 +100,7 @@ try {
   assert.equal(before.cfi, before.bookmark)
   console.log('PASS classic shelf seeded with real Tamil text, position, bookmark and favorite')
 
+  await seedWords(page, before.id)
   react = true
   await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready
@@ -205,6 +208,7 @@ try {
 
   await checkCollections({ page, button, at, changeSize, readStored })
   await checkNotebook({ page, before, button, at, opened, leave, changeSize })
+  await checkVocabulary({ page, button, at, changeSize })
   await button('List view').click()
   await at('.tiles.rows').waitFor()
   await button('Filters').click()
@@ -255,6 +259,7 @@ try {
   await at('.journal h1').waitFor()
   assert.ok(!(await at('.journal').innerText()).includes('Tamil Sample'))
   await checkPrivateExports(page, before.id)
+  await checkPrivateWords({ page, button, at, passwords })
   await button('Settings').click()
   await button('Export full backup').waitFor()
   console.log('PASS filters, view changes, favorites, encrypted move, offline unlock, lock, notebook and backup UI')

@@ -61,7 +61,6 @@ export interface Runtime {
   }
   insights: { stats: Panel; goalEditor(): void }
   privateLibrary: { prompt(): void }
-  savedPage: Panel
   settingsPage: Panel
   bookMenu(book: Book, assign: (entry: Book) => void): void
   render(): void

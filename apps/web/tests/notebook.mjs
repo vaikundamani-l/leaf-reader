@@ -1,13 +1,5 @@
 import assert from 'node:assert/strict'
-import fs from 'node:fs/promises'
-
-async function output(page, label) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click()
-  const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: label, exact: true }).click()
-  const file = await pending
-  return fs.readFile(await file.path(), 'utf8')
-}
+import { output } from './download.mjs'
 
 export async function checkNotebook({ page, before, button, at, opened, leave, changeSize }) {
   // Add a highlight alongside the genuine 2.1 bookmark and the Notes bookmark.
