@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { setTimeout: delay } = require('node:timers/promises');
 const { launchBrowser } = require('../support/browser.cjs');
+const checkPrint = require('./leaf-print.cjs');
 
 async function run() {
   const { close, send, evaluate, url, consoleErrors } = await launchBrowser();
@@ -119,6 +120,7 @@ async function run() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
     await send('Page.navigate', { url });
     await waitFor('!!document.querySelector(' + JSON.stringify(open) + ')', 'Shelf did not load');
+    await checkPrint(evaluate);
     await evaluate(`window.orientationRequests = 0;
       Object.defineProperty(screen.orientation, 'lock', {
         configurable: true, value: async () => { window.orientationRequests++; },

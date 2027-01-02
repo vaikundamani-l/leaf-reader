@@ -43,8 +43,18 @@ export function capturePrint(mount, side, width, height, scale) {
     while (budget > 0 && (node = walker.nextNode())) {
       if (node.nodeType === Node.ELEMENT_NODE) {
         const box = node.getBoundingClientRect();
-        if (node.complete && node.naturalWidth && visible(box)) {
-          ctx.drawImage(node, box.left + x, box.top + y, box.width, box.height);
+        if (node.complete && node.naturalWidth && node.naturalHeight && visible(box)) {
+          const style = doc.defaultView.getComputedStyle(node);
+          if (style.visibility !== 'visible' || style.opacity === '0') continue;
+          let w = box.width, h = box.height;
+          // Reader styles fit illustrations inside their boxes. Preserve that
+          // aspect ratio and the empty margins when painting the reverse.
+          if (style.objectFit === 'contain') {
+            const fit = Math.min(w / node.naturalWidth, h / node.naturalHeight);
+            w = node.naturalWidth * fit;
+            h = node.naturalHeight * fit;
+          }
+          ctx.drawImage(node, box.left + x + (box.width - w) / 2, box.top + y + (box.height - h) / 2, w, h);
           record(box);
         }
         continue;
@@ -57,6 +67,20 @@ export function capturePrint(mount, side, width, height, scale) {
       ctx.fillStyle = style.color;
       ctx.direction = style.direction;
       if ('letterSpacing' in ctx) ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+      // A UTF-16 midpoint can detach Tamil vowel signs or split a surrogate
+      // pair. Only segment a node if an unspaced run actually needs to split.
+      let segments;
+      function boundary(start, end) {
+        const middle = Math.floor((start + end) / 2);
+        if (typeof Intl.Segmenter === 'function') {
+          segments ??= new Intl.Segmenter().segment(node.data);
+          const { index, segment } = segments.containing(middle);
+          return index > start ? index : index + segment.length;
+        }
+        let cut = middle;
+        while (cut < end && /[\p{M}\uDC00-\uDFFF]/u.test(node.data[cut])) cut++;
+        return cut;
+      }
       // Per-word ranges keep justification and the original line breaks. Split
       // long unspaced runs only when they wrap across lines or columns.
       function print(start, end) {
@@ -66,10 +90,12 @@ export function capturePrint(mount, side, width, height, scale) {
         const boxes = range.getClientRects();
         if (!boxes.length) return;
         if (boxes.length > 1 && end - start > 1) {
-          const mid = (start + end) >> 1;
-          print(start, mid);
-          print(mid, end);
-          return;
+          const mid = boundary(start, end);
+          if (mid < end) {
+            print(start, mid);
+            print(mid, end);
+            return;
+          }
         }
         const box = boxes[0];
         if (!box.width || !visible(box)) return;
@@ -83,7 +109,8 @@ export function capturePrint(mount, side, width, height, scale) {
         if (end - start > 2048) {
           const middle = (start + end) >> 1;
           const space = node.data.slice(middle, middle + 128).search(/\s/u);
-          const cut = middle + (space === -1 ? 0 : space);
+          const cut = space === -1 ? boundary(start, end) : middle + space;
+          if (cut >= end) return print(start, end);
           for (const [a, b] of [[start, cut], [cut, end]]) {
             range.setStart(node, a);
             range.setEnd(node, b);
