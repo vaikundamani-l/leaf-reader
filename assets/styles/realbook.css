@@ -61,7 +61,7 @@
   --leaves: #eadfc9;
   --light: 90deg;
   --spine: #24180ee0;
-  --sheet: transparent;
+  --sheet: var(--paper-wash, transparent);
   --sheen: #fff9e639;
   display: flex;
   position: absolute;
@@ -83,7 +83,7 @@
 .realbook[data-binding=indigo] .book-binding { --cloth: #25325a; }
 .realbook[data-lamp=right] .book-binding { --light: 270deg; }
 .realbook[data-lamp=front] .book-binding { --light: 180deg; }
-.realbook.ivory .book-binding { --sheet: #ffc04414; }
+.realbook.ivory { --paper-wash: #ffc04414; }
 .dark .realbook .book-binding {
   --leaves: #353830;
   --spine: #000e;
@@ -117,9 +117,11 @@
   position: absolute;
   inset: 1px auto 2px 0;
   width: var(--stack);
-  background: linear-gradient(to right, #2b130866, #fff2 45%, #28150730 90%, #2b13086b),
+  background: linear-gradient(176deg, #fff5, transparent 22%, #28150712 78%, #27160547),
+    linear-gradient(to right, #2b130866, #fff2 45%, #28150730 90%, #2b13086b),
     var(--edge-lines), var(--leaves);
   clip-path: polygon(0 1%, 100% 0, 100% 100%, 0 99%);
+  box-shadow: inset -1px 0 #28150759, inset -2px 0 #fff4;
   border-radius: 2px;
 }
 .book-binding > span::after {

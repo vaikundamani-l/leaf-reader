@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { foldGeometry, pullDistance } from '../../src/reader/leaf-curl.js';
+import { foldGeometry, foldPose, pullDistance } from '../../src/reader/leaf-curl.js';
 import { defaultPreferences } from '../../src/settings/preferences.js';
 import { pageMotion } from '../../src/reader/paper.js';
 import { createPageTurn } from '../../src/reader/turns.js';
@@ -31,6 +31,28 @@ for (const page of [320, 640]) {
     previous = tip;
   }
   assert.equal(previous, width - 2 * page);
+}
+
+// Both margins of the fold stay on the outgoing page. A change of
+// grip reverses the lift, and every corner lands flat at the end.
+for (const [width, height] of [[360, 840], [1080, 680], [640, 280]]) {
+  for (const page of [width, width / 2]) {
+    for (const grip of [0, .25, .5, .75, 1]) {
+      for (const fraction of [0, .02, .25, .5, .85, .99, 1]) {
+        const pull = 2 * page * fraction;
+        const { tip, tilt, rise, edge } = foldPose(width, page, height, pull, grip, 0);
+        for (const y of [0, height]) {
+          const x = edge + tilt * (y - grip * height);
+          assert.ok(x >= width - page - 1e-6 && x <= width + 1e-6);
+        }
+        assert.equal(tip, width - pull);
+        if (fraction === 0 || fraction === 1 || grip === .5) assert.ok(!rise && !tilt);
+        else assert.equal(Math.sign(rise), Math.sign(.5 - grip));
+      }
+    }
+    const drag = dy => foldPose(width, page, height, page * .8, .5 + dy, dy);
+    assert.ok(drag(.1).rise > 0 && drag(-.1).rise < 0);
+  }
 }
 
 let calls = 0;

@@ -71,9 +71,9 @@ async function run() {
         if (!canvas || !document.querySelector('.paper-under')) return false;
         // Sample the held sheet, away from its shadow and the curved rim.
         const r = canvas.getBoundingClientRect();
-        const x = Math.round(${to} - r.left);
+        const x = Math.round((${to} - r.left + 20) * canvas.width / r.width);
         const ctx = canvas.getContext('2d');
-        const {data} = ctx.getImageData(x + 20, 0, 80, canvas.height);
+        const {data} = ctx.getImageData(x, 0, 80, canvas.height);
         let ink = 0;
         for (let i = 0; i < data.length; i += 4) {
           if (data[i + 3] === 255 && data[i] < 175) ink++;

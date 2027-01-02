@@ -197,3 +197,9 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Compared Classic and RealBook on a mixed Tamil and English chapter in Chromium at 390 × 844 and 1060 × 670. Inspected 22%, 56% and 85% through the drag. The flat top and bottom edges, white reverse on ivory stock and weak folds at the edges of the screen stand out.
 - A new browser regression reproduced broken Tamil graphemes and stretched illustrations on the reverse. Preserve grapheme boundaries in wrapped words and long runs, keep contained images in proportion, and skip hidden images. The print regression and full browser gesture test passed.
 - Next refine the fold, lighting, release timing and interrupted turns. Repeat the visual checks and measure the Tamil guide before and after, then verify both full suites and branch CI. No changes to storage or deployment.
+
+## 14b · Finger-driven curl and paper lighting
+
+- Added a grip-dependent lift, bowed margins and a shadow that wraps around the free corners. The crease stays between the spine and the outer edge. The moving sheet shares RealBook’s ivory wash, responds to the lamp and uses a softer highlight in dark mode. Retained the existing texture limits after a higher-resolution trial increased capture time.
+- Checked light forward and dark backward drags at three distances on both viewport sizes. Geometry tests passed for portrait, wide and short landscape layouts. The browser gesture suite and [print milestone CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53251272444) passed.
+- Next handle interruptions during the drag and release, measure latency, test private offline turns and run the full regression suites.
