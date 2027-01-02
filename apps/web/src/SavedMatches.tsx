@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { searchFor } from '../../../src/library/filters.js'
+import { publicCards } from './wordStudy'
 import type { Book, Runtime } from './runtime'
 
 type Match = {
@@ -27,9 +28,8 @@ export function savedMatches(runtime: Runtime, books: Book[], query: string) {
       open: () => { void runtime.router.enterReader(book, item.cfi) },
     })
   }
-  for (const word of runtime.store.vocabulary) {
-    const book = word.bookId ? scope.get(word.bookId) : books.find(b => b.title === word.book)
-    if (!book || !matches([word.word, word.definition])) continue
+  for (const { entry: word, book } of publicCards(runtime.store)) {
+    if (!book || !scope.has(book.id) || !matches([word.word, word.definition])) continue
     hits.push({
       id: 'word-' + word.id, label: 'Vocabulary', source: book.title,
       excerpt: word.word + ' — ' + word.definition,

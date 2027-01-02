@@ -87,7 +87,13 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Checked downloaded Markdown and JSON before and after moving the Tamil book to Private Library. Both formats retained an ordinary Notes bookmark and excluded the private title and reflection. PDF page marks are reader-specific and cannot serve as a second Notebook entry.
 - No storage migration or deployment. Mobile checks used Chromium emulation. Unsaved edits are local to the mounted Notebook.
 
-## Resume here · 10
+## Plan after 09
 
 1. Migrate Vocabulary to React on v3-react. Read src/study/notebook.js, src/study/markdown.js and apps/web/src/SavedMatches.tsx first. Preserve source filters, practice cards, review scheduling, deletion and filtered exports. Check older title-only entries and private transfers.
 2. Repeat both suites and record the results. Continue with Insights and Settings separately. Keep main and production unchanged.
+
+## 10a · Vocabulary sources and review dates
+
+- Resolve words against the full ordinary shelf before any filter, including in shelf search. Never substitute a title for a missing ID. Resolve legacy title-only records only with a unique match. Standalone lookups remain available.
+- Added optional review dates on the existing word record. Correct answers schedule local calendar intervals of 1, 3, 7, 14 and 30 days. Early practice keeps the original date. A miss returns the word to the current day.
+- TypeScript and the study tests passed, including local date boundaries, ambiguity and save rollback. Next build the Vocabulary view and practice dialog and exercise them across an offline upgrade.

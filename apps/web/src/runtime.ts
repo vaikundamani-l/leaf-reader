@@ -20,6 +20,17 @@ export interface Book {
   progress?: number
 }
 
+export interface Word {
+  id: string
+  bookId?: string
+  book?: string
+  word: string
+  definition: string
+  note?: string
+  created?: number
+  review?: { due: string; days: number }
+}
+
 export type View = 'library' | 'reading' | 'favorites' | 'completed' | 'collections'
   | 'annotations' | 'vocabulary' | 'statistics' | 'settings'
 export type Sort = 'recent' | 'opened' | 'title' | 'author' | 'progress'
@@ -29,7 +40,7 @@ export interface Runtime {
   store: {
     books: Book[]
     annotations: Array<{ id: string; bookId: string; cfi: string; text: string; note?: string; type?: string; color?: string; created?: number }>
-    vocabulary: Array<{ id: string; bookId?: string; book?: string; word: string; definition: string }>
+    vocabulary: Word[]
     sessions: Array<{ day: string; seconds: number; bookId: string }>
     prefs: { list: boolean; sort: Sort; goal: number }
     downloads: Set<string>
