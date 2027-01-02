@@ -83,6 +83,24 @@ export async function checkVocabulary({page,button,at,changeSize}) {
   await page.keyboard.press('Enter')
   await at('.practice-card p').filter({hasText:'A secret meaning'}).waitFor()
   assert.ok(await at('#dialog').evaluate(node => node.scrollWidth <= node.clientWidth))
+  const next = await at('#practice-due time').getAttribute('datetime')
+  assert.match(next, /^\d{4}-\d{2}-\d{2}$/)
+
+  // Force a genuine stale-shelf rejection in this disposable database.
+  const epoch = await page.evaluate(async () => {
+    const {get, put} = await import('./src/storage/database.js')
+    const current = await get('shelf:epoch')
+    await put('shelf:epoch', 'test-other-tab')
+    return current
+  })
+  await button('Got it').click()
+  await at('.practice-round [role=alert]').waitFor()
+  assert.equal(await prompt.innerText(), 'reading')
+  await page.evaluate(async epoch => {
+    const {put, remove} = await import('./src/storage/database.js')
+    if (epoch === undefined) await remove('shelf:epoch')
+    else await put('shelf:epoch', epoch)
+  }, epoch)
   await button('Review again').click()
   await at('.practice-card h3').filter({hasText:'இலை'}).waitFor()
   await button('Show meaning').click()
@@ -97,6 +115,7 @@ export async function checkVocabulary({page,button,at,changeSize}) {
   assert.equal(await at('.word-grid time').count(), 2)
   const words = JSON.parse(await output(page, 'JSON (.json)'))
   assert.deepEqual(words.map(row => row.review.days), [1,1])
+  assert.equal(words.find(row => row.word === 'reading').review.due, next)
   await button('Practice').click()
   await page.goBack()
   await closed(page)

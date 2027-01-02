@@ -103,3 +103,15 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Migrated Vocabulary to React. Search saved words, translations and notes, filter by source and review status, export all matches and practice beyond the first batch. Share the router's native dialog with Collections and the export control with Notebook. The classic UI still uses its original controller.
 - The full classic regression suite passed. Against the staged 2.1 release, the React browser suite saved a dictionary result using a local response, loaded legacy records, upgraded offline, exercised the repeat queue, keyboard and history, and confirmed the two review dates survived a private transfer and restore. Search, exports and the practice deck excluded the private words.
 - Next show the proposed date on the answer button, check mobile layout and review error handling, then run the final suite and record the handoff.
+
+## 10c · Review feedback and verification
+
+- Show the proposed next due date alongside Got it and distinguish same-session repeats. Checked the stored date against the preview. Simulated a stale shelf write in a disposable browser and verified that a rejected answer stays on the same word for retry.
+- Root tests passed. The React study tests, type check, build and offline suite passed with the separately staged 2.1 release. The [migration CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53229964283) passed. Inspected light and dark Chromium layouts and verified no horizontal overflow at 320, 390, 500, 701 and 880 px. Physical phones remain untested.
+- [Setup and review rules](../apps/web/README.md). Review dates are optional per-word metadata. No new database, endpoint, dependency or production deployment. The 3.0 branch remains an alpha.
+
+## Resume here · 11
+
+1. Migrate Reading Insights and daily goals to React on v3-react. Read src/insights/page.js, history.js, clock.js and time.js first. Reuse the existing calendar and session calculations. Keep Settings on its controller for this step.
+2. Preserve streaks, total time, imported and completed counts, accessible 14-day, 8-week and 6-month reports and per-book navigation. Verify local day boundaries, empty history, goal updates in the sidebar, offline reload and exclusion of private sessions.
+3. Repeat both suites and save progress. Continue with Settings separately. Leave main and production unchanged.

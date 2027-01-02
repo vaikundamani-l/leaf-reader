@@ -22,6 +22,9 @@ export function publicCards({ books, vocabulary }: Shelf): Card[] {
   return cards
 }
 
+const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
+export const displayDay = (date: string) => dateFormat.format(new Date(date + 'T12:00:00'))
+
 // Review dates are local calendar days. Additional practice before a due date
 // never postpones that review. Missed words return to the end of this session.
 const intervals = [0, 1, 3, 7, 14, 30]
@@ -48,7 +51,7 @@ export function nextReview(entry: Word, known: boolean, now = new Date()) {
 export async function saveWord(store: Writer, entry: Word, action: 'again' | 'known' | 'delete') {
   const list = store.vocabulary
   const index = list.indexOf(entry)
-  if (index < 0 || !publicCards({books:store.books, vocabulary:[entry]}).length) {
+  if (index < 0 || !publicCards({ books: store.books, vocabulary: [entry] }).length) {
     throw Error('This word is no longer available.')
   }
   const old = entry.review

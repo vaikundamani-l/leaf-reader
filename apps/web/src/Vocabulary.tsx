@@ -8,13 +8,12 @@ import { markdown } from '../../../src/study/markdown.js'
 import { Practice } from './Practice'
 import { StudyExport } from './StudyExport'
 import { useReaderDialog } from './useReaderDialog'
-import { publicCards, saveWord, schedule, type Card } from './wordStudy'
+import { displayDay, publicCards, saveWord, schedule, type Card } from './wordStudy'
 import type { Runtime, Word } from './runtime'
 import './vocabulary.css'
 
 const filters = { all: 'All words', due: 'Due now', later: 'Upcoming' }
 const batch = 30
-const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 
 function useToday() {
   const [today, setToday] = useState(dayKey())
@@ -155,7 +154,7 @@ export function Vocabulary({runtime}: {runtime: Runtime}) {
         {visible.slice(0, limit).map(({card:{entry, title}, due, ready}) => <article key={entry.id}>
           <div className="word-meta">
             <small className={ready ? 'ready' : ''}>{!due ? 'New' : ready ? 'Due now' :
-              <time dateTime={due}>Due {dateFormat.format(new Date(due + 'T12:00:00'))}</time>}</small>
+              <time dateTime={due}>Due {displayDay(due)}</time>}</small>
             <button aria-label={'Delete ' + entry.word} title="Delete word" disabled={busy}
               onClick={() => remove(entry)}><Trash2 /></button>
           </div>

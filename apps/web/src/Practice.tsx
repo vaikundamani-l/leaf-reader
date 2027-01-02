@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, Check, CircleCheck, RotateCcw } from 'lucide-react'
-import { saveWord, type Card } from './wordStudy'
+import { displayDay, nextReview, saveWord, type Card } from './wordStudy'
 import type { ReaderDialog } from './useReaderDialog'
 import type { Runtime } from './runtime'
 
@@ -44,12 +44,13 @@ export function Practice({ runtime, dialog }: Props) {
     <button ref={focus} className="primary" onClick={() => dialog.modal.close()}>Done</button>
   </div>
 
+  const due = nextReview(current.entry, true).due
   return <div className="practice-round" aria-busy={busy}>
     <div className="practice-progress">
       <progress value={complete} max={total} aria-label="Words reviewed" />
       <span>{complete} of {total} reviewed</span>
     </div>
-    <div className="practice-card" aria-live="polite" aria-atomic="true">
+    <div className="practice-card" key={current.entry.id} aria-live="polite" aria-atomic="true">
       <small><BookOpen aria-hidden="true" />{current.title}</small>
       <h3 dir="auto">{current.entry.word}</h3>
       {revealed && <>
@@ -60,10 +61,18 @@ export function Practice({ runtime, dialog }: Props) {
     {error && <p role="alert">{error}</p>}
     <div className="practice-choices">
       {!revealed
-        ? <button ref={focus} className="primary" onClick={() => setRevealed(true)}>Show meaning</button>
+        ? <button key="reveal" ref={focus} className="primary" onClick={() => setRevealed(true)}>Show meaning</button>
         : <>
-          <button ref={focus} disabled={busy} onClick={() => answer('again')}><RotateCcw />Review again</button>
-          <button className="primary" disabled={busy} onClick={() => answer('known')}><Check />Got it</button>
+          <button ref={focus} disabled={busy} aria-label="Review again" aria-describedby="practice-repeat"
+            onClick={() => answer('again')}>
+            <span><RotateCcw />Review again</span>
+            <small id="practice-repeat">This session</small>
+          </button>
+          <button className="primary" disabled={busy} aria-label="Got it" aria-describedby="practice-due"
+            onClick={() => answer('known')}>
+            <span><Check />Got it</span>
+            <small id="practice-due">Due <time dateTime={due}>{displayDay(due)}</time></small>
+          </button>
         </>}
     </div>
   </div>
