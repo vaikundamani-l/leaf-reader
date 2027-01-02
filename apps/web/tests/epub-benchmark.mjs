@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { trackAssets } from './epub.mjs'
 import { readerServer } from './readerServer.mjs'
 
 const builds = process.argv.slice(2)
@@ -22,25 +23,7 @@ async function measure(build, id, round) {
   const context = await browser.newContext({ viewport: { width: 800, height: 900 } })
   const page = await context.newPage()
   const cdp = await context.newCDPSession(page)
-  // Heap statistics exclude Blob storage. Track only URL strings and sizes,
-  // without retaining the files or their backing buffers in the benchmark.
-  await page.addInitScript(() => {
-    const urls = new Map()
-    const { createObjectURL, revokeObjectURL } = URL
-    URL.createObjectURL = blob => {
-      const url = createObjectURL.call(URL, blob)
-      urls.set(url, blob.size)
-      return url
-    }
-    URL.revokeObjectURL = url => {
-      urls.delete(url)
-      return revokeObjectURL.call(URL, url)
-    }
-    window.blobStats = () => ({
-      urls: urls.size,
-      blobMiB: Math.round([...urls.values()].reduce((a,b) => a+b, 0) / 1048576 * 10) / 10,
-    })
-  })
+  await trackAssets(page)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const tile = page.locator('article[data-book-id="' + id + '"]')

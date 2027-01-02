@@ -175,3 +175,9 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Removed the fixed 100 ms delay per section from EPUB.js location indexing. Its queue still yields between sections and uses the same 600-character spacing. Avoided expensive zero-width layout of hidden frames after profiling the Tamil guide. Kept the preferences object used by swipe controls when restoring a ZIP.
 - Navigation, deferred-asset and restore tests passed. Early measurements confirmed that no tracked URLs remained after closing either book. Added real-browser assertions on illustration bytes and cleanup. The [baseline CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53247172225) passed.
 - Next finish the repeated measurements, run both full suites and record the results before handing off.
+
+## 13c · Repeated comparisons and private reading
+
+- [Measurements and reproduction steps](V3_EPUB_BENCHMARK.md) cover three rounds across the staged 2.1 release, the React baseline and the optimized build. The Gita’s median time to a complete index dropped from 5,456 to 1,180 ms. The legal guide opened in 1,682 ms compared with 3,624 ms. Its Next action took 62 ms compared with 51 ms. Both retained their page totals across reopens and offline reloads.
+- Both books finished with zero tracked blob URLs after three closes. JS heap and buffer use stayed close to the previous React build. The isolated browser test opened an illustration offline, bookmarked the chapter, moved the book to Private Library, reopened the same bookmark and checked URL cleanup and ordinary storage after lock.
+- [Engine update CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53247600923) passed. Next confirm both full suites with the new browser checks and save the handoff.

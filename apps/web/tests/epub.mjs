@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+
+export async function trackAssets(page) {
+  // Heap statistics exclude Blob storage. Track only URL strings and sizes,
+  // without retaining the files or their backing buffers in the benchmark.
+  await page.addInitScript(() => {
+    if (window !== window.top) return
+    const urls = new Map()
+    const { createObjectURL, revokeObjectURL } = URL
+    URL.createObjectURL = blob => {
+      const url = createObjectURL.call(URL, blob)
+      urls.set(url, blob.size)
+      return url
+    }
+    URL.revokeObjectURL = url => {
+      urls.delete(url)
+      return revokeObjectURL.call(URL, url)
+    }
+    window.blobStats = () => ({
+      urls: urls.size,
+      blobMiB: Math.round([...urls.values()].reduce((a,b) => a+b, 0) / 1048576 * 10) / 10,
+    })
+  })
+}
+
+// Exercise a real image on demand, then reopen it privately with no network.
+export async function checkIllustrations(browser, url) {
+  const context = await browser.newContext({viewport:{width:1200,height:850}})
+  const page = await context.newPage()
+  const errors = []
+  page.setDefaultTimeout(20000)
+  page.on('pageerror', error => errors.push(error.message))
+  const tile = page.locator('article[data-book-id="demo-gita-children"]')
+  const options = () => tile.locator('.tile-actions button').last().click()
+  const click = name => page.getByRole('button', {name, exact:true}).click()
+  const closed = () => page.waitForFunction(() => !document.querySelector('#dialog').open && !history.state.leafReader.dialog)
+  const stats = () => page.evaluate(() => window.blobStats())
+  const chapter = () => page.waitForFunction(() => {
+    const frame = document.querySelector('#viewer iframe')
+    const doc = frame?.contentDocument
+    return doc?.querySelector('figure img')?.naturalWidth && doc.querySelector('.verseindex') &&
+      doc.fonts.status === 'loaded' && getComputedStyle(frame).contentVisibility !== 'hidden' &&
+      document.querySelector('#position').textContent.includes('வருந்துகிறான்')
+  })
+  async function exit() {
+    await page.locator('#close-reader').click()
+    await page.locator('#reader').waitFor({state:'hidden'})
+    await page.waitForFunction(() => window.blobStats().urls === 0)
+  }
+  try {
+    await trackAssets(page)
+    await page.goto(url)
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+    await options()
+    await click('Save offline')
+    await closed()
+    await context.setOffline(true)
+    await page.reload()
+    await tile.locator('.open-tile').click()
+    await page.waitForFunction(() => document.querySelector('#position').textContent.includes('/495'))
+    const cover = await stats()
+    assert.ok(cover.blobMiB > 0 && cover.blobMiB < 4)
+    await page.locator('#toc').click()
+    await page.locator('.chapter-item').filter({hasText:'அர்ஜுனன் ஏன் வருந்துகிறான்?'}).first().click()
+    await chapter()
+    assert.ok((await stats()).urls > cover.urls)
+    await page.locator('#bookmark').click()
+    await page.locator('#bookmark.marked').waitFor()
+    await exit()
+    await options()
+    await click('Move to Private Library')
+    const password = page.locator('#dialog input[type=password]')
+    for (const i of [0,1]) await password.nth(i).fill('temporary-test-only')
+    await click('Move to Private Library')
+    await closed()
+    await click('Private Library')
+    await password.first().fill('temporary-test-only')
+    await click('Unlock')
+    await page.locator('.private-row button').first().click()
+    await chapter()
+    await page.locator('#bookmark.marked').waitFor()
+    await exit()
+    assert.equal(await tile.count(), 0)
+    assert.ok(await page.evaluate(async () => {
+      const {get} = await import('./src/storage/database.js')
+      return !await get('offline:demo-gita-children') && !JSON.stringify(await get('meta')).includes('demo-gita-children')
+    }))
+    assert.deepEqual(errors, [])
+    console.log('PASS offline Tamil illustration, private bookmark resume and release of all tracked asset URLs')
+  } finally {
+    await context.close()
+  }
+}

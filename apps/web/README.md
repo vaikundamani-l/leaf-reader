@@ -41,6 +41,12 @@ The [Settings checks](tests/settings.mjs) export a classic ZIP and restore it in
 
 For an exact release comparison, stage an unmodified release checkout separately with `npm run stage` and set `LEAF_CLASSIC_DIR` to that checkout's absolute `_site` path before the web test. The default uses the classic entry from this branch.
 
+## EPUB performance
+
+After the web build, run `npm run benchmark --prefix apps/web`. The [Phase 13 report](../../docs/V3_EPUB_BENCHMARK.md) includes instructions for comparing multiple static sites, the measured Tamil books and the limits of the memory counters.
+
+The [EPUB adapter](../../src/reader/epub.js) defers eligible illustrations until section serialization and releases blob URLs at close. It depends on the pinned renderer’s resource, archive and serialization APIs. When updating EPUB.js, recheck stylesheet images, indexing delays and zero-width frame initialization. The [offline illustration test](tests/epub.mjs) also checks private bookmark resume and URL cleanup.
+
 ## Boundaries
 
 - React owns the shell, responsive navigation, import choices, shelf, grid/list, featured books, collections, Notebook, Vocabulary, Reading Insights, daily goals, Settings and search across saved material. The small TypeScript contract in [runtime.ts](src/runtime.ts) exposes the ordinary shelf. The search reads existing records on demand. No private index is built.
