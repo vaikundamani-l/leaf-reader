@@ -91,26 +91,38 @@ function Content({ runtime, report }: { runtime: Runtime; report: Report }) {
 
 export function App({ runtime }: {runtime?: Runtime}) {
   const drawer = useRef<HTMLDialogElement>(null)
+  const main = useRef<HTMLDivElement>(null)
   const [showNav, setShowNav] = useState(false)
   useLayoutEffect(() => {
-    if (showNav) drawer.current?.showModal()
+    if (!showNav) return
+    drawer.current?.showModal()
+    drawer.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus()
   }, [showNav])
   const day = useLocalDay()
   const report = runtime && readingReport(runtime.store, day)
   const view = runtime?.app.view ?? 'library'
+  const lastView = useRef(view)
+  useLayoutEffect(() => {
+    if (lastView.current !== view && !document.querySelector('dialog[open], #reader:not([hidden])')) {
+      main.current?.focus({ preventScroll: true })
+    }
+    lastView.current = view
+  }, [view])
   const ownHeading = view === 'annotations'
   const section = groups.flatMap(([, links]) => [...links]).find(([id]) => id === view)?.[1] ?? 'Settings'
   return <div className="workspace">
-    {runtime && report && <aside className="rail" aria-label="Navigation">
+    <button className="skip-link" onClick={() => main.current?.focus()}>Skip to content</button>
+    {runtime && report && <nav className="rail" aria-label="Navigation">
       <Navigation report={report} runtime={runtime} />
-    </aside>}
-    <dialog className="drawer" ref={drawer} aria-label="Navigation" onClose={() => setShowNav(false)}
+    </nav>}
+    <dialog id="library-navigation" className="drawer" ref={drawer} aria-label="Navigation" onClose={() => setShowNav(false)}
       onClick={event => { if (event.target === drawer.current) drawer.current.close() }}>
       <div>{runtime && report && showNav && <Navigation report={report} runtime={runtime} close={() => drawer.current?.close()} />}</div>
     </dialog>
-    <div className="desk" role="main">
+    <div className="desk" role="main" ref={main} aria-label={section} tabIndex={-1}>
       <div className="desk-head">
-        <button aria-label="Open navigation" className="hamburger" onClick={() => setShowNav(true)}><Menu /></button>
+        <button aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={showNav}
+          aria-controls="library-navigation" className="hamburger" onClick={() => setShowNav(true)}><Menu /></button>
         <div className="mobile-name"><Brand /></div>
         {ownHeading ? <div className="section-name">{section}</div> : <h1>{section}</h1>}
         <div className="desk-actions">

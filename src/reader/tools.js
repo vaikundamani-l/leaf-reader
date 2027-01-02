@@ -6,7 +6,20 @@ export function createTools({ router, stopSpeech }) {
   function expandTools(expanded) {
     moreTools.setAttribute('aria-expanded', String(expanded));
   }
-  moreTools.onclick = () => expandTools(moreTools.getAttribute('aria-expanded') !== 'true');
+  moreTools.onclick = event => {
+    const open = moreTools.getAttribute('aria-expanded') !== 'true';
+    expandTools(open);
+    if (open && !event.detail) $('#search-book').focus();
+  };
+  // Establish a visible focus return target before a tool opens a dialog.
+  $('#reader-extras').addEventListener('click', event => {
+    if (event.target.closest('button') && moreTools.getAttribute('aria-expanded') === 'true') {
+      moreTools.focus({ preventScroll: true });
+    }
+  }, true);
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('#reader-more, #reader-extras')) expandTools(false);
+  });
   document.addEventListener('click', event => {
     if (!moreTools.contains(event.target)) expandTools(false);
   });

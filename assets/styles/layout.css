@@ -138,7 +138,7 @@ body.dark .tts-preview { background: #29382b; color: #dce4da; }
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

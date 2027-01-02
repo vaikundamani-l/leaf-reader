@@ -123,33 +123,41 @@ export function createRealBook({ session, store, tools }) {
   }
 
   const toggle = safe(async () => {
+    if (button.hasAttribute('aria-busy')) return;
     const entry = session.current;
     const rendition = session.rendition;
     if (!entry || !rendition || session.firstDisplay) return;
     // A single page and a spread rarely begin at the same word. If the
     // reader hasn't moved, use the original word on the return trip.
-    const anchor = reflow && reflow.start === entry.cfi ? reflow.anchor : entry.cfi;
+    const anchor = reflow && reflow.start === entry.cfi ? reflow.anchor : entry.cfi || rendition.currentLocation()?.start?.cfi;
     reflow = null;
-    const oldFlow = flow();
-    entry.realBook = !enabled();
-    // Change the column policy before resizing. epub.js caches its stage
-    // size in spread(), which would otherwise leave the old frame clipped.
-    // Classic may already use 'auto' with a different width threshold.
-    if (oldFlow === flow()) rendition.spread(spread(), minSpreadWidth());
-    apply(true);
-    tools.expandTools(false);
-    $('#selection').hidden = true;
-    reader.focus({ preventScroll: true });
-    if (oldFlow !== flow()) {
-      rendition.flow(flow());
-      // Changing axes restores epub.js's initial spread policy. Apply the
-      // current policy after that reset, before it displays the new columns.
-      if (flow() === 'paginated') rendition.spread(spread(), minSpreadWidth());
-    } else rendition.resize('100%', '100%', anchor);
-    if (anchor) {
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const oldFlow = flow();
+      entry.realBook = !enabled();
+      // Change the column policy before resizing. epub.js caches its stage
+      // size in spread(), which would otherwise leave the old frame clipped.
+      // Classic may already use 'auto' with a different width threshold.
+      if (oldFlow === flow()) rendition.spread(spread(), minSpreadWidth());
+      apply(true);
+      tools.expandTools(false);
+      $('#selection').hidden = true;
+      reader.focus({ preventScroll: true });
+      if (oldFlow !== flow()) {
+        rendition.flow(flow());
+        // Changing axes restores epub.js's initial spread policy. Apply the
+        // current policy after that reset, before it displays the new columns.
+        if (flow() === 'paginated') rendition.spread(spread(), minSpreadWidth());
+      } else rendition.resize('100%', '100%', anchor);
+      // Resizing can discard the first frame before it reports a location.
+      // In that case redisplay the opening page in the new column layout.
       await displayAt(rendition, anchor);
-      if (rendition !== session.rendition) return;
-      reflow = { anchor, start: rendition.currentLocation()?.start?.cfi };
+      if (anchor) {
+        if (rendition !== session.rendition) return;
+        reflow = { anchor, start: rendition.currentLocation()?.start?.cfi };
+      }
+    } finally {
+      button.removeAttribute('aria-busy');
     }
     await store.save();
   });

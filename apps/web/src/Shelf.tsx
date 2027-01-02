@@ -58,6 +58,7 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
     runtime.router.rememberCollection('')
     library.resetFilters()
     runtime.render()
+    document.querySelector<HTMLInputElement>('.find input')?.focus()
   }
   function select(key: keyof typeof empty, label: string, values: string[][]) {
     return <label>{label}
@@ -110,7 +111,13 @@ export function Shelf({ runtime }: {runtime: Runtime}) {
         app.view === 'favorites' ? 'Select the heart on a book to save it here.' :
         app.view === 'reading' ? 'Open a book and it will appear here.' :
         app.view === 'completed' ? 'Books you mark as completed will appear here.' : 'Import a book to get started.'}</p>}
-    {limit < visible.length && <button className="load-more" onClick={() => setLimit(limit + batch)}>
+    {limit < visible.length && <button className="load-more" onClick={event => {
+      const first = visible[limit]
+      setLimit(limit + batch)
+      if (!event.detail && first) requestAnimationFrame(() => {
+        document.querySelector<HTMLButtonElement>('.tile[data-book-id="' + CSS.escape(first.id) + '"] .open-tile')?.focus()
+      })
+    }}>
       Show more books · {limit} of {visible.length}
     </button>}
   </>

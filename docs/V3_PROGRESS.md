@@ -222,7 +222,14 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Reviewed the final forward and backward sheets at 22%, 56% and 85% of the viewport on 390 × 844 and 1060 × 670 Chromium layouts. Tested light and dark themes. Swipe-only gestures, reduced motion and automatic two-page RealBook remain available without forced landscape or book rotation.
 - Private previews remain temporary. At chapter boundaries without adjacent laid-out text the sheet retains the existing faint front impression. Physical phone performance and screen reader behavior still need verification. No changes to the database, backups, main or production.
 
-## Resume here · 15
+## Plan after 14
 
 1. Continue on `v3-react` with an accessibility and responsive layout review. Start with keyboard navigation and focus restoration across the React shelf, mobile navigation, Import, dialogs and reader controls. Check accessible names, visible focus, text resizing, contrast and small touch targets. Test Classic and RealBook with reduced motion, large Tamil text and narrow screens.
 2. Save verified fixes and regression tests at each milestone. Separate browser emulation from physical device and assistive technology checks. Preserve offline upgrades, private isolation, ZIP compatibility and existing reading positions. Repeat both full suites and verify branch CI. Keep main and production unchanged.
+
+## 15a · Keyboard navigation and reader focus
+
+- Added Skip to content, named navigation and main landmarks, focus on the current mobile destination, keyboard access to popovers and focus on the first new book after expanding the shelf. Named EPUB frames and the saved HTML input. Kept both Import choices unchanged.
+- Fixed keyboard access to the RealBook tools, return focus after dialogs and a missing first page on early mode changes. Removed the tiny transition delay that kept newly revealed controls from accepting focus with reduced motion.
+- The production build, gesture suite and new keyboard regression passed in local checks. Ran the keyboard regression in Chromium 158, Firefox 146 and WebKit 26. An automated accessibility scan found an unnamed frame in both reading modes before the changes and no remaining violations on the sampled views after labeling it. Physical devices and screen readers remain unverified.
+- Phases 15 and 16 are proceeding together. Next check private lookup handling, Web Reader and offline safety, responsive layouts with large Tamil text, PDF resource use, recovery, both full suites and branch CI.

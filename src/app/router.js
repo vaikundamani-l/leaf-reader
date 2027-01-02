@@ -14,7 +14,7 @@ export function createRouter({
   store,
 }) {
   const historyKey = 'leafReader';
-  let dismissingDialog, shownDialogRoute;
+  let dismissingDialog, shownDialogRoute, dialogOpener;
   // A private location is only resolvable during this unlocked session.
   const resolveRoute = route => route?.privateToken
     ? session.privateRoutes.get(route.privateToken) || { view: 'library', depth: 0 }
@@ -145,6 +145,14 @@ export function createRouter({
     })
   );
   $('#dialog').addEventListener('close', () => {
+    if (!$('#dialog').open) {
+      // WebKit can leave focus on the body when a collapsed tools menu
+      // launched the dialog. Never displace focus chosen by the next view.
+      if (document.activeElement === document.body && dialogOpener?.isConnected) {
+        dialogOpener.focus({ preventScroll: true });
+      }
+      dialogOpener = null;
+    }
     if (!$('#dialog').open && currentRoute()?.dialog && !dismissingDialog) {
       dismissingDialog = currentRoute();
       history.back();
@@ -162,6 +170,7 @@ export function createRouter({
       const route = currentRoute() || shelfRoute();
       if (!route.dialog) writeRoute({ ...route, dialog: true });
       shownDialogRoute = currentRoute();
+      dialogOpener = document.activeElement;
       d.showModal();
     }
     sizeMobileDialog();
@@ -198,8 +207,10 @@ export function createRouter({
       $('#dialog')?.close();
       onConfirm(val);
     };
-    form.append(el('label', label));
+    const caption = el('label', label);
     const input = el('input');
+    input.id = caption.htmlFor = 'dialog-prompt';
+    form.append(caption);
     input.value = defaultValue || '';
     input.required = true;
     form.append(input, btn('Save', undefined, 'primary'));

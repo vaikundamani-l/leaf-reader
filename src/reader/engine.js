@@ -128,8 +128,8 @@ export function createReader({
         $('#selection').hidden = !session.selected.text;
       });
 
-      session.rendition.on('relocated', loc => {
-        if (!active()) return;
+      function relocated(loc) {
+        if (!active() || !loc?.start?.cfi) return;
         b.cfi = loc.start.cfi;
         const route = router.currentRoute();
         if (route?.bookId === b.id && !route.dialog && route.cfi !== b.cfi)
@@ -151,7 +151,8 @@ export function createReader({
         if (realBook.enabled()) realBook.updateBinding();
         position.updateReaderStatus(loc);
         store.save();
-      });
+      }
+      session.rendition.on('relocated', relocated);
 
       session.rendition.on('rendered', (section, view) => {
         if (!active()) return;
@@ -185,6 +186,9 @@ export function createReader({
       const recovered = await session.firstDisplay;
       if (!active()) return;
       session.firstDisplay = null;
+      // A first display can resolve without a relocated event on a narrow
+      // viewport. Keep an anchor for bookmarks and immediate mode changes.
+      if (!b.cfi) relocated(openingRendition.currentLocation());
       if (!document.hidden && !session.private) store.reopen.remember(b, data, local);
       if (recovered) toast('Saved reading position unavailable. Opened from the beginning.');
 
@@ -264,7 +268,8 @@ export function createReader({
     controls?.quiet(false);
     onClose?.();
     render();
-    if (session.returnFocus) $(session.returnFocus)?.focus({ preventScroll: true });
+    const target = session.returnFocus && $(session.returnFocus);
+    (target || $('#main [role="main"]') || $('.brand'))?.focus({ preventScroll: true });
     session.returnFocus = null;
   }
   return { openBook, closeReader };

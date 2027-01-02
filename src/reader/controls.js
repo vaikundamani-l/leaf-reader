@@ -161,9 +161,17 @@ export function bindReaderControls({
       e.preventDefault();
       turn(-1);
     }
-    if (realBook.enabled() && (e.key === 'Tab' || e.key === 'Escape')) realBook.showControls(true);
+    if (realBook.enabled() && !$('#reader').classList.contains('show-controls') &&
+        (e.key === 'Tab' || e.key === 'Escape')) {
+      realBook.showControls(true);
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        $(e.shiftKey ? '#next' : '#close-reader').focus();
+      }
+    }
     if (!e.repeat && e.key.toLowerCase() === 'q') quiet($('#leave-quiet').hidden);
     if (e.key === 'Escape') {
+      if ($('#reader-more').getAttribute('aria-expanded') === 'true') $('#reader-more').focus();
       if (!$('#leave-quiet').hidden) quiet(false);
       tools.expandTools(false);
       $('#selection').hidden = true;
@@ -272,6 +280,8 @@ export function bindReaderControls({
 
   function bindContent(contents, openedBook, active) {
     const doc = contents.document;
+    const frame = contents.window.frameElement;
+    if (frame) frame.title = 'Book content';
     doc.querySelectorAll('script,iframe,object,embed,form').forEach(n => n.remove());
     const section = openedBook.spine.get(
       contents.sectionIndex !== undefined ? contents.sectionIndex : contents.cfiBase || contents.section?.href

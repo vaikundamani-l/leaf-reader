@@ -49,6 +49,7 @@ export function createWebReader({ router, session, store, render }) {
     local.append(el('summary', 'Use saved HTML instead'));
     const file = el('input');
     file.type = 'file';
+    file.setAttribute('aria-label', 'Saved HTML file');
     file.accept = '.html,.htm,text/html';
     file.onchange = () => {
       if (file.files.length) images.checked = false;

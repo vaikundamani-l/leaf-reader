@@ -66,6 +66,16 @@
 .daily svg:first-child { color: #cb7340; }
 .daily svg:last-child { margin-left: auto; }
 .daily progress { width: 100%; height: 6px; accent-color: var(--green); }
+.workspace .skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 20;
+  background: var(--paper);
+  transform: translateY(-150%);
+}
+.workspace .skip-link:focus { transform: none; }
+.desk:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .workspace .hamburger, .mobile-name { display: none; }
 .desk { margin-left: var(--side); padding: 0 clamp(28px, 4vw, 76px) 80px; }
 .desk > * { max-width: 1380px; margin-inline: auto; }
