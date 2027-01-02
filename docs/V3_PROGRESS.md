@@ -215,3 +215,14 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - [Measured 90 swipes](V3_TURN_BENCHMARK.md) on the Tamil legal guide across Phase 13, the initial curl and the revised renderer. Repeated clipping slowed the preview, so the renderer now shapes both margins once per frame. Compared with Phase 13, median preview increased from 38 to 39 ms in Classic and 35 to 40 ms in RealBook. Median release fell from 384 to 281 ms and 330 to 260 ms respectively.
 - The offline React suite passed against a separately staged 2.1 release. In the illustrated Tamil book, an offline private drag exposed no book ID or reading location in browser history. Canceling detached and cleared the two displayed canvases, kept the bookmark and did not create a public record. [Gesture milestone CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53251911597) passed.
 - The static site staged successfully. Next confirm the full root suite, inspect the final renders, check branch CI and record the Phase 15 handoff.
+
+## 14e · Verification and handoff
+
+- Both complete local test suites passed, including all seven React unit tests, the TypeScript check, offline upgrade from 2.1, ZIP restore, large Tamil books, private isolation and both gesture modes. The static build staged 295 files. [GitHub checks for the final renderer and private swipe test](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53252206835) passed.
+- Reviewed the final forward and backward sheets at 22%, 56% and 85% of the viewport on 390 × 844 and 1060 × 670 Chromium layouts. Tested light and dark themes. Swipe-only gestures, reduced motion and automatic two-page RealBook remain available without forced landscape or book rotation.
+- Private previews remain temporary. At chapter boundaries without adjacent laid-out text the sheet retains the existing faint front impression. Physical phone performance and screen reader behavior still need verification. No changes to the database, backups, main or production.
+
+## Resume here · 15
+
+1. Continue on `v3-react` with an accessibility and responsive layout review. Start with keyboard navigation and focus restoration across the React shelf, mobile navigation, Import, dialogs and reader controls. Check accessible names, visible focus, text resizing, contrast and small touch targets. Test Classic and RealBook with reduced motion, large Tamil text and narrow screens.
+2. Save verified fixes and regression tests at each milestone. Separate browser emulation from physical device and assistive technology checks. Preserve offline upgrades, private isolation, ZIP compatibility and existing reading positions. Repeat both full suites and verify branch CI. Keep main and production unchanged.
