@@ -35,6 +35,16 @@ export function pullDistance(distance, inset, width) {
   return Math.min(width, movement + (inset + 12) * t * t * (3 - 2 * t));
 }
 
+// Distance still determines whether a swipe commits. Velocity only
+// shortens the remaining animation, and a pause drops the flick bonus.
+export function settleDuration(complete, progress, speed, paused) {
+  const remaining = complete ? 1 - progress : progress;
+  if (remaining <= 0) return 0;
+  if (!complete) return 110 + 60 * remaining;
+  const flick = paused ? 0 : clamp(speed / 1.5, 0, 1);
+  return 80 + remaining * (185 - 70 * flick);
+}
+
 function reversePrint(print, side, page, width, height, scale, paper, wash) {
   const back = document.createElement('canvas');
   back.width = Math.ceil(page * scale);
@@ -134,6 +144,7 @@ export function createLeaf(mount, side, spread) {
   mount.dataset.drag = direction;
   let frame, resolveAnimation;
   let pull = 0, grip = .5, drift = 0;
+  let distanceAtMove = 0, elapsed = 0, lastMove = 0, speed = 0;
 
   function paint() {
     ctx.setTransform(scale * side, 0, 0, scale, side > 0 ? 0 : width * scale, 0);
@@ -223,6 +234,11 @@ export function createLeaf(mount, side, spread) {
   function move(distance, point) {
     const inset = point?.vertical ? 0 : side > 0 ? width - (point?.x ?? width) : point?.x ?? 0;
     pull = pullDistance(distance, clamp(inset, 0, width), width);
+    const time = point?.elapsed || 0;
+    speed = time > elapsed ? (distance - distanceAtMove) / (time - elapsed) : 0;
+    distanceAtMove = distance;
+    elapsed = time;
+    lastMove = performance.now();
     drift = point?.vertical ? 0 : (point?.dy || 0) / height;
     grip = clamp((point?.y ?? height * .7) / height + drift, 0, 1);
     if (!frame) frame = requestAnimationFrame(() => {
@@ -234,8 +250,12 @@ export function createLeaf(mount, side, spread) {
   function settle(complete) {
     cancelAnimationFrame(frame);
     const from = pull, target = complete ? 2 * page : 0;
-    const duration = complete ? 120 + 225 * (1 - from / (2 * page)) : 150;
     const start = performance.now();
+    const duration = settleDuration(complete, from / (2 * page), speed, start - lastMove > 85);
+    if (!duration) {
+      paint();
+      return Promise.resolve();
+    }
     return new Promise(resolve => {
       resolveAnimation = resolve;
       function tick(now) {

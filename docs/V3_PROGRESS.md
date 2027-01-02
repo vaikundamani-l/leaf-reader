@@ -203,3 +203,9 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Added a grip-dependent lift, bowed margins and a shadow that wraps around the free corners. The crease stays between the spine and the outer edge. The moving sheet shares RealBook’s ivory wash, responds to the lamp and uses a softer highlight in dark mode. Retained the existing texture limits after a higher-resolution trial increased capture time.
 - Checked light forward and dark backward drags at three distances on both viewport sizes. Geometry tests passed for portrait, wide and short landscape layouts. The browser gesture suite and [print milestone CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53251272444) passed.
 - Next handle interruptions during the drag and release, measure latency, test private offline turns and run the full regression suites.
+
+## 14c · Release timing and cancellation
+
+- A regression test reproduced a location change after a resize interrupted the release animation. The viewer and chapter now share the gesture lifetime. Resizing, hiding or closing clears the pending gesture, and a removed sheet can no longer commit navigation. Swipes during a settling turn cannot start a second turn.
+- Release duration now follows the remaining distance and recent finger speed. Pausing clears the speed effect. The 48 px commitment threshold is unchanged. New duration tests, Classic and RealBook interruptions while held and after release, and the full gesture suite passed. [Curl milestone CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53251697285) passed.
+- Next compare the two builds with the local turn benchmark, exercise private offline gestures and confirm both complete suites and final branch CI.

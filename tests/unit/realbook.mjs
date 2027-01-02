@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { foldGeometry, foldPose, pullDistance } from '../../src/reader/leaf-curl.js';
+import { foldGeometry, foldPose, pullDistance, settleDuration } from '../../src/reader/leaf-curl.js';
 import { defaultPreferences } from '../../src/settings/preferences.js';
 import { pageMotion } from '../../src/reader/paper.js';
 import { createPageTurn } from '../../src/reader/turns.js';
@@ -54,6 +54,14 @@ for (const [width, height] of [[360, 840], [1080, 680], [640, 280]]) {
     assert.ok(drag(.1).rise > 0 && drag(-.1).rise < 0);
   }
 }
+
+const held = settleDuration(true, .4, 2, true);
+assert.equal(held, settleDuration(true, .4, 0, false));
+assert.ok(settleDuration(true, .4, 2, false) < held);
+assert.ok(settleDuration(true, .8, 0, false) < held);
+assert.equal(settleDuration(true, 1, 0, false), 0);
+assert.equal(settleDuration(false, 0, 2, false), 0);
+assert.equal(settleDuration(false, .1, 2, false), settleDuration(false, .1, 0, true));
 
 let calls = 0;
 const session = {

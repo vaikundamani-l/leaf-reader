@@ -29,9 +29,16 @@ export function bindReaderControls({
     };
   const pages = createPageTurn(session, store.prefs, clock);
   const turn = safe(pages.turn);
-  window.addEventListener('resize', () => pages.cancel());
+  // The viewer and its chapter frames share one active finger. Cancel
+  // both the gesture and the painting so a late touchend cannot restart it.
+  let start;
+  function cancelGesture() {
+    start = null;
+    pages.cancel();
+  }
+  window.addEventListener('resize', cancelGesture);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pages.cancel();
+    if (document.hidden) cancelGesture();
   });
   $('#previous').onclick = () => turn(-1);
   $('#next').onclick = () => turn(1);
@@ -185,7 +192,6 @@ export function bindReaderControls({
   });
 
   function bindPageGestures(surface, active, win) {
-    let start;
     const selected = () => win.getSelection()?.toString();
     const options = () => ({ flow: realBook.flow(), swipes: store.prefs.swipes });
     const rtl = () => session.book?.package?.metadata?.direction === 'rtl';
@@ -206,12 +212,9 @@ export function bindReaderControls({
       tapPage(event.clientX);
     });
 
-    function reset() {
-      start = null;
-      pages.cancel();
-    }
     surface.addEventListener('touchstart', e => {
-      reset();
+      if (pages.busy()) return;
+      cancelGesture();
       if (!active() || e.touches.length !== 1 || isInteractiveSwipeTarget(e.target) || selected()) return;
       finishTurn();
       const touch = e.touches[0];
@@ -220,27 +223,31 @@ export function bindReaderControls({
       const bounds = $('#viewer .reader-mount')?.getBoundingClientRect();
       if (!bounds) return;
       start = {
-        id: touch.identifier, x: touch.screenX, y: touch.screenY, time: e.timeStamp,
+        surface, id: touch.identifier, x: touch.screenX, y: touch.screenY, time: e.timeStamp,
         gripX: touch.clientX + (frame?.left || 0) - bounds.left,
         gripY: touch.clientY + (frame?.top || 0) - bounds.top,
       };
     }, { passive: true });
-    surface.addEventListener('touchcancel', reset, { passive: true });
+    surface.addEventListener('touchcancel', () => {
+      if (start) cancelGesture();
+    }, { passive: true });
     surface.addEventListener('touchmove', e => {
-      if (!start) return;
+      if (start?.surface !== surface) return;
       const touch = e.touches[0];
-      if (e.touches.length !== 1 || touch.identifier !== start.id || !active() || selected()) return reset();
+      if (e.touches.length !== 1 || touch.identifier !== start.id || !active() || selected()) return cancelGesture();
       const dx = touch.screenX - start.x, dy = touch.screenY - start.y;
       const distance = Math.max(Math.abs(dx), Math.abs(dy));
       if (distance >= 8) start.moved = true;
       pages.drag(swipeDirection(dx, dy, options(), rtl(), 12), distance, {
-        x: start.gripX, y: start.gripY, dy, vertical: Math.abs(dy) > Math.abs(dx),
+        x: start.gripX, y: start.gripY, dy, elapsed: e.timeStamp - start.time,
+        vertical: Math.abs(dy) > Math.abs(dx),
       });
     }, { passive: true });
     surface.addEventListener('touchend', e => {
+      if (start?.surface !== surface) return;
       const origin = start;
       start = null;
-      if (!origin || e.touches.length || !active() || selected()) return pages.cancel();
+      if (e.touches.length || !active() || selected()) return pages.cancel();
       const touch = Array.from(e.changedTouches).find(t => t.identifier === origin.id);
       if (!touch || isInteractiveSwipeTarget(e.target)) return pages.cancel();
       const dx = touch.screenX - origin.x, dy = touch.screenY - origin.y;
@@ -292,5 +299,5 @@ export function bindReaderControls({
       if (!contents.window.getSelection().toString()) $('#selection').hidden = true;
     });
   }
-  return { setSelectionExpanded, bindContent, quiet, cancelGesture: pages.cancel };
+  return { setSelectionExpanded, bindContent, quiet, cancelGesture };
 }

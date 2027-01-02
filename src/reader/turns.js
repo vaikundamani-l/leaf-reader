@@ -59,7 +59,8 @@ export function createPageTurn(session, prefs, clock) {
   }
 
   function drag(direction, distance, grip) {
-    if (!direction || pending || blocked(session.rendition, direction)) return cancel();
+    if (pending) return;
+    if (!direction || blocked(session.rendition, direction)) return cancel();
     const style = motion();
     if (style !== 'slide' && style !== 'curl') return cancel();
     const mount = document.querySelector('#viewer .reader-mount');
@@ -77,7 +78,8 @@ export function createPageTurn(session, prefs, clock) {
   async function turn(direction, swipe = false) {
     const rendition = session.rendition;
     const entry = session.current;
-    if (blocked(rendition, direction) || pending === rendition) return cancel();
+    if (pending === rendition) return;
+    if (blocked(rendition, direction)) return cancel();
     clock.noteActivity();
     const navigate = () => direction > 0 ? rendition.next() : rendition.prev();
     const style = swipe ? motion() : 'none';
@@ -91,7 +93,12 @@ export function createPageTurn(session, prefs, clock) {
       } else if (style === 'curl') {
         const mount = document.querySelector('#viewer .reader-mount');
         const sheet = mount && beginCurl(mount, direction);
-        if (sheet) await sheet.settle(true);
+        if (sheet) {
+          await sheet.settle(true);
+          // Removing a sheet also resolves its animation promise. A resize,
+          // visibility change or closed book must not commit that turn.
+          if (leaf !== sheet) return;
+        }
         if (active()) await navigate();
       } else {
         await animatePage(style, side(direction), navigate, active, cancel);
@@ -103,5 +110,5 @@ export function createPageTurn(session, prefs, clock) {
       }
     }
   }
-  return { turn, drag, cancel };
+  return { turn, drag, cancel, busy: () => Boolean(pending) };
 }

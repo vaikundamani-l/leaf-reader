@@ -82,7 +82,13 @@ async function run() {
       })()`);
       assert.ok(painted, 'The raised sheet should carry print before release');
     }
-    await send('Input.dispatchTouchEvent', {type: finish, touchPoints: []});
+    if (finish === 'resizeHeld') await evaluate("window.dispatchEvent(new Event('resize'))");
+    if (finish === 'resizeRelease') {
+      // Interrupt the settling animation in the same task as release.
+      await evaluate(`${page}.contentDocument.addEventListener('touchend', () =>
+        window.dispatchEvent(new Event('resize')), {once:true})`);
+    }
+    await send('Input.dispatchTouchEvent', {type: finish.startsWith('resize') ? 'touchEnd' : finish, touchPoints: []});
     return preview;
   }
   async function checkTaps() {
@@ -98,6 +104,12 @@ async function run() {
     await delay(230);
     assert.equal(await evaluate('document.querySelector(".paper-fold")'), null, 'Short drags should settle back');
     await drag(480, 160, 'touchCancel');
+    for (const interrupt of ['resizeRelease', 'resizeHeld']) {
+      await drag(510, 190, interrupt);
+      await delay(450);
+      assert.equal(await evaluate(location), start, interrupt + ' should discard the interrupted turn');
+      assert.equal(await evaluate('document.querySelector("#viewer canvas")'), null);
+    }
     await send('Input.dispatchTouchEvent', {
       type: 'touchStart', touchPoints: [{id: 1, x: 410, y: 145}, {id: 2, x: 530, y: 155}],
     });
