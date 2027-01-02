@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { Runtime } from './runtime'
 
 export type ReaderDialog<T> = { request: T; host: HTMLElement; modal: HTMLDialogElement }
@@ -7,7 +7,7 @@ export type ReaderDialog<T> = { request: T; host: HTMLElement; modal: HTMLDialog
 // so other reader dialogs can safely reuse the same native dialog.
 export function useReaderDialog<T>(runtime: Runtime) {
   const [dialog, setDialog] = useState<ReaderDialog<T>>()
-  function show(title: string, request: T) {
+  const show = useCallback((title: string, request: T) => {
     const body = runtime.router.dialog(title)
     body.className = ''
     const host = document.createElement('div')
@@ -18,6 +18,6 @@ export function useReaderDialog<T>(runtime: Runtime) {
       setDialog(current => current?.host === host ? undefined : current)
     }, { once: true })
     setDialog({ host, request, modal })
-  }
+  }, [runtime])
   return [dialog, show] as const
 }

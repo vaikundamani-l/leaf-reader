@@ -1,5 +1,6 @@
 import { checkNotebook, checkPrivateExports } from './notebook.mjs'
 import { saveLookup, seedWords, checkVocabulary, checkPrivateWords } from './vocabulary.mjs'
+import { seedHistory, checkInsights, checkPrivateHistory, checkCalendar } from './insights.mjs'
 import { checkCollections } from './collections.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -101,6 +102,7 @@ try {
   console.log('PASS classic shelf seeded with real Tamil text, position, bookmark and favorite')
 
   await seedWords(page, before.id)
+  await seedHistory(page, before.id)
   react = true
   await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready
@@ -113,6 +115,7 @@ try {
   await at('.workspace .tile').first().waitFor()
   assert.deepEqual(await readStored(), before)
   assert.equal(await at('.shelf-label [role=status]').innerText(), String(before.books))
+  await checkInsights({page, at, button, changeSize, opened, leave, before})
   await at('.find input').fill('Bookmark at')
   await at('.matches button').filter({hasText: 'Tamil Sample'}).click()
   await opened('#viewer iframe')
@@ -259,10 +262,12 @@ try {
   await at('.journal h1').waitFor()
   assert.ok(!(await at('.journal').innerText()).includes('Tamil Sample'))
   await checkPrivateExports(page, before.id)
+  await checkPrivateHistory({page, at, button, before})
   await checkPrivateWords({ page, button, at, passwords })
   await button('Settings').click()
   await button('Export full backup').waitFor()
   console.log('PASS filters, view changes, favorites, encrypted move, offline unlock, lock, notebook and backup UI')
+  await checkCalendar({page, button, at})
   assert.deepEqual(errors, [])
 } catch (error) {
   console.error((await at('body').innerText()).slice(0, 440), errors.slice(0,3))

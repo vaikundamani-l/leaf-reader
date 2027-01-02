@@ -1,8 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
   BarChart3, BookCheck, BookMarked, BookOpen, ChevronRight, Flame,
   FolderClosed, Heart, LibraryBig, LockKeyhole, Menu, NotebookPen, Settings2, X,
 } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { GoalEditor } from './GoalEditor'
+import { Insights } from './Insights'
+import { useReaderDialog } from './useReaderDialog'
 import { useLocalDay } from './useLocalDay'
 import { readingReport, type Report } from './readingReport'
 import { Collections } from './Collections'
@@ -51,7 +55,7 @@ function Navigation({ runtime, report, close }: {runtime: Runtime; report: Repor
     </div>
     <button className="daily" onClick={() => visit('statistics')}>
       <span><Flame />Daily goal<ChevronRight /></span>
-      <progress max={store.prefs.goal * 60} value={today} />
+      <progress aria-label="Daily reading goal" max={store.prefs.goal * 60} value={today} />
       <span>{Math.floor(today / 60)} of {store.prefs.goal} min{streak > 0 && ' · ' + streak + 'd streak'}</span>
     </button>
   </>
@@ -65,27 +69,32 @@ function Brand() {
   </span>
 }
 
-// Settings and Insights still own their child DOM.
-function Panel({ runtime }: { runtime: Runtime }) {
+// The Settings controller still owns its child DOM. Both views share the goal editor.
+function SettingsPanel({ runtime, editGoal }: { runtime: Runtime; editGoal: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const host = ref.current!
-    const { app, settingsPage, insights } = runtime
-    const draw = app.view === 'settings' ? settingsPage : insights.stats
-    draw(host)
+    runtime.settingsPage(host, editGoal)
     return () => host.replaceChildren()
-  }, [runtime])
+  }, [runtime, editGoal])
   return <div ref={ref} id="content" />
 }
 
 function Content({ runtime, report }: { runtime: Runtime; report: Report }) {
   const { app, library } = runtime
+  const [dialog, show] = useReaderDialog<number>(runtime)
+  const editGoal = useCallback(() => show('Daily reading goal', runtime.store.prefs.goal), [show, runtime])
   switch (app.view) {
     case 'collections': return <Collections runtime={runtime} />
     case 'annotations': return <Notebook runtime={runtime} />
     case 'vocabulary': return <Vocabulary runtime={runtime} today={report.day} />
     case 'statistics':
-    case 'settings': return <Panel runtime={runtime} />
+    case 'settings': return <>
+      {app.view === 'settings'
+        ? <SettingsPanel runtime={runtime} editGoal={editGoal} />
+        : <Insights runtime={runtime} report={report} editGoal={editGoal} />}
+      {dialog && createPortal(<GoalEditor runtime={runtime} dialog={dialog} />, dialog.host)}
+    </>
     default: return <Shelf runtime={runtime} key={[app.view, library.revision, library.selection.filter].join('/')} />
   }
 }
@@ -99,7 +108,7 @@ export function App({ runtime }: {runtime?: Runtime}) {
   const day = useLocalDay()
   const report = runtime && readingReport(runtime.store, day)
   const view = runtime?.app.view ?? 'library'
-  const ownHeading = ['annotations', 'statistics', 'settings'].includes(view)
+  const ownHeading = ['annotations', 'settings'].includes(view)
   const section = groups.flatMap(([, links]) => [...links]).find(([id]) => id === view)?.[1] ?? 'Settings'
   return <div className="workspace">
     {runtime && report && <aside className="rail" aria-label="Navigation">

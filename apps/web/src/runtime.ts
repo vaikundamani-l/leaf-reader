@@ -60,8 +60,7 @@ export interface Runtime {
     resetFilters(): void
   }
   privateLibrary: { prompt(): void }
-  insights: { stats(node: HTMLElement): void }
-  settingsPage(node: HTMLElement, editGoal?: () => void): void
+  settingsPage(node: HTMLElement, editGoal: () => void): void
   bookMenu(book: Book, assign: (entry: Book) => void): void
   render(): void
 }

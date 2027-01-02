@@ -121,3 +121,9 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Reused the recording clock, daily totals, streak and calendar windows. Ignore impossible dates and exclude omitted private IDs from React reports while retaining time recorded for ordinary removed books. Share the local midnight refresh across the sidebar and Vocabulary.
 - Added goal validation, rollback and a hook for opening the React goal editor from the existing Settings controller. The classic editor remains its default.
 - The type check and study tests passed. Ran the Insights tests in Asia/Kolkata, America/New_York and Pacific/Auckland. Next build the React report and editor and test them offline.
+
+## 11b · React Insights and daily goals
+
+- Replaced the React app's controller-rendered Insights view with daily progress, summary counts, selectable 14-day, 8-week and 6-month charts and tables, and a ranked list that reopens each book. The sidebar, Settings shortcut and Insights now use the same saved goal. The other Settings controls remain on the classic controller.
+- The full root suite passed. The built React browser test against the staged 2.1 release passed offline. Verified chart keyboard movement, table values, validation, reload, per-book return focus, private transfer and restore, local day rollover after visibility changes and empty history.
+- Next check failed saves in the browser, refine the short date labels and finish responsive and CI checks.
