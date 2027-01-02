@@ -181,3 +181,13 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - [Measurements and reproduction steps](V3_EPUB_BENCHMARK.md) cover three rounds across the staged 2.1 release, the React baseline and the optimized build. The Gita’s median time to a complete index dropped from 5,456 to 1,180 ms. The legal guide opened in 1,682 ms compared with 3,624 ms. Its Next action took 62 ms compared with 51 ms. Both retained their page totals across reopens and offline reloads.
 - Both books finished with zero tracked blob URLs after three closes. JS heap and buffer use stayed close to the previous React build. The isolated browser test opened an illustration offline, bookmarked the chapter, moved the book to Private Library, reopened the same bookmark and checked URL cleanup and ordinary storage after lock.
 - [Engine update CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53247600923) passed. Next confirm both full suites with the new browser checks and save the handoff.
+
+## 13d · Regression checks and handoff
+
+- Both complete local suites passed, including Classic and RealBook gestures, offline 2.1 upgrade and ZIP restore, Tamil typography and private bookmark resume. The static site staged successfully. The [GitHub checks with the new private EPUB test](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53247910235) passed.
+- Kept the existing renderer, database and archive format. Physical phone performance and mobile memory pressure remain unmeasured. The [benchmark report](V3_EPUB_BENCHMARK.md) includes raw timings, retained memory measurements and limitations. No production deployment.
+
+## Resume here · 14
+
+1. Refine the Classic and RealBook reading experience on `v3-react`. Read [turn handling](../src/reader/turns.js), [curl rendering](../src/reader/leaf-curl.js), [printed page faces](../src/reader/leaf-print.js), [RealBook](../src/reader/realbook.js) and [the gesture suite](../tests/browser/realbook.cjs). Review moving pages at multiple drag distances and screen sizes before changing the visuals.
+2. Preserve swipe-only page turns, finger tracking, cancellation, readable reverse-side text, automatic two-page RealBook layout, no forced landscape or book rotation, and reduced motion. Check Tamil rendering and page-turn latency alongside bookmarks and offline private reading. Repeat both suites, save milestones and verify branch CI. Keep main and production unchanged.
