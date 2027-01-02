@@ -34,6 +34,11 @@ export interface Word {
 export type View = 'library' | 'reading' | 'favorites' | 'completed' | 'collections'
   | 'annotations' | 'vocabulary' | 'statistics' | 'settings'
 export type Sort = 'recent' | 'opened' | 'title' | 'author' | 'progress'
+export interface RestorePlan {
+  summary: { imports: number; duplicates: number; annotations: number; words: number; sessions: number }
+  restore(includePreferences: boolean, signal: AbortSignal): Promise<void>
+}
+
 export interface Runtime {
   app: { view: View }
   store: {
@@ -57,10 +62,19 @@ export interface Runtime {
   library: {
     revision: number
     selection: { collection: string; filter: string }
+    showOffline(): void
     resetFilters(): void
   }
   privateLibrary: { prompt(): void }
-  settingsPage(node: HTMLElement, editGoal: () => void): void
+  settings: {
+    appearance(): void
+    isInstalledApp(): boolean
+    install(): Promise<string | undefined>
+    exportLibrary(): Promise<void>
+    reviewBackup(file: File): Promise<RestorePlan>
+    estimate(): Promise<{ usage: number; quota: number; available: number } | null>
+    persist(): Promise<boolean>
+  }
   bookMenu(book: Book, assign: (entry: Book) => void): void
   render(): void
 }

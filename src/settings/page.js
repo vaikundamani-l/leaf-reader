@@ -77,7 +77,7 @@ export function createSettings({ app, insights, library, render, store, styles }
     persist: async () => Boolean(await navigator.storage?.persist?.()),
   };
 
-  function settingsPage(c, editGoal = insights.goalEditor) {
+  function settingsPage(c) {
     c.append(
       el('h1', 'A reader that feels like you.'),
       el('p', 'Simple defaults. Room to make it your own.', 'subtitle')
@@ -107,7 +107,7 @@ export function createSettings({ app, insights, library, render, store, styles }
       ),
 
       btn('View offline books', library.showOffline),
-      btn('Daily goal · ' + store.prefs.goal + ' min', editGoal, 'settings-goal')
+      btn('Daily goal · ' + store.prefs.goal + ' min', insights.goalEditor)
     );
 
     c.append(localBooks);

@@ -14,6 +14,7 @@ import { CollectionProvider } from './CollectionDialog'
 import { Import } from './Import'
 import { Notebook } from './Notebook'
 import { Vocabulary } from './Vocabulary'
+import { Settings } from './Settings'
 import { Shelf } from './Shelf'
 import type { Runtime, View } from './runtime'
 
@@ -69,20 +70,6 @@ function Brand() {
   </span>
 }
 
-// The Settings controller still owns its child DOM. Both views share the goal editor.
-function SettingsPanel({ runtime, editGoal }: { runtime: Runtime; editGoal: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const host = ref.current!
-    // The native dialog returns focus before the controller redraws its buttons.
-    const restore = host.querySelector('.settings-goal:focus')
-    host.replaceChildren()
-    runtime.settingsPage(host, editGoal)
-    if (restore) host.querySelector<HTMLElement>('.settings-goal')?.focus({preventScroll:true})
-  }, [runtime, editGoal])
-  return <div ref={ref} id="content" />
-}
-
 function Content({ runtime, report }: { runtime: Runtime; report: Report }) {
   const { app, library } = runtime
   const [dialog, show] = useReaderDialog<number>(runtime)
@@ -94,7 +81,7 @@ function Content({ runtime, report }: { runtime: Runtime; report: Report }) {
     case 'statistics':
     case 'settings': return <>
       {app.view === 'settings'
-        ? <SettingsPanel runtime={runtime} editGoal={editGoal} />
+        ? <Settings runtime={runtime} editGoal={editGoal} />
         : <Insights runtime={runtime} report={report} editGoal={editGoal} />}
       {dialog && createPortal(<GoalEditor runtime={runtime} dialog={dialog} />, dialog.host)}
     </>
@@ -111,7 +98,7 @@ export function App({ runtime }: {runtime?: Runtime}) {
   const day = useLocalDay()
   const report = runtime && readingReport(runtime.store, day)
   const view = runtime?.app.view ?? 'library'
-  const ownHeading = ['annotations', 'settings'].includes(view)
+  const ownHeading = view === 'annotations'
   const section = groups.flatMap(([, links]) => [...links]).find(([id]) => id === view)?.[1] ?? 'Settings'
   return <div className="workspace">
     {runtime && report && <aside className="rail" aria-label="Navigation">

@@ -91,10 +91,9 @@ export async function start({ draw, offline = true } = {}) {
   const { savedPage } = createNotebook({ app, render, router, store });
 
   function render() {
-    const pages = { app, store, library, insights, savedPage, settingsPage };
     if (draw) {
-      draw({ ...pages, imports, router, bookMenu, privateLibrary, web, settings, render });
-    } else renderLayout(pages);
+      draw({ app, store, library, imports, router, bookMenu, privateLibrary, web, settings, render });
+    } else renderLayout({ app, store, library, insights, savedPage, settingsPage });
   }
 
   styles.applyAppearance();

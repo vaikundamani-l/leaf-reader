@@ -144,3 +144,10 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Both interfaces can now share the installation prompt, appearance controls, storage requests and ZIP operations. Previewing a restore leaves the shelf untouched. A single IndexedDB transaction writes the new book files, metadata and shelf revision together. A failed restore leaves the live records unchanged.
 - Match imports by ID or file hash and remap vocabulary along with notes and sessions. Reject conflicts with private IDs and check the shelf revision before downloading a backup. The ZIP manifest still uses version 1.
 - The core suite and extended restore regression tests passed, including failed writes, cancellation, duplicate imports and private conflicts. Verified the staged 2.1 app sources and offline worker against main. Next build the React Settings screen and exercise it with real ZIP downloads offline.
+
+## 12b · React Settings and backup review
+
+- Replaced the React app’s Settings controller view with React controls for appearance, goals, offline books, installation, backup and browser storage. The classic UI keeps its original page and uses the same underlying operations.
+- Review new imports, matching files, notes, words and sessions before merging. Choose whether to apply the backup’s preferences. Reuse the existing dialog for keyboard, Escape and browser history.
+- TypeScript and the web build passed. The existing offline browser suite passed against the separately staged 2.1 release. Inspected light and dark Chromium layouts and checked widths from 320 to 1440 px. The [shared operations CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53233840834) passed.
+- Next exercise the ZIP download and restore path in a separate browser profile, confirm private data exclusion and repeat both suites.
