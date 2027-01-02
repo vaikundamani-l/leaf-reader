@@ -34,13 +34,13 @@ export interface Word {
 export type View = 'library' | 'reading' | 'favorites' | 'completed' | 'collections'
   | 'annotations' | 'vocabulary' | 'statistics' | 'settings'
 export type Sort = 'recent' | 'opened' | 'title' | 'author' | 'progress'
-type Panel = (node: HTMLElement) => void
 export interface Runtime {
   app: { view: View }
   store: {
     books: Book[]
     annotations: Array<{ id: string; bookId: string; cfi: string; text: string; note?: string; type?: string; color?: string; created?: number }>
     vocabulary: Word[]
+    omitted: string[]
     sessions: Array<{ day: string; seconds: number; bookId: string }>
     prefs: { list: boolean; sort: Sort; goal: number }
     downloads: Set<string>
@@ -59,9 +59,9 @@ export interface Runtime {
     selection: { collection: string; filter: string }
     resetFilters(): void
   }
-  insights: { stats: Panel; goalEditor(): void }
   privateLibrary: { prompt(): void }
-  settingsPage: Panel
+  insights: { stats(node: HTMLElement): void }
+  settingsPage(node: HTMLElement, editGoal?: () => void): void
   bookMenu(book: Book, assign: (entry: Book) => void): void
   render(): void
 }

@@ -11,6 +11,8 @@ export function readingHistory(sessions, now = new Date()) {
   let total = 0;
   for (const { day, seconds, bookId } of sessions) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > today || !Number.isFinite(seconds) || seconds <= 0) continue;
+    // Reject impossible dates before the calendar normalizes them into another month.
+    if (!days.has(day) && dayKey(new Date(day + 'T12:00:00')) !== day) continue;
     days.set(day, (days.get(day) || 0) + seconds);
     perBook.set(bookId, (perBook.get(bookId) || 0) + seconds);
     total += seconds;

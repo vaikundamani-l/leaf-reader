@@ -110,8 +110,14 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Root tests passed. The React study tests, type check, build and offline suite passed with the separately staged 2.1 release. The [migration CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53229964283) passed. Inspected light and dark Chromium layouts and verified no horizontal overflow at 320, 390, 500, 701 and 880 px. Physical phones remain untested.
 - [Setup and review rules](../apps/web/README.md). Review dates are optional per-word metadata. No new database, endpoint, dependency or production deployment. The 3.0 branch remains an alpha.
 
-## Resume here · 11
+## Plan after 10
 
 1. Migrate Reading Insights and daily goals to React on v3-react. Read src/insights/page.js, history.js, clock.js and time.js first. Reuse the existing calendar and session calculations. Keep Settings on its controller for this step.
 2. Preserve streaks, total time, imported and completed counts, accessible 14-day, 8-week and 6-month reports and per-book navigation. Verify local day boundaries, empty history, goal updates in the sidebar, offline reload and exclusion of private sessions.
 3. Repeat both suites and save progress. Continue with Settings separately. Leave main and production unchanged.
+
+## 11a · Calendar and goal calculations
+
+- Reused the recording clock, daily totals, streak and calendar windows. Ignore impossible dates and exclude omitted private IDs from React reports while retaining time recorded for ordinary removed books. Share the local midnight refresh across the sidebar and Vocabulary.
+- Added goal validation, rollback and a hook for opening the React goal editor from the existing Settings controller. The classic editor remains its default.
+- The type check and study tests passed. Ran the Insights tests in Asia/Kolkata, America/New_York and Pacific/Auckland. Next build the React report and editor and test them offline.

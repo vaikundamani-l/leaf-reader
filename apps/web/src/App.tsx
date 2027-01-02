@@ -3,7 +3,8 @@ import {
   BarChart3, BookCheck, BookMarked, BookOpen, ChevronRight, Flame,
   FolderClosed, Heart, LibraryBig, LockKeyhole, Menu, NotebookPen, Settings2, X,
 } from 'lucide-react'
-import { readingHistory } from '../../../src/insights/history.js'
+import { useLocalDay } from './useLocalDay'
+import { readingReport, type Report } from './readingReport'
 import { Collections } from './Collections'
 import { CollectionProvider } from './CollectionDialog'
 import { Import } from './Import'
@@ -24,9 +25,9 @@ const groups = [
   ]],
 ] as const
 
-function Navigation({ runtime, close }: {runtime: Runtime; close?: () => void}) {
+function Navigation({ runtime, report, close }: {runtime: Runtime; report: Report; close?: () => void}) {
   const { store, router, app, privateLibrary } = runtime
-  const { today, streak } = readingHistory(store.sessions)
+  const { today, streak } = report
   function visit(view: View) {
     close?.()
     router.showShelf(view)
@@ -77,12 +78,12 @@ function Panel({ runtime }: { runtime: Runtime }) {
   return <div ref={ref} id="content" />
 }
 
-function Content({ runtime }: { runtime: Runtime }) {
+function Content({ runtime, report }: { runtime: Runtime; report: Report }) {
   const { app, library } = runtime
   switch (app.view) {
     case 'collections': return <Collections runtime={runtime} />
     case 'annotations': return <Notebook runtime={runtime} />
-    case 'vocabulary': return <Vocabulary runtime={runtime} />
+    case 'vocabulary': return <Vocabulary runtime={runtime} today={report.day} />
     case 'statistics':
     case 'settings': return <Panel runtime={runtime} />
     default: return <Shelf runtime={runtime} key={[app.view, library.revision, library.selection.filter].join('/')} />
@@ -95,16 +96,18 @@ export function App({ runtime }: {runtime?: Runtime}) {
   useLayoutEffect(() => {
     if (showNav) drawer.current?.showModal()
   }, [showNav])
+  const day = useLocalDay()
+  const report = runtime && readingReport(runtime.store, day)
   const view = runtime?.app.view ?? 'library'
   const ownHeading = ['annotations', 'statistics', 'settings'].includes(view)
   const section = groups.flatMap(([, links]) => [...links]).find(([id]) => id === view)?.[1] ?? 'Settings'
   return <div className="workspace">
-    {runtime && <aside className="rail" aria-label="Navigation">
-      <Navigation runtime={runtime} />
+    {runtime && report && <aside className="rail" aria-label="Navigation">
+      <Navigation report={report} runtime={runtime} />
     </aside>}
     <dialog className="drawer" ref={drawer} aria-label="Navigation" onClose={() => setShowNav(false)}
       onClick={event => { if (event.target === drawer.current) drawer.current.close() }}>
-      <div>{runtime && showNav && <Navigation runtime={runtime} close={() => drawer.current?.close()} />}</div>
+      <div>{runtime && report && showNav && <Navigation report={report} runtime={runtime} close={() => drawer.current?.close()} />}</div>
     </dialog>
     <div className="desk" role="main">
       <div className="desk-head">
@@ -116,8 +119,8 @@ export function App({ runtime }: {runtime?: Runtime}) {
           {runtime && <Import runtime={runtime} />}
         </div>
       </div>
-      {runtime ? <CollectionProvider runtime={runtime}>
-        <Content runtime={runtime} />
+      {runtime && report ? <CollectionProvider runtime={runtime}>
+        <Content runtime={runtime} report={report} />
       </CollectionProvider>
         : <p role="status" className="startup">Opening your library…</p>}
     </div>

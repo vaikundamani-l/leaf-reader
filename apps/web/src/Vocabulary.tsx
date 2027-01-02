@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BookOpen, Layers, Search, Trash2 } from 'lucide-react'
-import { dayKey } from '../../../src/insights/history.js'
 import { searchFor } from '../../../src/library/filters.js'
 import { download } from '../../../src/shared/dom.js'
 import { markdown } from '../../../src/study/markdown.js'
@@ -14,22 +13,6 @@ import './vocabulary.css'
 
 const filters = { all: 'All words', due: 'Due now', later: 'Upcoming' }
 const batch = 30
-
-function useToday() {
-  const [today, setToday] = useState(dayKey())
-  useEffect(() => {
-    const update = () => setToday(dayKey())
-    const now = new Date()
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-    const timer = window.setTimeout(update, midnight.getTime() - now.getTime() + 100)
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', update)
-    }
-  }, [today])
-  return today
-}
 
 function sourceKey(card: Card) {
   return card.book ? 'book:' + card.book.id : 'lookup:' + card.title
@@ -54,7 +37,7 @@ function exportWords(cards: Card[], json: boolean) {
     'leaf-vocabulary.md', 'text/markdown;charset=utf-8')
 }
 
-export function Vocabulary({runtime}: {runtime: Runtime}) {
+export function Vocabulary({runtime, today}: {runtime: Runtime; today: string}) {
   const { store } = runtime
   const [query, setQuery] = useState('')
   const [source, setSource] = useState('')
@@ -64,7 +47,6 @@ export function Vocabulary({runtime}: {runtime: Runtime}) {
   const [error, setError] = useState('')
   const [dialog, show] = useReaderDialog<Card[]>(runtime)
   const search = useRef<HTMLInputElement>(null)
-  const today = useToday()
   const cards = publicCards(store)
   const sources = sourcesFor(cards)
   const matches = searchFor(query)

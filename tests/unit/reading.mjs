@@ -61,6 +61,7 @@ const sessions = [
   { day: '2026-03-12', seconds: 100 },
   { day: '2021-02-10', seconds: 120, bookId: 'a' },
   { day: '2026-03-10', seconds: -300 },
+  { day: '2026-02-30', seconds: 10000, bookId: 'a' },
 ];
 const history = readingHistory(sessions, now);
 assert.equal(history.streak, 2);
