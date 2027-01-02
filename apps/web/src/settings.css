@@ -11,7 +11,7 @@
   font-size: 13px;
   border: 1px solid var(--line);
 }
-.preferences button:disabled, .restore-review button:disabled { opacity: .65; cursor: wait; }
+.preferences button:disabled, .preferences button[aria-disabled=true], .restore-review button:disabled { opacity: .65; cursor: wait; }
 .reading-prefs {
   padding: clamp(22px, 3vw, 38px);
   border-radius: 20px;

@@ -29,6 +29,11 @@ function Review({ dialog, done }: { dialog: ReaderDialog<RestorePlan>; done: () 
     }
   }, [modal, controller])
 
+  const alert = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    if (error) alert.current?.focus()
+  }, [error])
+
   async function restore() {
     if (busy) return
     setBusy(true)
@@ -55,7 +60,7 @@ function Review({ dialog, done }: { dialog: ReaderDialog<RestorePlan>; done: () 
     </dl>
     <label><input type="checkbox" checked={preferences} disabled={busy}
       onChange={event => setPreferences(event.target.checked)} />Use settings and daily goal from this backup</label>
-    {error && <p role="alert">{error}</p>}
+    {error && <p tabIndex={-1} ref={alert} role="alert">{error}</p>}
     <div className="pref-actions">
       <button ref={cancel} disabled={busy} onClick={() => modal.close()}>Cancel</button>
       <button className="primary" disabled={busy} onClick={restore}>{busy ? 'Restoring…' : 'Merge backup'}</button>
@@ -66,6 +71,7 @@ function Review({ dialog, done }: { dialog: ReaderDialog<RestorePlan>; done: () 
 export function Backup({ runtime, onRestore }: { runtime: Runtime; onRestore: () => void }) {
   const [dialog, show] = useReaderDialog<RestorePlan>(runtime)
   const picker = useRef<HTMLInputElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -81,6 +87,8 @@ export function Backup({ runtime, onRestore }: { runtime: Runtime; onRestore: ()
         setStatus('')
         // Do not replace another dialog if the user left while reading the ZIP.
         if (!picker.current || document.querySelector('dialog[open]')) return
+        // Restore focus after the file picker so Back and Escape return to this control.
+        trigger.current?.focus({ preventScroll: true })
         show('Review backup', plan)
       } else {
         await runtime.settings.exportLibrary()
@@ -99,7 +107,9 @@ export function Backup({ runtime, onRestore }: { runtime: Runtime; onRestore: ()
     <p><strong>Private Library is excluded.</strong> Download offline catalogue copies again after restoring.</p>
     <div className="pref-actions">
       <button className="primary" disabled={busy} onClick={() => run()}><Download />Export full backup</button>
-      <button disabled={busy} onClick={() => picker.current?.click()}><Upload />Restore backup</button>
+      <button ref={trigger} aria-disabled={busy} onClick={() => { if (!busy) picker.current?.click() }}>
+        <Upload />Restore backup
+      </button>
       <input type="file" ref={picker} hidden accept=".zip,application/zip" onChange={event => {
         const file = event.target.files?.[0]
         event.target.value = ''
@@ -109,7 +119,7 @@ export function Backup({ runtime, onRestore }: { runtime: Runtime; onRestore: ()
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     {dialog && createPortal(<Review dialog={dialog} done={() => {
-      setStatus('Backup restored. Your library is up to date.')
+      setStatus('Backup restored.')
       onRestore()
     }} />, dialog.host)}
   </section>

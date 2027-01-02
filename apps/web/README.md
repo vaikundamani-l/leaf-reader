@@ -37,11 +37,13 @@ The [review tests](tests/study.test.mjs) also run separately with `npm run test:
 
 The [Insights browser checks](tests/insights.mjs) compare the chart and table, exercise both goal entry points and simulate an interrupted save. They also verify local midnight rollover and the effect of a private transfer and restore on reading time.
 
+The [Settings checks](tests/settings.mjs) export a classic ZIP and restore it into a second, empty browser profile while offline. They check the original bytes and bookmark, invalid files, duplicate detection, stale library writes, private conflicts and the choice to keep local preferences. Chromium simulates install events and storage permission responses.
+
 For an exact release comparison, stage an unmodified release checkout separately with `npm run stage` and set `LEAF_CLASSIC_DIR` to that checkout's absolute `_site` path before the web test. The default uses the classic entry from this branch.
 
 ## Boundaries
 
-- React owns the shell, responsive navigation, import choices, shelf, grid/list, featured books, collections, Notebook, Vocabulary, Reading Insights, daily goals and search across saved material. The small TypeScript contract in [runtime.ts](src/runtime.ts) exposes the ordinary shelf. The search reads existing records on demand. No private index is built.
+- React owns the shell, responsive navigation, import choices, shelf, grid/list, featured books, collections, Notebook, Vocabulary, Reading Insights, daily goals, Settings and search across saved material. The small TypeScript contract in [runtime.ts](src/runtime.ts) exposes the ordinary shelf. The search reads existing records on demand. No private index is built.
 - The [collection editor](src/CollectionDialog.tsx) renders inside the common dialog. Both interfaces share [membership operations](../../src/library/collections.js). A book can be in one collection at a time. Removing a collection clears the membership fields and keeps the books.
 - [Notebook](src/Notebook.tsx) reads annotations for ordinary books only. It shows 30 results at a time and exports all matching saved entries. Drafts remain in memory while filtering and are discarded when leaving Notebook. PDF page bookmarks stay in the PDF reader.
 - [Vocabulary](src/Vocabulary.tsx) searches saved words, meanings, source books and notes. **Practice** and **Export** use the entire filtered list, including cards beyond the first 30. A word with a book ID must resolve to that ordinary book. A legacy title must identify one ordinary book. Ambiguous and missing sources are left in storage and excluded from the view. Unsourced, Dictionary and Translation lookups can stand alone.
@@ -52,6 +54,16 @@ For an exact release comparison, stage an unmodified release checkout separately
 - The Vite plugin reuses the classic reader and dialog markup, stages only the static site's public file list and fingerprints the offline shell. The two obsolete EPUB.js unload registrations are removed only in the alpha output. The reader still disposes of the rendition explicitly. Recheck this adaptation if the vendor file changes.
 - Use `npm run sync:offline` at the root after changing shared assets. Test both entries. The app keeps database version 1 and the established backup format. New storage code must preserve the vault revision checks and avoid copying private data to the public shelf.
 
+## Settings and backups
+
+[Settings](src/Settings.tsx) opens the existing appearance dialog and the React daily goal editor. **View offline books** shows imports and catalogue books saved on this device. Storage estimates include caches. The browser decides whether to grant persistent storage.
+
+**Export full backup** downloads an unencrypted `leaf-backup.zip` for the ordinary library. Keep it in a safe place. It includes imported files, catalogue progress, annotations, vocabulary, reading sessions and preferences. Private Library and downloaded catalogue files are excluded. Catalogue copies can be downloaded again. The existing 350 MiB unpacked archive limit applies.
+
+**Restore backup** opens a [review dialog](src/Backup.tsx). Check the new and matching imports and the counts of new entries. Clear **Use settings and daily goal from this backup** to keep your preferences. Cancel or go back to leave the library unchanged. **Merge backup** keeps existing imports, matches IDs and file hashes, and fills missing catalogue state. A file referencing an ID currently in Private Library is rejected. If another tab has moved a book or restored a backup, reload before retrying.
+
+The [shared restore code](../../src/storage/backup.js) stages new files in memory, then writes them together with metadata and a new shelf revision in one IndexedDB transaction. Large restores still need memory and free storage on the device.
+
 ## Release status
 
-The alpha has no production deployment. Remaining work includes migrating Settings and backup controls, measuring EPUB engine alternatives with Tamil books, accessibility and physical-device testing, and a release and rollback rehearsal. Keep the live app on 2.1 during these checks.
+The alpha has no production deployment. Remaining work includes measuring EPUB engine alternatives with Tamil books, accessibility and physical-device testing, and a release and rollback rehearsal. Keep the live app on 2.1 during these checks.

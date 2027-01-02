@@ -151,3 +151,14 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Review new imports, matching files, notes, words and sessions before merging. Choose whether to apply the backup’s preferences. Reuse the existing dialog for keyboard, Escape and browser history.
 - TypeScript and the web build passed. The existing offline browser suite passed against the separately staged 2.1 release. Inspected light and dark Chromium layouts and checked widths from 320 to 1440 px. The [shared operations CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53233840834) passed.
 - Next exercise the ZIP download and restore path in a separate browser profile, confirm private data exclusion and repeat both suites.
+
+## 12c · Offline restore and private isolation
+
+- Both full suites passed. Exported a real 2.1 ZIP before the upgrade, then restored it in another browser profile offline. The book bytes, favorite, bookmark and position survived reload. Repeating the import produced no duplicates. Verified keeping local settings and applying the backup’s preferences.
+- Checked Back, focus return, failed writes and retry, stale-tab export refusal, invalid ZIPs, missing files and offline catalogue filtering. The ordinary ZIP excluded the private book, notes and words. Restoring an old ZIP that referenced the private book was blocked.
+- The [React migration checks](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53234163730) passed. [Settings and backup guide](../apps/web/README.md#settings-and-backups). Installation events and storage permissions were simulated in Chromium. Physical phones, screen readers and memory limits on very large restores still need testing. The database and ZIP format are unchanged. No production deployment.
+
+## Resume here · 13
+
+1. Benchmark the existing EPUB engine on `v3-react`. Read [the benchmark](../scripts/benchmark.cjs), [engine](../src/reader/engine.js), [navigation](../src/reader/navigation.js) and [reopen cache](../src/reader/reopen.js). Use isolated profiles and the large Tamil EPUBs. Capture first open, repeat opens, navigation, reflow, memory where measurable and offline behavior for the React build and 2.1.
+2. Compare improvements against those measurements. Preserve Tamil rendering, stable locations and bookmarks, Classic and RealBook gestures, private isolation and existing ZIP compatibility. Run both suites, save results and check branch CI. Keep main and production unchanged.

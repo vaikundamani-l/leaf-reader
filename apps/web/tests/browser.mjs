@@ -1,3 +1,4 @@
+import { classicBackup, checkPrivateBackup, checkRestore } from './settings.mjs'
 import { checkNotebook, checkPrivateExports } from './notebook.mjs'
 import { saveLookup, seedWords, checkVocabulary, checkPrivateWords } from './vocabulary.mjs'
 import { seedHistory, checkInsights, checkPrivateHistory, checkCalendar } from './insights.mjs'
@@ -62,7 +63,7 @@ const leave = async () => {
   await at('#close-reader').click()
   await at('#reader').waitFor({state: 'hidden'})
 }
-const readStored = () => page.evaluate(async () => {
+const readStored = (target = page) => target.evaluate(async () => {
   const {get} = await import('./src/storage/database.js')
   const data = await get('meta')
   const entry = data.books.find(book => book.title === 'Tamil Sample')
@@ -101,6 +102,7 @@ try {
   assert.equal(before.cfi, before.bookmark)
   console.log('PASS classic shelf seeded with real Tamil text, position, bookmark and favorite')
 
+  const backup = await classicBackup(page)
   await seedWords(page, before.id)
   await seedHistory(page, before.id)
   react = true
@@ -263,11 +265,13 @@ try {
   assert.ok(!(await at('.journal').innerText()).includes('Tamil Sample'))
   await checkPrivateExports(page, before.id)
   await checkPrivateHistory({page, at, button, before})
+  await checkPrivateBackup(page, backup, before.id)
   await checkPrivateWords({ page, button, at, passwords })
   await button('Settings').click()
   await button('Export full backup').waitFor()
   console.log('PASS filters, view changes, favorites, encrypted move, offline unlock, lock, notebook and backup UI')
   await checkCalendar({page, button, at})
+  await checkRestore({browser, url, backup, before, readStored})
   assert.deepEqual(errors, [])
 } catch (error) {
   console.error((await at('body').innerText()).slice(0, 440), errors.slice(0,3))
