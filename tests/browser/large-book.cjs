@@ -12,6 +12,17 @@ async function runLargeBookTest() {
     console.log('Testing opening 24MB Tamil Bhagavad Gita (Children-friendly)...');
     const t0 = Date.now();
     await evaluate(`
+      const assets = new Map();
+      const { createObjectURL, revokeObjectURL } = URL;
+      URL.createObjectURL = file => {
+        const url = createObjectURL.call(URL, file);
+        assets.set(url, file.size);
+        return url;
+      };
+      URL.revokeObjectURL = url => {
+        assets.delete(url);
+        return revokeObjectURL.call(URL, url);
+      };
       const gita = Array.from(document.querySelectorAll('#books article.book')).find(el => el.textContent.includes('கீதை') || el.textContent.includes('Gita'));
       if (gita) gita.querySelector('button.book-open').click();
     `);
@@ -30,6 +41,9 @@ async function runLargeBookTest() {
     const duration = ((Date.now() - t0) / 1000).toFixed(1);
     assert.ok(opened, 'Bhagavad Gita should open and render position');
     console.log(`✓ PASS: 24MB Tamil Bhagavad Gita opened and rendered in ${duration}s!`);
+
+    const coverBytes = await evaluate('[...assets.values()].reduce((sum, size) => sum + size, 0)');
+    assert.ok(coverBytes > 0 && coverBytes < 4 * 1024 * 1024, 'Opening the cover must not unpack all illustrations');
 
     // Test chapter navigation in book
     await evaluate('document.getElementById("next").click()');
@@ -208,7 +222,8 @@ async function runLargeBookTest() {
     // Close reader
     await evaluate('document.getElementById("close-reader").click()');
     await new Promise(r => setTimeout(r, 500));
-    console.log('✓ PASS: Reader closed cleanly');
+    assert.equal(await evaluate('assets.size'), 0, 'Book and stylesheet URLs should be released after close');
+    console.log('✓ PASS: Reader closed cleanly and released its assets');
 
     assert.equal(consoleErrors.length, 0, 'No console errors expected during large EPUB reading');
     console.log('ALL LARGE EPUB PERFORMANCE & STABILITY TESTS PASSED!\n');

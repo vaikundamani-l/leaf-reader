@@ -1,4 +1,5 @@
 import { audioFormat, fixedFormat } from '../shared/media.js';
+import { deferIllustrations, disposeEpub } from './epub.js';
 import { loadReader } from '../shared/formats.js';
 import { sanitizeDocument } from './content.js';
 import { displayWithResumeRecovery, prepareBookChapters, restoreBookLocations } from './navigation.js';
@@ -42,7 +43,7 @@ export function createReader({
         oldRendition?.destroy();
       } catch {}
       try {
-        oldBook?.destroy();
+        disposeEpub(oldBook);
       } catch {}
     };
     if (pending) pending.then(dispose, dispose);
@@ -98,7 +99,10 @@ export function createReader({
       }
       const ePub = renderer;
       const openedBook = ePub(data);
+      deferIllustrations(openedBook);
       session.book = openedBook;
+      // If closed during unpacking, let outstanding asset URLs settle before disposal.
+      session.firstDisplay = openedBook.opened;
       await openedBook.ready;
       if (!active()) return;
 
@@ -205,6 +209,9 @@ export function createReader({
             else setTimeout(resolve, 32);
           });
           if (!active()) return;
+          // The epub.js queue already yields to a frame between sections.
+          // Skip its additional 100 ms timer while keeping the same CFI spacing.
+          openedBook.locations.pause = 0;
           await openedBook.locations.generate(600);
         }
         if (!active()) return;

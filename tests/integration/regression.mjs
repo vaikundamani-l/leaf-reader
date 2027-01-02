@@ -80,6 +80,7 @@ const target = {
   annotations: [], sessions: [], vocabulary: [], prefs: { font: 'Georgia' }, epoch: 'original',
 };
 const old = structuredClone(target);
+const readerPreferences = target.prefs;
 const linked = { ...data, vocabulary: [
   ...data.vocabulary, { id: 'w', word: 'test', definition: 'check', bookId: 'backup', book: 'Local copy' },
 ] };
@@ -109,6 +110,7 @@ assert.throws(() => prepareRestore(target, {
 const approved = prepareRestore(target, linked, archive, async () => {});
 await approved.restore(false);
 assert.equal(target.prefs.font, 'Georgia');
+assert.equal(target.prefs, readerPreferences);
 assert.equal(target.books[1].progress, 42);
 assert.equal(target.annotations[0].bookId, 'existing');
 assert.equal(target.sessions[0].bookId, 'existing');

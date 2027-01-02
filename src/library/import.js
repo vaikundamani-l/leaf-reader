@@ -1,3 +1,4 @@
+import { disposeEpub } from '../reader/epub.js';
 import { loadReader } from '../shared/formats.js';
 import { $, btn, el, icon } from '../shared/dom.js';
 import { toast } from '../shared/feedback.js';
@@ -33,7 +34,7 @@ async function epubDetails(bytes) {
       }
     } catch { /* A missing cover does not prevent reading. */ }
     return { title: m.title, author: m.creator, language: m.language, publisher: m.publisher, cover };
-  } finally { book.destroy(); }
+  } finally { disposeEpub(book); }
 }
 
 async function prepare(file, files, store) {

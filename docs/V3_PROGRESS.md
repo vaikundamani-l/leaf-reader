@@ -168,3 +168,10 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Added a repeatable benchmark for staged static builds. Each book uses a fresh Chromium profile on a loopback server. Measure first display and page index, two reopens, offline reload after Save offline, Next and a resize from 800 to 390 px. Collect post-GC JS and buffer sizes separately from live object URLs.
 - Initial Chromium 158 run against 2.1 at e82f8f1 and React at c212fce preserved 495 and 564 pages. On React the illustrated Gita took 484 ms to show and 5,491 ms to finish indexing. After three closes both builds retained 69 URLs representing 69.4 MiB of blobs. The legal guide uses one long XHTML document and took 3,801 ms to show on React.
 - Next release book-owned URLs on dispose, limit eager image decoding and measure indexing changes. Check navigation, private isolation, offline reopens and both full suites. Keep the reference builds separate for repeated comparisons.
+
+## 13b · EPUB asset lifecycle and layout
+
+- Defer raster illustrations until section serialization in supported multi-section EPUBs. Keep CSS and fonts available before layout and use the original loader for image-dependent stylesheets. Release the archive’s blob URLs and rewritten CSS URLs at close and after metadata extraction. The vendored library is unchanged.
+- Removed the fixed 100 ms delay per section from EPUB.js location indexing. Its queue still yields between sections and uses the same 600-character spacing. Avoided expensive zero-width layout of hidden frames after profiling the Tamil guide. Kept the preferences object used by swipe controls when restoring a ZIP.
+- Navigation, deferred-asset and restore tests passed. Early measurements confirmed that no tracked URLs remained after closing either book. Added real-browser assertions on illustration bytes and cleanup. The [baseline CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53247172225) passed.
+- Next finish the repeated measurements, run both full suites and record the results before handing off.

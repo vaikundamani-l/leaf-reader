@@ -221,7 +221,9 @@ export function prepareRestore(store, data, z, save = commit) {
     if (includePreferences) restorePreferences(prefs, data.prefs);
     const next = { ...records, prefs, epoch: uid() };
     await save([['shelf:epoch', epoch]], [...writes, ['meta', next], ['shelf:epoch', next.epoch]]);
-    Object.assign(store, next);
+    // Page-turn controls retain the original preferences object.
+    Object.assign(store.prefs, prefs);
+    Object.assign(store, records, { epoch: next.epoch });
     store.reopen?.clear();
   }
   return { summary, restore };
