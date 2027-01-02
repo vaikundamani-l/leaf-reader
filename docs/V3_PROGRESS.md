@@ -261,3 +261,15 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Pixel 7 and iPhone 15 browser profiles passed Import, Web Reader dismissal, Classic to RealBook, spine tap without a page turn, return to Classic and shelf exit. Ran the desktop keyboard and separate touch regression in Chromium 158, Firefox 146 and WebKit 26. The root Classic and RealBook gesture test passed. Screen readers, physical phones and WebKit interactions inside chapter text still require manual confirmation.
 - [PDF and storage CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53280355919) passed. Two local Chromium benchmark rounds kept 495 and 564 locations for the illustrated Tamil Gita and legal guide through reopens and offline reload. Each close sample had zero tracked asset URLs. Ordinary archives can remain in the existing bounded reopen cache.
 - Next confirm the final full suites and CI with the spine control, then continue to Phase 17 beta checks.
+
+## 15 and 16 · Verification
+
+- Both complete local suites passed after the spine fix. The root suite covered private lock and restore, Web Reader, all 195 catalogue books, large Tamil EPUBs and gesture regression. The web suite passed seven unit tests, TypeScript, the production build and browser checks including an offline upgrade from a separately staged 2.1 release and a 500-page PDF. Static staging produced 295 public files. [GitHub Actions for the combined changes](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53281141982) passed.
+- The keyboard and touch tests passed on three browser engines. Automated accessibility checks on the shelf, drawer, Notebook, Web Reader, Classic and RealBook reported no violations in the sampled light and dark states. This is an engineering review. Physical devices, assistive technology and an independent security review are outside these automated results.
+- No changes to the database schema, vault format, 2.1 backup format, main or production.
+
+## Resume here · Phase 17 beta checks
+
+1. Read this log, check the branch and working tree, and continue on `v3-react`. Use a disposable origin and test books for beta validation. Rehearse installation, offline updates, recovery and rollback to a staged 2.1 copy. Verify progress and private isolation before and after restoring a public ZIP.
+2. Check physical Android and iPhone devices, including TalkBack and VoiceOver, system text scaling, portrait and landscape, fullscreen return, and touch actions inside sandboxed chapters. In WebKit specifically check selection, link navigation and swipes that start on text. Confirm the spine button and page controls remain available. Include large scanned PDFs in device memory checks.
+3. Record results and any blockers in this log. Rerun both suites and branch CI after fixes. Keep release and deployment for a separately approved Phase 18.
