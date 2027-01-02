@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import JSZip from '../../vendor/jszip.min.js';
 import { createReader } from '../../src/reader/engine.js';
 import { restorePreferences } from '../../src/settings/preferences.js';
-import { exportBackup, readBackup, mergeBackup } from '../../src/storage/backup.js';
+import { exportBackup, readBackup, mergeBackup, prepareRestore } from '../../src/storage/backup.js';
 import { catalogue } from '../../src/library/catalogue.js';
 
 const sample = catalogue[0];
@@ -73,6 +73,53 @@ restorePreferences(store.prefs, { font: 'evil', customBg: 'url(x)', size: NaN })
 assert.equal(store.prefs.font, 'Arial');
 assert.equal(store.prefs.customBg, '#123456');
 assert.equal(store.prefs.size, 32);
+// The Settings review must count only new records. A failed commit must leave
+// catalogue state, local preferences and all book associations untouched.
+const target = {
+  books: [{ id: 'existing', hash: 'same', title: 'Renamed' }, { ...sample }],
+  annotations: [], sessions: [], vocabulary: [], prefs: { font: 'Georgia' }, epoch: 'original',
+};
+const old = structuredClone(target);
+const linked = { ...data, vocabulary: [
+  ...data.vocabulary, { id: 'w', word: 'test', definition: 'check', bookId: 'backup', book: 'Local copy' },
+] };
+const failed = prepareRestore(target, linked, archive, async (checks, changes) => {
+  assert.deepEqual(checks, [['shelf:epoch', 'original']]);
+  assert.deepEqual(changes.map(([key]) => key), ['new', 'meta', 'shelf:epoch']);
+  assert.deepEqual(new Uint8Array(changes[0][1]), bytes);
+  assert.equal(changes[1][1].epoch, changes[2][1]);
+  assert.equal(changes[1][1].prefs.font, 'Arial');
+  throw Error('storage full');
+});
+assert.deepEqual(failed.summary, { imports: 1, duplicates: 1, annotations: 1, words: 2, sessions: 1 });
+assert.deepEqual(target, old);
+await assert.rejects(failed.restore(), /storage full/);
+assert.deepEqual(target, old);
+await assert.rejects(failed.restore(true, AbortSignal.abort()), { name: 'AbortError' });
+assert.deepEqual(target, old);
+for (const id of ['backup', 'new']) {
+  assert.throws(() => prepareRestore({ ...target, omitted: [id] }, linked, archive), /private books/);
+}
+assert.throws(() => prepareRestore({ ...target, omitted: ['hidden'] }, {
+  ...linked, vocabulary: [{ ...linked.vocabulary[1], bookId: 'hidden' }],
+}, archive), /private books/);
+assert.throws(() => prepareRestore(target, {
+  ...linked, books: [{ id: 'existing', hash: 'different' }],
+}, archive), /different book/);
+const approved = prepareRestore(target, linked, archive, async () => {});
+await approved.restore(false);
+assert.equal(target.prefs.font, 'Georgia');
+assert.equal(target.books[1].progress, 42);
+assert.equal(target.annotations[0].bookId, 'existing');
+assert.equal(target.sessions[0].bookId, 'existing');
+assert.equal(target.vocabulary[1].bookId, 'existing');
+assert.equal(target.vocabulary[1].book, 'Renamed');
+assert.deepEqual(prepareRestore(target, linked, archive).summary, {
+  imports: 0, duplicates: 2, annotations: 0, words: 0, sessions: 0,
+});
+await assert.rejects(approved.restore(), /library changed/);
+console.log('PASS backup preview, atomic write failure, cancellation, private conflicts and remapped words');
+
 archive.remove('books/new.epub');
 await assert.rejects(readBackup(archive), /missing a book/);
 console.log('PASS ZIP round trip, duplicate imports, preference validation and missing files');

@@ -134,7 +134,13 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Both full test suites passed. The React suite included seven unit tests, TypeScript, a production build and an offline upgrade from a separately staged 2.1 release. Checked Chromium layouts from 320 to 1440 px with no horizontal overflow. Physical phone and screen reader checks remain open.
 - The [Insights migration CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53231597809) passed. See [the web README](../apps/web/README.md) for calendar and goal behavior. The alpha still uses the existing database and backup format. No production deployment.
 
-## Resume here · 12
+## Plan after 11
 
 1. Migrate Settings and backup controls to React on `v3-react`. Read [the Settings controller](../src/settings/page.js), [preferences](../src/settings/preferences.js), [backup operations](../src/storage/backup.js) and [the goal editor](../apps/web/src/GoalEditor.tsx) first. Preserve installation, appearance, daily goals, offline books, storage estimates, persistent storage and ZIP export and restore.
 2. Check 2.1 backup compatibility, duplicate detection, invalid archive handling, private exclusion, mobile layout and offline reload. Run both suites, update this checkpoint and verify branch CI. Keep main and production unchanged.
+
+## 12a · Backup and Settings operations
+
+- Both interfaces can now share the installation prompt, appearance controls, storage requests and ZIP operations. Previewing a restore leaves the shelf untouched. A single IndexedDB transaction writes the new book files, metadata and shelf revision together. A failed restore leaves the live records unchanged.
+- Match imports by ID or file hash and remap vocabulary along with notes and sessions. Reject conflicts with private IDs and check the shelf revision before downloading a backup. The ZIP manifest still uses version 1.
+- The core suite and extended restore regression tests passed, including failed writes, cancellation, duplicate imports and private conflicts. Verified the staged 2.1 app sources and offline worker against main. Next build the React Settings screen and exercise it with real ZIP downloads offline.

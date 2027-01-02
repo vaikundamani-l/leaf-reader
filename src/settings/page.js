@@ -1,7 +1,7 @@
 import { loadZip } from '../shared/formats.js';
 import { btn, download, el } from '../shared/dom.js';
 import { safe, toast } from '../shared/feedback.js';
-import { storageSummary } from '../storage/database.js';
+import { commit, storageSummary } from '../storage/database.js';
 
 async function backupTools() {
   return Promise.all([loadZip(), import('../storage/backup.js')]);
@@ -9,9 +9,10 @@ async function backupTools() {
 
 export function createSettings({ app, insights, library, render, store, styles }) {
   let deferredInstallPrompt = null;
+  let installedHere = false;
 
   const isInstalledApp = () =>
-    matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    installedHere || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
@@ -21,9 +22,60 @@ export function createSettings({ app, insights, library, render, store, styles }
 
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
+    installedHere = true;
     toast('Leaf Reader installed.');
     if (app.view === 'settings') render();
   });
+
+  async function install() {
+    if (deferredInstallPrompt) {
+      const prompt = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      await prompt.prompt();
+      await prompt.userChoice;
+      render();
+      return;
+    }
+    return /iphone|ipad|ipod/i.test(navigator.userAgent)
+      ? 'In Safari, tap Share, then Add to Home Screen.'
+      : 'Open your browser menu and choose Install app or Add to Home screen.';
+  }
+
+  async function exportLibrary() {
+    const epoch = store.epoch;
+    const [Zip, { exportBackup }] = await backupTools();
+    const blob = await exportBackup(store, new Zip());
+    // A private transfer in another tab can finish while the ZIP is being built.
+    await commit([['shelf:epoch', epoch]], []);
+    download(blob, 'leaf-backup.zip', 'application/zip');
+  }
+
+  async function reviewBackup(file) {
+    const [Zip, { readBackup, prepareRestore }] = await backupTools();
+    let archive;
+    try {
+      archive = await Zip.loadAsync(file);
+    } catch {
+      throw Error('Could not open this file. Choose a Leaf Reader ZIP backup.');
+    }
+    const data = await readBackup(archive);
+    const plan = prepareRestore(store, data, archive);
+    return {
+      summary: plan.summary,
+      async restore(includePreferences, signal) {
+        await plan.restore(includePreferences, signal);
+        styles.resetAppearance();
+        render();
+      },
+    };
+  }
+
+  const settings = {
+    appearance: styles?.appearance,
+    isInstalledApp, install, exportLibrary, reviewBackup,
+    estimate: () => storageSummary(navigator.storage),
+    persist: async () => Boolean(await navigator.storage?.persist?.()),
+  };
 
   function settingsPage(c, editGoal = insights.goalEditor) {
     c.append(
@@ -76,19 +128,8 @@ export function createSettings({ app, insights, library, render, store, styles }
         btn(
           'Install app',
           safe(async () => {
-            if (deferredInstallPrompt) {
-              deferredInstallPrompt.prompt();
-              await deferredInstallPrompt.userChoice;
-              deferredInstallPrompt = null;
-              render();
-              return;
-            }
-            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-            toast(
-              isIOS
-                ? 'In Safari, tap Share, then Add to Home Screen.'
-                : 'Open your browser menu and choose Install app or Add to Home screen.'
-            );
+            const hint = await install();
+            if (hint) toast(hint);
           }),
           'primary'
         )
@@ -108,10 +149,7 @@ export function createSettings({ app, insights, library, render, store, styles }
         safe(async () => {
           toast('Preparing backup…');
 
-          const [Zip, { exportBackup }] = await backupTools();
-          const blob = await exportBackup(store, new Zip());
-
-          download(blob, 'leaf-backup.zip', 'application/zip');
+          await exportLibrary();
           toast('Backup ready');
         }),
         'primary'
@@ -126,20 +164,9 @@ export function createSettings({ app, insights, library, render, store, styles }
       const rawFile = file.files[0];
       if (!rawFile) return;
       file.value = '';
-      const [Zip, { readBackup, mergeBackup }] = await backupTools();
-      const z = await Zip.loadAsync(rawFile);
-
-      const data = await readBackup(z);
-
-      if (data.books.some(book => store.omitted.includes(book.id)))
-        throw Error('This backup includes private books. Move them back before restoring it.');
+      const plan = await reviewBackup(rawFile);
       if (!confirm('Merge this backup into your library? Existing records will be kept.')) return;
-
-      await mergeBackup(store, data, z);
-      await store.save();
-      styles.resetAppearance();
-
-      render();
+      await plan.restore(true);
       toast('Backup restored');
     });
 
@@ -160,7 +187,7 @@ export function createSettings({ app, insights, library, render, store, styles }
         'Request persistent storage',
         safe(async () =>
           toast(
-            (await navigator.storage?.persist?.())
+            (await settings.persist())
               ? 'Persistent storage enabled.'
               : 'Your browser manages storage automatically. Keep regular backups.'
           )
@@ -173,7 +200,7 @@ export function createSettings({ app, insights, library, render, store, styles }
     const status = el('p', 'Checking browser storage…');
     status.setAttribute('role', 'status');
     const refreshStorage = async () => {
-      const summary = await storageSummary(navigator.storage);
+      const summary = await settings.estimate();
       const mb = bytes => (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
       status.textContent = summary
         ? mb(summary.usage) + ' used · ' + mb(summary.available) + ' estimated available'
@@ -191,5 +218,5 @@ export function createSettings({ app, insights, library, render, store, styles }
     c.append(storageCard);
     refreshStorage();
   }
-  return { settingsPage };
+  return { settingsPage, settings };
 }

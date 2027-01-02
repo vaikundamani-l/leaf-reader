@@ -87,13 +87,13 @@ export async function start({ draw, offline = true } = {}) {
   const library = createLibrary({ app, bookMenu, render, router, store, privateLibrary });
   const imports = bindImports({ render, store, router, web, managed: Boolean(draw) });
   const insights = createInsights({ render, router, store });
-  const { settingsPage } = createSettings({ app, insights, library, render, store, styles });
+  const { settingsPage, settings } = createSettings({ app, insights, library, render, store, styles });
   const { savedPage } = createNotebook({ app, render, router, store });
 
   function render() {
     const pages = { app, store, library, insights, savedPage, settingsPage };
     if (draw) {
-      draw({ ...pages, imports, router, bookMenu, privateLibrary, web, render });
+      draw({ ...pages, imports, router, bookMenu, privateLibrary, web, settings, render });
     } else renderLayout(pages);
   }
 
