@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { withStaleShelf } from './staleShelf.mjs'
 
 // Populate the disposable 2.1 library before its worker is upgraded. Keep
 // the real book ID and location, with deterministic time spans for the charts.
@@ -71,6 +72,16 @@ export async function checkInsights({page, at, button, changeSize, opened, leave
   assert.match(await at('.rail .daily').innerText(), /10 of 20 min/)
   await button('Edit goal').click()
   await button('10 min').click()
+  await withStaleShelf(page, async () => {
+    await button('Save goal').click()
+    await at('.goal-form [role=alert]').waitFor()
+    assert.equal(await goal.inputValue(), '10')
+    assert.ok(await goal.evaluate(node => node === document.activeElement))
+    assert.equal(await page.evaluate(async () => {
+      const {get} = await import('./src/storage/database.js')
+      return (await get('meta')).prefs.goal
+    }), 20)
+  })
   await button('Save goal').click()
   await closeFinished(page)
   assert.equal(await at('.reading-target h2').innerText(), 'Daily goal reached')
@@ -93,6 +104,7 @@ export async function checkInsights({page, at, button, changeSize, opened, leave
   await button('Save goal').click()
   await closeFinished(page)
   await button('Daily goal · 20 min').waitFor()
+  assert.ok(await button('Daily goal · 20 min').evaluate(node => node === document.activeElement))
   await button('Open navigation').click()
   await at('.drawer .daily').click()
   await target.waitFor()

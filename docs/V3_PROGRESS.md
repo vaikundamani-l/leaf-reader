@@ -127,3 +127,14 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Replaced the React app's controller-rendered Insights view with daily progress, summary counts, selectable 14-day, 8-week and 6-month charts and tables, and a ranked list that reopens each book. The sidebar, Settings shortcut and Insights now use the same saved goal. The other Settings controls remain on the classic controller.
 - The full root suite passed. The built React browser test against the staged 2.1 release passed offline. Verified chart keyboard movement, table values, validation, reload, per-book return focus, private transfer and restore, local day rollover after visibility changes and empty history.
 - Next check failed saves in the browser, refine the short date labels and finish responsive and CI checks.
+
+## 11c · Verification and accessibility
+
+- Added a peak label and shortened weekly dates on small charts. Confirmed keyboard focus returns to the Settings goal button after saving. A simulated stale library write left the stored goal unchanged, focused the draft and allowed a successful retry.
+- Both full test suites passed. The React suite included seven unit tests, TypeScript, a production build and an offline upgrade from a separately staged 2.1 release. Checked Chromium layouts from 320 to 1440 px with no horizontal overflow. Physical phone and screen reader checks remain open.
+- The [Insights migration CI run](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53231597809) passed. See [the web README](../apps/web/README.md) for calendar and goal behavior. The alpha still uses the existing database and backup format. No production deployment.
+
+## Resume here · 12
+
+1. Migrate Settings and backup controls to React on `v3-react`. Read [the Settings controller](../src/settings/page.js), [preferences](../src/settings/preferences.js), [backup operations](../src/storage/backup.js) and [the goal editor](../apps/web/src/GoalEditor.tsx) first. Preserve installation, appearance, daily goals, offline books, storage estimates, persistent storage and ZIP export and restore.
+2. Check 2.1 backup compatibility, duplicate detection, invalid archive handling, private exclusion, mobile layout and offline reload. Run both suites, update this checkpoint and verify branch CI. Keep main and production unchanged.

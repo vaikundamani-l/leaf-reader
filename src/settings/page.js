@@ -55,7 +55,7 @@ export function createSettings({ app, insights, library, render, store, styles }
       ),
 
       btn('View offline books', library.showOffline),
-      btn('Daily goal · ' + store.prefs.goal + ' min', editGoal)
+      btn('Daily goal · ' + store.prefs.goal + ' min', editGoal, 'settings-goal')
     );
 
     c.append(localBooks);

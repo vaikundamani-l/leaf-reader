@@ -37,7 +37,10 @@ function Bars({ report, period }: { report: Report; period: Period }) {
   }
 
   return <>
-    <p className="activity-total"><strong>{duration(total)}</strong> over {windows[period]}</p>
+    <div className="activity-total">
+      <span><strong>{duration(total)}</strong> over {windows[period]}</span>
+      {peak > 0 && <span>Peak {duration(peak)}</span>}
+    </div>
     <div className={'activity-bars range-' + period} role="group" aria-label="Reading time by period">
       {data.map(({key, seconds, tick, full}, i) => {
         const label = full + ' · ' + duration(seconds)

@@ -74,8 +74,11 @@ function SettingsPanel({ runtime, editGoal }: { runtime: Runtime; editGoal: () =
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const host = ref.current!
+    // The native dialog returns focus before the controller redraws its buttons.
+    const restore = host.querySelector('.settings-goal:focus')
+    host.replaceChildren()
     runtime.settingsPage(host, editGoal)
-    return () => host.replaceChildren()
+    if (restore) host.querySelector<HTMLElement>('.settings-goal')?.focus({preventScroll:true})
   }, [runtime, editGoal])
   return <div ref={ref} id="content" />
 }

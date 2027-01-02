@@ -54,7 +54,7 @@
 .activity-heading > div { background: var(--paper); border-radius: 12px; border: 1px solid var(--line); }
 .activity-heading button { font-size: 13px; justify-content: center; min-height: 44px; }
 .activity-heading button[aria-pressed=true] { background: var(--tint); color: var(--green); font-weight: 650; }
-.activity-total { color: var(--muted); font-size: 14px; margin: 10px 0 18px; }
+.activity-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; justify-content: space-between; color: var(--muted); font-size: 14px; margin: 10px 0 18px; }
 .activity-total strong { font-size: 18px; color: var(--text); font-weight: 600; margin-right: 4px; }
 .activity-bars { position: relative; isolation: isolate; }
 .activity-bars::before {
@@ -124,16 +124,16 @@
 }
 @media (max-width: 700px) {
   .insights > h1 { display: block; margin: 6px 0 20px; }
-  .insights h2:not(.reading-target h2) { font-size: 21px; }
+  .activity h2, .reading-breakdown h2 { font-size: 21px; }
   .activity, .reading-breakdown { padding: 18px 14px; }
   .activity { padding-bottom: 8px; }
   .activity-heading > div { width: 100%; }
   .activity-heading button { flex: 1; padding-inline: 2px; }
   .activity-bars button { font-size: 11px; }
-  .range-weekly button > span:last-child { line-height: 15px; min-height: 32px; padding-top: 4px; }
-  .range-weekly::before { bottom: 32px; }
+  .range-weekly button > span:last-child { line-height: 15px; max-width: 4ch; min-height: 34px; padding-top: 4px; }
+  .range-weekly::before { bottom: 34px; }
   .bar-track { height: 110px; }
-  .activity-selection { font-size: 13px; }
+  .activity-selection, .activity-total { font-size: 13px; }
   .reading-breakdown .open-tile { gap: 10px; padding-inline: 0; font-size: 13px; }
   .breakdown-title strong { font-size: 16px; }
   .reading-numbers dt { font-size: 13px; gap: 6px; }

@@ -14,6 +14,9 @@ export function GoalEditor({ runtime, dialog }: Props) {
     input.current?.focus()
     input.current?.select()
   }, [])
+  useLayoutEffect(() => {
+    if (error) input.current?.focus()
+  }, [error])
 
   async function submit() {
     if (busy) return
