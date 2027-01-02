@@ -30,6 +30,15 @@ try {
   await focused('.skip-link')
   await key('Enter')
   await focused('[role=main]')
+  for (const width of [320, 360, 390, 535, 700, 768, 870]) {
+    await page.setViewportSize({width, height:720})
+    assert.ok(await page.evaluate(() => {
+      const targets = document.querySelectorAll('.hamburger, .layout-pick button, .tile-actions button, .cycle button')
+      return document.documentElement.scrollWidth <= innerWidth && document.querySelector('.find input').clientWidth >= 80 &&
+        Array.from(targets).every(node => node.offsetWidth >= 40 && node.offsetHeight >= 40)
+    }), 'Mobile shelf controls at ' + width)
+  }
+  await page.setViewportSize({width:1280,height:800})
   await at('.load-more').press('Enter')
   await focused('.tile:nth-child(25) .open-tile')
   await key('/')
@@ -88,8 +97,36 @@ try {
   }
   await at('#close-reader').press('Enter')
   await focused(opener)
+  await at('#theme-toggle').click()
+  await at('body.dark').waitFor()
+  await at('#files').setInputFiles({
+    name:'Tamil.txt', mimeType:'text/plain',
+    buffer:Buffer.from('தமிழ் கதைகள். அன்பும் கருணையும் கதையின் கருப்பொருளாகும்.\n\n'.repeat(65)),
+  })
+  await button('Open Tamil').click()
+  await at('#viewer iframe[title]').first().waitFor()
+  await at('#appearance').click()
+  await button('Large print').click()
+  await at('#dismiss').click()
+  await closed()
+  for (const columns of [1, 2]) {
+    if (columns === 2) {
+      await at('#realbook-toggle').click()
+      await at('#reader.realbook').waitFor()
+      await at('#realbook-toggle[aria-busy]').waitFor({state:'detached'})
+    }
+    await page.waitForFunction(expected => {
+      const frame = document.querySelector('#viewer iframe')
+      const body = frame?.contentDocument?.body
+      if (!body?.textContent.includes('தமிழ் கதைகள்')) return false
+      const style = frame.contentWindow.getComputedStyle(body)
+      // EPUB.js reserves a gutter on each page of a spread.
+      const width = parseFloat(style.columnWidth) * expected + (expected === 2 ? 2 * parseFloat(style.columnGap) : 0)
+      return style.fontSize === '24px' && Math.abs(width - document.querySelector('.reader-mount').clientWidth) <= 2
+    }, columns)
+  }
   assert.deepEqual(errors, [])
-  console.log('PASS', name, browser.version(), 'keyboard, navigation, import, EPUB frame, Classic and RealBook tools')
+  console.log('PASS', name, browser.version(), 'keyboard, navigation, import, EPUB frame, Classic and RealBook tools, mobile controls and Tamil large print')
 } catch (error) {
   console.error(name, await page.evaluate(() => document.activeElement.outerHTML.slice(0,120)), errors.slice(0,3))
   throw error

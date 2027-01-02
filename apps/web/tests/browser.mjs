@@ -115,7 +115,7 @@ try {
   await at('#realbook-toggle').click()
   await at('#reader.realbook').waitFor()
   await page.waitForFunction(() => document.querySelector('#viewer iframe')?.clientWidth > 0)
-  await at('#realbook-toggle').evaluate(node => node.click())
+  await at('#realbook-toggle:not([aria-busy])').evaluate(node => node.click())
   await at('#reader:not(.realbook)').waitFor()
   await leave()
   await button('Clear all').click()

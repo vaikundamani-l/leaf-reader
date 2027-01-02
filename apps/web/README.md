@@ -76,6 +76,10 @@ The [moving sheet](../../src/reader/leaf-curl.js) uses disposable canvases and r
 
 The [shared restore code](../../src/storage/backup.js) stages new files in memory, then writes them together with metadata and a new shelf revision in one IndexedDB transaction. Large restores still need memory and free storage on the device.
 
+## Accessibility checks
+
+After building, run `node apps/web/tests/accessibility.mjs` for the Chromium check included in the web suite. With matching Playwright browsers installed, repeat with `LEAF_BROWSER=firefox` or `LEAF_BROWSER=webkit`. Set `WEBKIT_BIN` for a custom WebKit launcher. The test exercises keyboard access and focus return, narrow shelf controls, reduced motion and large Tamil text in both reading modes. Real phones and assistive technology still need manual testing.
+
 ## Release status
 
 The alpha has no production deployment. Remaining work includes accessibility and physical-device testing, reliability checks, and a release and rollback rehearsal. Keep the live app on 2.1 during these checks.

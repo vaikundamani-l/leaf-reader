@@ -240,3 +240,10 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Reuse the private token for replacement history entries, clear the password form on dismissal and reset the bookmark tooltip on lock. Scoped Web Reader relay consent to the publisher when editing a URL. Reject oversized declared responses before streaming, keep the streamed byte limit, and restrict the app shell to local scripts.
 - The private browser test held a mock request until lock and observed cancellation with no public record. The Web Reader and core suites passed. The first Phase 15 CI run found that a simulated DOM node lacked focus support. The lifecycle test now models focus and asserts return to the main landmark.
 - Next verify the combined React build, large print and narrow layouts, PDF resource cleanup, storage recovery and the final suites.
+
+## 15b · Mobile controls and Tamil large print
+
+- Increased shelf targets to at least 40 CSS pixels on narrow or touch layouts. Fixed a shrinking navigation button in Firefox and WebKit. At 320 pixels the search field grew from 63 to 88 pixels. Inspected the shelf, appearance panel and reading modes. No horizontal overflow in the Chromium shelf check across 11 widths from 320 to 1440.
+- The keyboard and layout test passed in Chromium, Firefox and WebKit. It checks large Tamil text at 24 pixels, one Classic page and two RealBook pages on a 320-pixel viewport. Sampled light and dark views passed automated axe checks. These checks do not replace screen reader or phone testing.
+- The previous branch run exposed a conflict between EPUB.js chapter paths and a blanket ban on base URLs. Restricted base URLs to the same origin and made the upgrade test wait for RealBook layout to finish. Core checks and the offline browser suite against the original 2.1 build passed.
+- Next check resource use on long PDFs, storage reconnection, offline cache boundaries, both complete suites and branch CI.

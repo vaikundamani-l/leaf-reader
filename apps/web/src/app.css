@@ -22,7 +22,8 @@
   align-items: center;
   gap: 10px;
 }
-.workspace button { font-weight: 500; line-height: 1.35; border-radius: 10px; }
+/* Switch background and foreground together when changing themes. */
+.workspace button { transition-property: transform; font-weight: 500; line-height: 1.35; border-radius: 10px; }
 .workspace svg.lucide { width: 19px; height: 19px; stroke-width: 1.8; flex: none; }
 .rail, .drawer > div {
   display: flex;
@@ -254,7 +255,7 @@
 @media (max-width: 870px) {
   .rail { display: none; }
   .desk { margin-left: 0; padding-inline: 24px; }
-  .workspace .hamburger { display: flex; padding: 10px; margin-left: -8px; }
+  .workspace .hamburger { display: flex; padding: 10px; margin-left: -8px; flex: 0 0 44px; height: 44px; justify-content: center; }
   .desk-head { height: 80px; gap: 8px; }
   .desk-head h1, .section-name { font-size: 29px; }
 }
@@ -276,8 +277,7 @@
   .spot-copy p { font-size: 12px; }
   .kicker { font-size: 9px; letter-spacing: 1px; }
   .spot-copy .resume { font-size: 13px; gap: 8px; margin-top: 16px; min-height: 42px; padding: 8px 13px; }
-  .cycle { top: auto; bottom: 14px; right: 14px; gap: 6px; }
-  .cycle button { width: 34px; height: 34px; }
+  .cycle { top: auto; bottom: 14px; right: 14px; gap: 4px; }
   .tiles { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px 19px; }
   .shelf-tools { margin-block: 20px; gap: 6px; }
   .filter-menu > button span, .find kbd { display: none; }
@@ -298,19 +298,26 @@
   .spot-copy { flex: 1; }
   .spot-copy .resume { margin-top: 25px; }
   .percent + .resume { margin-top: 10px; }
-  .cycle { bottom: 19px; right: auto; left: 17px; width: 80px; justify-content: center; }
+  .cycle { bottom: 19px; right: auto; left: 15px; width: 84px; justify-content: center; }
   .cycle button { flex-shrink: 0; }
   .spotlight .letterpress { padding: 11px 8px; }
   .spotlight .letterpress span { font-size: 8px; letter-spacing: 0; }
   .spotlight .letterpress strong { font-size: 11px; }
   .byline strong { font-size: 14px; }
-  .tile-actions button { min-height: 38px; width: 36px; }
   .desk .tile-actions { margin-top: 0; }
+}
+@media (max-width: 870px), (pointer: coarse) {
+  .layout-pick { padding: 1px; gap: 0; }
+  .layout-pick button, .tile-actions button { min-width: 40px; height: 40px; justify-content: center; }
+  .tile-actions span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 @media (max-width: 375px) {
   .mobile-name svg, .workspace .import-menu > button svg:last-child { display: none; }
-  .workspace .wordmark { font-size: 20px; }
-  .layout-pick button { padding: 6px; }
+  .workspace .wordmark { font-size: 19px; }
+  .workspace .import-menu > button { padding-inline: 9px; }
+  .shelf-tools { gap: 4px; }
+  .shelf-tools .popover > button { padding-inline: 10px; }
+  .find svg { display: none; }
   .tiles { column-gap: 15px; }
   .spot-copy h2 { font-size: 21px; }
 }

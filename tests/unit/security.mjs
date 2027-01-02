@@ -21,6 +21,7 @@ assert.ok(
 assert.ok(indexHtml.includes("default-src 'self'"), 'CSP must define default-src');
 assert.ok(indexHtml.includes("script-src 'self';"), 'Scripts must be local and external to the markup');
 assert.ok(indexHtml.includes("object-src 'none'"));
+assert.ok(indexHtml.includes("base-uri 'self'"), 'EPUB chapters must resolve local paths only');
 assert.ok(indexHtml.includes('https://api.dictionaryapi.dev'), 'CSP must allow dictionaryapi');
 assert.ok(indexHtml.includes('https://api.mymemory.translated.net'), 'CSP must allow translation API');
 console.log('✓ PASS: Content Security Policy configuration');
