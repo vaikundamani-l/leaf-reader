@@ -158,7 +158,13 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Checked Back, focus return, failed writes and retry, stale-tab export refusal, invalid ZIPs, missing files and offline catalogue filtering. The ordinary ZIP excluded the private book, notes and words. Restoring an old ZIP that referenced the private book was blocked.
 - The [React migration checks](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53234163730) passed. [Settings and backup guide](../apps/web/README.md#settings-and-backups). Installation events and storage permissions were simulated in Chromium. Physical phones, screen readers and memory limits on very large restores still need testing. The database and ZIP format are unchanged. No production deployment.
 
-## Resume here · 13
+## Plan after 12
 
 1. Benchmark the existing EPUB engine on `v3-react`. Read [the benchmark](../scripts/benchmark.cjs), [engine](../src/reader/engine.js), [navigation](../src/reader/navigation.js) and [reopen cache](../src/reader/reopen.js). Use isolated profiles and the large Tamil EPUBs. Capture first open, repeat opens, navigation, reflow, memory where measurable and offline behavior for the React build and 2.1.
 2. Compare improvements against those measurements. Preserve Tamil rendering, stable locations and bookmarks, Classic and RealBook gestures, private isolation and existing ZIP compatibility. Run both suites, save results and check branch CI. Keep main and production unchanged.
+
+## 13a · Tamil EPUB baseline
+
+- Added a repeatable benchmark for staged static builds. Each book uses a fresh Chromium profile on a loopback server. Measure first display and page index, two reopens, offline reload after Save offline, Next and a resize from 800 to 390 px. Collect post-GC JS and buffer sizes separately from live object URLs.
+- Initial Chromium 158 run against 2.1 at e82f8f1 and React at c212fce preserved 495 and 564 pages. On React the illustrated Gita took 484 ms to show and 5,491 ms to finish indexing. After three closes both builds retained 69 URLs representing 69.4 MiB of blobs. The legal guide uses one long XHTML document and took 3,801 ms to show on React.
+- Next release book-owned URLs on dispose, limit eager image decoding and measure indexing changes. Check navigation, private isolation, offline reopens and both full suites. Keep the reference builds separate for repeated comparisons.

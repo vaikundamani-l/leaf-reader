@@ -5,8 +5,7 @@ import { seedHistory, checkInsights, checkPrivateHistory, checkCalendar } from '
 import { checkCollections } from './collections.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import fs from 'node:fs'
-import http from 'node:http'
+import { readerServer } from './readerServer.mjs'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
 import site from '../../../scripts/site.cjs'
@@ -18,20 +17,7 @@ const dist = path.resolve(import.meta.dirname, '../dist')
 const classic = process.env.LEAF_CLASSIC_DIR ? path.resolve(process.env.LEAF_CLASSIC_DIR) : site.root
 const files = site.siteFiles()
 let react = false
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost')
-  const prefix = '/leaf-reader/'
-  const file = decodeURIComponent(url.pathname.slice(prefix.length)) || 'index.html'
-  const root = react ? dist : classic
-  const absolute = path.resolve(root, file)
-  if (!url.pathname.startsWith(prefix) || !absolute.startsWith(root + path.sep) ||
-      (!react && !files.has(file)) || !fs.statSync(absolute, { throwIfNoEntry: false })?.isFile()) {
-    return res.writeHead(404).end()
-  }
-  res.setHeader('Content-Type', site.types[path.extname(file)] || 'application/octet-stream')
-  res.setHeader('Cache-Control', 'no-cache')
-  fs.createReadStream(absolute).pipe(res)
-})
+const server = readerServer(file => react ? dist : files.has(file) ? classic : null)
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
