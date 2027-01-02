@@ -19,6 +19,8 @@ assert.ok(
   'CSP meta tag must be present in index.html'
 );
 assert.ok(indexHtml.includes("default-src 'self'"), 'CSP must define default-src');
+assert.ok(indexHtml.includes("script-src 'self';"), 'Scripts must be local and external to the markup');
+assert.ok(indexHtml.includes("object-src 'none'"));
 assert.ok(indexHtml.includes('https://api.dictionaryapi.dev'), 'CSP must allow dictionaryapi');
 assert.ok(indexHtml.includes('https://api.mymemory.translated.net'), 'CSP must allow translation API');
 console.log('✓ PASS: Content Security Policy configuration');
@@ -60,6 +62,7 @@ console.log('✓ PASS: Web App Manifest structure and icons');
 // 3. Test Dictionary Word Cleaner
 assert.equal(cleanWordForDictionary('“chapter,”'), 'chapter');
 assert.equal(cleanWordForDictionary('reading...'), 'reading');
+assert.equal(cleanWordForDictionary('“தமிழ்!”'), 'தமிழ்');
 assert.equal(cleanWordForDictionary('(philosophical)'), 'philosophical');
 assert.equal(cleanWordForDictionary('  tranquil!  '), 'tranquil');
 console.log('✓ PASS: Dictionary word cleaner strips punctuation safely');

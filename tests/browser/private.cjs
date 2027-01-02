@@ -60,7 +60,41 @@ async function run() {
     await wait(opened);
     await wait('document.querySelector("#bookmark").classList.contains("marked")');
     assert.ok(await evaluate('!!history.state.leafReader.privateToken && !history.state.leafReader.bookId'));
+    // No network traffic leaves this tab. Hold a simulated dictionary
+    // response open until the private session locks.
+    await evaluate(`(() => {
+      const original = window.fetch;
+      window.lookupRequests = 0;
+      window.fetch = (url, options) => {
+        if (!String(url).startsWith('https://api.dictionaryapi.dev/')) return original(url, options);
+        window.lookupRequests++;
+        return new Promise((resolve, reject) => {
+          options.signal.addEventListener('abort', () => {
+            window.lookupCanceled = true;
+            reject(options.signal.reason);
+          });
+        });
+      };
+      const doc = document.querySelector('#viewer iframe').contentDocument;
+      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const word = node.data.match(/[A-Za-z]{3,}/);
+        if (word) {
+          doc.getSelection().setBaseAndExtent(node, word.index, node, word.index + word[0].length);
+          break;
+        }
+      }
+    })()`);
+    await wait('!document.querySelector("#selection").hidden');
+    await click('[data-selection=dictionary]');
+    await wait('document.querySelector("#dialog").innerText.includes("dictionaryapi.dev")');
+    assert.equal(await evaluate('window.lookupRequests'), 0);
+    await click('#dialog-body button.primary');
+    await wait('window.lookupRequests === 1');
     await evaluate('window.dispatchEvent(new Event("pagehide"))');
+    await wait('window.lookupCanceled && !document.querySelector("#dialog").open');
+    assert.equal(await evaluate('document.querySelector("#dialog-body").childElementCount'), 0);
     await wait('document.querySelector("#reader").hidden');
     await noTrace();
     await click('.library-actions .open-private');

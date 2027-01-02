@@ -233,3 +233,10 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Fixed keyboard access to the RealBook tools, return focus after dialogs and a missing first page on early mode changes. Removed the tiny transition delay that kept newly revealed controls from accepting focus with reduced motion.
 - The production build, gesture suite and new keyboard regression passed in local checks. Ran the keyboard regression in Chromium 158, Firefox 146 and WebKit 26. An automated accessibility scan found an unnamed frame in both reading modes before the changes and no remaining violations on the sampled views after labeling it. Physical devices and screen readers remain unverified.
 - Phases 15 and 16 are proceeding together. Next check private lookup handling, Web Reader and offline safety, responsive layouts with large Tamil text, PDF resource use, recovery, both full suites and branch CI.
+
+## 16a · Private reading and Web Reader review
+
+- Private dictionary lookups now name the external service and wait for the reader to choose Look up definition. Translation names the destination and keeps private language choices off the ordinary shelf. Lookup requests omit credentials and referrers, avoid caching and abort on dialog close. Stale responses cannot update a different book.
+- Reuse the private token for replacement history entries, clear the password form on dismissal and reset the bookmark tooltip on lock. Scoped Web Reader relay consent to the publisher when editing a URL. Reject oversized declared responses before streaming, keep the streamed byte limit, and restrict the app shell to local scripts.
+- The private browser test held a mock request until lock and observed cancellation with no public record. The Web Reader and core suites passed. The first Phase 15 CI run found that a simulated DOM node lacked focus support. The lifecycle test now models focus and asserts return to the main landmark.
+- Next verify the combined React build, large print and narrow layouts, PDF resource cleanup, storage recovery and the final suites.

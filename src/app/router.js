@@ -23,7 +23,10 @@ export function createRouter({
   const shelfRoute = () => ({ view: app.view, depth: 0 });
   function writeRoute(route, replace = false) {
     if (session.private && route.bookId) {
-      const privateToken = uid();
+      // Position updates replace the same entry, so they only need one
+      // in-memory route. Distinct Back destinations still get fresh tokens.
+      const token = history.state?.[historyKey]?.privateToken;
+      const privateToken = replace && session.privateRoutes.has(token) ? token : uid();
       session.privateRoutes.set(privateToken, route);
       route = { depth: route.depth, privateToken };
     }

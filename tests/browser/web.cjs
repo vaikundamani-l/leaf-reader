@@ -19,6 +19,16 @@ async function run() {
     await evaluate(`(() => {
       const form = document.querySelector('.web-import');
       form.querySelector('input[type=url]').value = "https://stories.example.com/" + ${JSON.stringify(name)};
+      const address = form.querySelector('input[type=url]');
+      const relay = form.querySelector('input[type=checkbox]');
+      address.dispatchEvent(new Event('input'));
+      const original = address.value;
+      relay.checked = true;
+      address.value = 'https://another.example.org/story';
+      address.dispatchEvent(new Event('input'));
+      if (relay.checked) throw Error('Relay choice should stay with the original site');
+      address.value = original;
+      address.dispatchEvent(new Event('input'));
       const files = new DataTransfer();
       files.items.add(new File([${JSON.stringify(html)}], "story.html", { type: "text/html" }));
       form.querySelector('input[type=file]').files = files.files;

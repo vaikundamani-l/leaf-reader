@@ -17,7 +17,11 @@ async function download(url, limit, headers = {}) {
     headers, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
     redirect: 'error', signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok || !response.body) throw Error('The website did not return a readable page.');
+  if (!response.ok || !response.body || Number(response.headers.get('content-length')) > limit) {
+    await response.body?.cancel();
+    throw Error(response.ok && response.body ? 'This page is too large to import.' :
+      'The website did not return a readable page.');
+  }
   const reader = response.body.getReader();
   const parts = [];
   let total = 0;

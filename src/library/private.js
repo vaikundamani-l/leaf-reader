@@ -32,6 +32,7 @@ export function createPrivateLibrary({ store, session, router, render, closeRead
     $('#position').setAttribute('aria-label', 'Jump to page or percentage');
     $('#reader-progress').value = 0;
     $('#bookmark').classList.remove('marked');
+    $('#bookmark').title = 'Bookmark this page';
   }
 
   function ended() {
@@ -47,6 +48,7 @@ export function createPrivateLibrary({ store, session, router, render, closeRead
   }
   function discardPanel() {
     if (!panel) return;
+    panel.querySelector('form')?.reset();
     panel.remove();
     panel = null;
     $('#dialog-title').textContent = '';

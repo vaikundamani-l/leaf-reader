@@ -45,6 +45,16 @@ export function createWebReader({ router, session, store, render }) {
     const relay = option('If direct access fails, allow Jina Reader to fetch public pages on this site.', previous?.relay || false);
     form.append(el('small', 'This sends the full URL to r.jina.ai. Avoid private or signed links. This choice lasts for this tab.'));
     const images = option('Save supported illustrations from the publisher and Blogger', previous?.images ?? true);
+    // A remembered relay choice belongs to one publisher. Recheck it
+    // when an address is edited before submitting a different site.
+    let publisher = host;
+    address.addEventListener('input', () => {
+      const url = publicUrl(address.value);
+      const next = url ? new URL(url).hostname : '';
+      if (next === publisher) return;
+      publisher = next;
+      relay.checked = preferences.get(next)?.relay || false;
+    });
     const local = el('details');
     local.append(el('summary', 'Use saved HTML instead'));
     const file = el('input');

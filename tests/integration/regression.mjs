@@ -128,12 +128,13 @@ console.log('PASS ZIP round trip, duplicate imports, preference validation and m
 
 // Exercise the real lifecycle while controlling the two asynchronous boundaries.
 const nodes = new Map();
+let focusTarget;
 const noop = () => {};
 globalThis.document = {
   documentElement: {},
   body: { style: {} },
   querySelector(key) {
-    if (!nodes.has(key)) nodes.set(key, { replaceChildren: noop });
+    if (!nodes.has(key)) nodes.set(key, { replaceChildren: noop, focus: () => { focusTarget = key; } });
     return nodes.get(key);
   },
 };
@@ -159,6 +160,7 @@ globalThis.ePub = () => {
 const response = { arrayBuffer: async () => new ArrayBuffer(1) };
 const opening = reader.openBook(sample);
 reader.closeReader();
+assert.equal(focusTarget, '#main [role="main"]', 'A canceled open should restore shelf focus');
 release(response);
 await opening;
 assert.equal(epubCalls, 0);

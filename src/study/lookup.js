@@ -1,13 +1,31 @@
 import { langs } from '../settings/preferences.js';
-import { btn, el, field } from '../shared/dom.js';
+import { $, btn, el, field } from '../shared/dom.js';
 import { safe, toast } from '../shared/feedback.js';
 import { uid } from '../shared/id.js';
 
 export function cleanWordForDictionary(text) {
   if (!text) return '';
-  return text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim();
+  return text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '').trim();
 }
 export function createLookup({ router, session, store }) {
+  // A lookup belongs to this dialog and reading session. Do not update
+  // another book or the ordinary shelf if a response arrives after lock.
+  function lookupRequest(panel) {
+    const modal = $('#dialog');
+    const bookId = session.current?.id;
+    const privateBook = Boolean(session.private);
+    const controller = new AbortController();
+    modal.addEventListener('close', () => controller.abort(), { once: true });
+    const active = () => !controller.signal.aborted && panel.isConnected && modal.open &&
+      bookId === session.current?.id && privateBook === Boolean(session.private);
+    return {
+      active, privateBook,
+      request: url => fetch(url, {
+        signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+      }),
+    };
+  }
+
   async function translate() {
     const text = (session.selected?.text || '').trim();
     if (!text) return;
@@ -30,6 +48,10 @@ export function createLookup({ router, session, store }) {
     field(d, 'Translate into:', target);
 
     const transResultBox = el('div', undefined, 'trans-box');
+    const { active, privateBook, request } = lookupRequest(transResultBox);
+    if (privateBook) d.append(el('small',
+      'Translate now sends the selected text to MyMemory. Opening Google Translate sends it to Google.'));
+    transResultBox.setAttribute('role', 'status');
     transResultBox.hidden = true;
     d.append(transResultBox);
 
@@ -37,16 +59,18 @@ export function createLookup({ router, session, store }) {
     const translateBtn = btn(
       'Translate now',
       safe(async () => {
+        if (!active()) return;
         translateBtn.textContent = 'Translating…';
         translateBtn.disabled = true;
         try {
           const srcLang = isTamilText ? 'ta' : 'en';
           const tgtLang = target.value;
-          const res = await fetch(
+          const res = await request(
             `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 500))}&langpair=${srcLang}|${tgtLang}`
           );
           if (!res.ok) throw new Error('Translation service unavailable. Please try again.');
           const json = await res.json();
+          if (!active()) return;
           const translated = json?.responseData?.translatedText;
           if (!translated) throw new Error('Could not translate this passage.');
 
@@ -62,6 +86,7 @@ export function createLookup({ router, session, store }) {
             toast('Translation copied.');
           });
           const saveVocabBtn = btn('Save to vocabulary', async () => {
+            if (!active()) return;
             store.vocabulary.push({
               id: uid(),
               word: text.slice(0, 50),
@@ -75,9 +100,12 @@ export function createLookup({ router, session, store }) {
           });
           transResultBox.append(el('div', undefined, 'swatches'));
           transResultBox.lastChild.append(copyBtn, saveVocabBtn);
-          store.prefs.target = tgtLang;
-          store.save();
+          if (!privateBook) {
+            store.prefs.target = tgtLang;
+            await store.save();
+          }
         } catch (e) {
+          if (!active()) return;
           transResultBox.hidden = false;
           transResultBox.replaceChildren(el('p', 'In-app translation error: ' + e.message, 'muted'));
         } finally {
@@ -89,8 +117,11 @@ export function createLookup({ router, session, store }) {
     );
 
     const gTranslateBtn = btn('Open in Google Translate ↗', () => {
-      store.prefs.target = target.value;
-      store.save();
+      if (!active()) return;
+      if (!privateBook) {
+        store.prefs.target = target.value;
+        store.save();
+      }
       window.open(
         'https://translate.google.com/?sl=auto&tl=' +
           target.value +
@@ -132,17 +163,22 @@ export function createLookup({ router, session, store }) {
 
     d.append(el('h3', word));
     const defContainer = el('div', undefined, 'stack');
+    const { active, privateBook, request } = lookupRequest(defContainer);
+    if (privateBook) d.append(el('small', 'Looking up a definition sends this word to dictionaryapi.dev.'));
+    defContainer.setAttribute('aria-live', 'polite');
     d.append(defContainer);
 
     const lookupBtn = btn(
       'Look up definition',
       safe(async () => {
+        if (!active()) return;
         lookupBtn.textContent = 'Searching…';
         lookupBtn.disabled = true;
         try {
-          const r = await fetch(
+          const r = await request(
             'https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word.toLowerCase())
           );
+          if (!active()) return;
           if (!r.ok) {
             defContainer.replaceChildren(
               el('p', `No English definition found for "${word}".`, 'muted'),
@@ -157,6 +193,7 @@ export function createLookup({ router, session, store }) {
             return;
           }
           const data = await r.json();
+          if (!active()) return;
           defContainer.replaceChildren();
 
           const entry = data[0];
@@ -198,6 +235,7 @@ export function createLookup({ router, session, store }) {
             btn(
               'Save to vocabulary',
               async () => {
+                if (!active()) return;
                 store.vocabulary.push({
                   id: uid(),
                   word,
@@ -213,6 +251,7 @@ export function createLookup({ router, session, store }) {
             )
           );
         } catch (e) {
+          if (!active()) return;
           defContainer.replaceChildren(el('p', 'Dictionary network error: ' + e.message, 'muted'));
         } finally {
           lookupBtn.textContent = 'Look up definition';
@@ -223,7 +262,8 @@ export function createLookup({ router, session, store }) {
     );
 
     d.append(lookupBtn);
-    lookupBtn.click();
+    if (privateBook) lookupBtn.focus();
+    else lookupBtn.click();
   }
   return { dictionary, translate };
 }
