@@ -47,6 +47,12 @@ After the web build, run `npm run benchmark --prefix apps/web`. The [Phase 13 re
 
 The [EPUB adapter](../../src/reader/epub.js) defers eligible illustrations until section serialization and releases blob URLs at close. It depends on the pinned renderer’s resource, archive and serialization APIs. When updating EPUB.js, recheck stylesheet images, indexing delays and zero-width frame initialization. The [offline illustration test](tests/epub.mjs) also checks private bookmark resume and URL cleanup.
 
+## Classic and RealBook turns
+
+Swipe to turn a page. Dragging back or stopping short keeps the current location. Tapping an edge never turns a page. Use the center of the spread for RealBook controls. The two-page layout follows device orientation and keeps the book stationary. Buttons and keyboard controls navigate directly. The reader respects reduced motion.
+
+The [moving sheet](../../src/reader/leaf-curl.js) uses disposable canvases and reads the laid-out EPUB frame. If the next chapter is unavailable in that frame, the paper shows a faint impression of the current page until navigation finishes. No chapter is downloaded for a preview. [Swipe measurements](../../docs/V3_TURN_BENCHMARK.md) cover a long Tamil book in both modes.
+
 ## Boundaries
 
 - React owns the shell, responsive navigation, import choices, shelf, grid/list, featured books, collections, Notebook, Vocabulary, Reading Insights, daily goals, Settings and search across saved material. The small TypeScript contract in [runtime.ts](src/runtime.ts) exposes the ordinary shelf. The search reads existing records on demand. No private index is built.
@@ -72,4 +78,4 @@ The [shared restore code](../../src/storage/backup.js) stages new files in memor
 
 ## Release status
 
-The alpha has no production deployment. Remaining work includes measuring EPUB engine alternatives with Tamil books, accessibility and physical-device testing, and a release and rollback rehearsal. Keep the live app on 2.1 during these checks.
+The alpha has no production deployment. Remaining work includes accessibility and physical-device testing, reliability checks, and a release and rollback rehearsal. Keep the live app on 2.1 during these checks.

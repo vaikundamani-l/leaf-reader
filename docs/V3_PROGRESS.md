@@ -209,3 +209,9 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - A regression test reproduced a location change after a resize interrupted the release animation. The viewer and chapter now share the gesture lifetime. Resizing, hiding or closing clears the pending gesture, and a removed sheet can no longer commit navigation. Swipes during a settling turn cannot start a second turn.
 - Release duration now follows the remaining distance and recent finger speed. Pausing clears the speed effect. The 48 px commitment threshold is unchanged. New duration tests, Classic and RealBook interruptions while held and after release, and the full gesture suite passed. [Curl milestone CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53251697285) passed.
 - Next compare the two builds with the local turn benchmark, exercise private offline gestures and confirm both complete suites and final branch CI.
+
+## 14d · Latency and offline private swipes
+
+- [Measured 90 swipes](V3_TURN_BENCHMARK.md) on the Tamil legal guide across Phase 13, the initial curl and the revised renderer. Repeated clipping slowed the preview, so the renderer now shapes both margins once per frame. Compared with Phase 13, median preview increased from 38 to 39 ms in Classic and 35 to 40 ms in RealBook. Median release fell from 384 to 281 ms and 330 to 260 ms respectively.
+- The offline React suite passed against a separately staged 2.1 release. In the illustrated Tamil book, an offline private drag exposed no book ID or reading location in browser history. Canceling detached and cleared the two displayed canvases, kept the bookmark and did not create a public record. [Gesture milestone CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53251911597) passed.
+- The static site staged successfully. Next confirm the full root suite, inspect the final renders, check branch CI and record the Phase 15 handoff.

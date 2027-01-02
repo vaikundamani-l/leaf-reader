@@ -181,25 +181,12 @@ export function createLeaf(mount, side, spread) {
     ctx.transform(1, -rise / extent, 0, 1, 0, rise);
     if (lift > 0) castShadow(ctx, height, extent, shade, lift);
 
-    // Bow the margins toward the fold without distorting the flat print.
-    const bow = Math.min(radius * .32, height * .032, extent * .12);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(extent * .55, bow, extent, 0);
-    ctx.lineTo(extent, height);
-    ctx.quadraticCurveTo(extent * .55, height - bow, 0, height);
-    ctx.closePath();
-    ctx.strokeStyle = 'rgba(36,22,9,' + .24 * lift + ')';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.clip();
-
     // Project narrow strips of print around the curved rim. The full-width
     // flat portion is one draw call and the opposite face reads upright.
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, extent, height);
     if (reverse > 0) ctx.drawImage(back, 0, 0, reverse * scale, height * scale, 0, 0, reverse, height);
-    const slices = Math.min(24, Math.ceil(radius));
+    const slices = Math.min(22, Math.ceil(radius * .6));
     for (let i = 0; i < slices; i++) {
       const from = Math.PI * .5 * i / slices, to = Math.PI * .5 * (i + 1) / slices;
       const left = reverse + radius * Math.sin(from);
@@ -227,6 +214,23 @@ export function createLeaf(mount, side, spread) {
       glint.addColorStop(1, 'rgba(255,251,228,.16)');
       ctx.fillStyle = glint;
       ctx.fillRect(0, 0, 1.1, height);
+
+      // Bow both margins once after compositing. A curved clip on every
+      // individual strip forces expensive repeated antialiasing.
+      const bow = Math.min(radius * .32, height * .032, extent * .12);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      for (const y of [0, height]) {
+        ctx.moveTo(0, y);
+        ctx.quadraticCurveTo(extent * .55, y + (y ? -bow : bow), extent, y);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = 'rgba(36,22,9,' + .15 * lift + ')';
+      ctx.stroke();
     }
     ctx.restore();
   }

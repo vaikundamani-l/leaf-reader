@@ -25,7 +25,7 @@ export async function trackAssets(page) {
 
 // Exercise a real image on demand, then reopen it privately with no network.
 export async function checkIllustrations(browser, url) {
-  const context = await browser.newContext({viewport:{width:1200,height:850}})
+  const context = await browser.newContext({viewport:{width:1200,height:850}, hasTouch:true})
   const page = await context.newPage()
   const errors = []
   page.setDefaultTimeout(20000)
@@ -79,6 +79,7 @@ export async function checkIllustrations(browser, url) {
     await page.locator('.private-row button').first().click()
     await chapter()
     await page.locator('#bookmark.marked').waitFor()
+    await checkPrivateTurn(page)
     await exit()
     assert.equal(await tile.count(), 0)
     assert.ok(await page.evaluate(async () => {
@@ -86,8 +87,37 @@ export async function checkIllustrations(browser, url) {
       return !await get('offline:demo-gita-children') && !JSON.stringify(await get('meta')).includes('demo-gita-children')
     }))
     assert.deepEqual(errors, [])
-    console.log('PASS offline Tamil illustration, private bookmark resume and release of all tracked asset URLs')
+    console.log('PASS offline Tamil illustration, private bookmark, canceled swipe and release of paint buffers and asset URLs')
   } finally {
     await context.close()
   }
+}
+
+// Hold and cancel a real swipe while offline. Retain handles only in this test
+// so removing a canvas without clearing the private print would be detected.
+async function checkPrivateTurn(page) {
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {
+    type: 'touch' + type, touchPoints: x ? [{x, y:520}] : [],
+  })
+  const position = page.locator('#position')
+  const before = await position.innerText()
+  await touch('Start', 980)
+  await touch('Move', 520)
+  await page.locator('.paper-fold').waitFor()
+  const sheets = await page.locator('#viewer canvas').elementHandles()
+  assert.equal(sheets.length, 2)
+  assert.ok(await page.evaluate(() => {
+    const route = history.state.leafReader
+    return route.privateToken && !route.cfi && !route.bookId
+  }))
+  await touch('Cancel')
+  await page.locator('.paper-fold').waitFor({state:'detached'})
+  for (const sheet of sheets) {
+    assert.ok(await sheet.evaluate(canvas => !canvas.isConnected && canvas.width === 0))
+    await sheet.dispose()
+  }
+  await cdp.detach()
+  assert.equal(await position.innerText(), before)
+  await page.locator('#bookmark.marked').waitFor()
 }
