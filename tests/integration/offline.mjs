@@ -62,12 +62,18 @@ for (const url of ['https://example.test/other/page.html', scope + 'library/othe
     respondWith: () => assert.fail('Should bypass cache for ' + url),
   });
 }
+for (const options of [{cache: 'no-store'}, {headers: {Range: 'bytes=0-10'}}]) {
+  events.fetch({
+    request: new Request(scope + 'index.html', options),
+    respondWith: () => assert.fail('Do not intercept no-store or range requests'),
+  });
+}
 console.log('PASS service worker install, offline shell and EPUB cache boundaries');
 
 async function testNetworkFallback() {
   const events = {},
     cache = new Map([['app', 'old']]);
-  let online = true;
+  let online = true, policy = 'public';
   const sw = {
     self: {
       location: { origin: 'https://example.com' },
@@ -86,6 +92,7 @@ async function testNetworkFallback() {
       return {
         ok: true,
         value: 'new',
+        headers: new Headers({'Cache-Control': policy}),
         clone() {
           return this;
         },
@@ -106,6 +113,10 @@ async function testNetworkFallback() {
     return result;
   }
   cache.set('https://example.com/app', 'old');
+  policy = 'private, No-Store';
+  assert.equal((await request()).value, 'new');
+  assert.equal(cache.get('https://example.com/app'), 'old');
+  policy = 'public';
   assert.equal((await request()).value, 'new');
   online = false;
   assert.equal(await request(), 'new');

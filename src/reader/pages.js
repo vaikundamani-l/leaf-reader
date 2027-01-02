@@ -72,6 +72,12 @@ export function createPages({ book, clock, router, store, active }) {
     stage.scrollTo(0, 0);
     redraw();
   }
+  function releaseSurface() {
+    const canvas = stage.querySelector('canvas');
+    if (canvas) canvas.width = 0;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+  }
   async function draw() {
     if (!active() || !count || !stage.clientWidth) return;
     const id = ++generation;
@@ -83,31 +89,33 @@ export function createPages({ book, clock, router, store, active }) {
     zoomLabel.textContent = zoom === 1 ? 'Fit' : Math.round(zoom * 100) + '%';
     const width = Math.max(1, stage.clientWidth - 20);
     const height = Math.max(1, stage.clientHeight - 20);
-    let node, url;
+    let node, url, sheet, render;
     try {
       if (pdf) {
-        const sheet = await documentPdf.getPage(page);
+        sheet = await documentPdf.getPage(page);
         if (!valid()) return;
         const base = sheet.getViewport({ scale: 1 });
         const fit = Math.min(width / base.width, height / base.height) * zoom;
+        // During a zoom both the current and replacement bitmap are live.
+        const budget = navigator.deviceMemory <= 4 ? 4000000 : 10000000;
         const ratio = Math.min(devicePixelRatio || 1, 2,
-          Math.sqrt(10000000 / (base.width * base.height)) / fit,
+          Math.sqrt(budget / (base.width * base.height)) / fit,
           8192 / (Math.max(base.width, base.height) * fit));
         const viewport = sheet.getViewport({ scale: fit * ratio });
         node = el('canvas');
-        node.width = Math.ceil(viewport.width);
-        node.height = Math.ceil(viewport.height);
+        node.width = Math.max(1, Math.floor(viewport.width));
+        node.height = Math.max(1, Math.floor(viewport.height));
         node.style.width = base.width * fit + 'px';
         node.style.height = base.height * fit + 'px';
         const ctx = node.getContext('2d');
-        task = sheet.render({ canvasContext: ctx, viewport });
-        await task.promise;
+        render = sheet.render({ canvasContext: ctx, viewport });
+        task = render;
+        await render.promise;
         if (!valid()) return;
         if (hitPage === page && query) {
           const result = await pageMatches(sheet, query);
           if (valid() && result) markResults(ctx, viewport, result.items);
         }
-        sheet.cleanup();
       } else {
         const entry = archive[page - 1];
         const bytes = await entry.async('uint8array');
@@ -126,14 +134,19 @@ export function createPages({ book, clock, router, store, active }) {
       }
       if (!valid()) return;
       node.setAttribute('aria-label', book.chapter);
+      releaseSurface();
       stage.replaceChildren(node);
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = url;
     } catch (error) {
-      if (valid() && error.name !== 'RenderingCancelledException')
+      if (valid() && error.name !== 'RenderingCancelledException') {
+        releaseSurface();
         stage.replaceChildren(el('p', 'Could not display page ' + page + '. Try another page.'));
+      }
     } finally {
+      if (render && task === render) task = null;
+      if (sheet && node && node.parentNode !== stage) node.width = 0;
       if (url && url !== objectUrl) URL.revokeObjectURL(url);
+      sheet?.cleanup();
     }
   }
   function jumpDialog() {
@@ -166,37 +179,93 @@ export function createPages({ book, clock, router, store, active }) {
     const status = el('small');
     status.setAttribute('role', 'status');
     const list = el('div', undefined, 'stack');
-    form.append(input, btn('Find', undefined, 'primary'));
-    body.append(form, status, list);
-    input.focus();
-    $('#dialog').addEventListener('close', () => searchId++, { once: true });
-    form.onsubmit = safe(async event => {
-      event.preventDefault();
-      const token = ++searchId;
-      query = normalize(input.value).trim();
-      hitPage = null;
+    const batchSize = 50;
+    const starts = [1];
+    const stop = btn('Stop search', () => {
+      searchId++;
+      stop.hidden = true;
+      status.textContent = 'Search stopped · ' + list.childElementCount + ' matching pages';
+      input.focus();
+    });
+    const back = btn('Previous results', () => {
+      starts.pop();
+      scan();
+    });
+    const more = btn('Next results', () => {
+      starts.push(nextPage);
+      scan();
+    });
+    let nextPage;
+    function clear() {
+      searchId++;
       list.replaceChildren();
       status.textContent = '';
-      redraw();
-      if (!query) return;
-      const current = () => active() && token === searchId && form.isConnected;
-      for (let n = 1; n <= count && current(); n++) {
-        status.textContent = 'Searching page ' + n + ' of ' + count;
-        const sheet = await documentPdf.getPage(n);
+      stop.hidden = back.hidden = more.hidden = true;
+    }
+    clear();
+    form.append(input, btn('Find', undefined, 'primary'));
+    body.append(form, status, stop, back, more, list);
+    input.focus();
+    input.oninput = clear;
+    $('#dialog').addEventListener('close', clear, { once: true });
+
+    // Keep one batch of excerpts. Revisit an earlier batch by its page offset.
+    async function scan() {
+      clear();
+      const token = searchId;
+      const current = () => token === searchId && active() && form.isConnected && $('#dialog').open;
+      const start = starts.at(-1);
+      stop.hidden = false;
+      stop.focus({ preventScroll: true });
+      try {
+        for (let n = start; n <= count && current(); n++) {
+          if ((n - start) % 10 === 0) status.textContent = 'Searching page ' + n + ' of ' + count;
+          const sheet = await documentPdf.getPage(n);
+          let result;
+          try {
+            if (!current()) return;
+            result = await pageMatches(sheet, query);
+          } finally {
+            if (n !== page) sheet.cleanup();
+          }
+          if (!current()) return;
+          if (result) list.append(btn('Page ' + n + ' · ' + result.excerpt, () => {
+            hitPage = n;
+            $('#dialog').close();
+            go(n);
+          }));
+          if (list.childElementCount === batchSize && n < count) {
+            nextPage = n + 1;
+            more.hidden = false;
+            break;
+          }
+          if (n % 10 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+        }
         if (!current()) return;
-        const result = await pageMatches(sheet, query);
-        if (!current()) return;
-        if (n !== page) sheet.cleanup();
-        if (result) list.append(btn('Page ' + n + ' · ' + result.excerpt, () => {
-          hitPage = n;
-          $('#dialog').close();
-          go(n);
-        }));
-        if (n % 10 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+        const found = list.childElementCount;
+        status.textContent = found ? 'Matching pages · ' + found + (more.hidden ? '' : ' · Search continues on page ' + nextPage) :
+          start === 1 ? 'No matches. Scans may have no searchable text.' : 'No more matches.';
+      } catch {
+        if (current()) status.textContent = 'Could not finish searching. Try again.';
+      } finally {
+        if (current()) {
+          back.hidden = starts.length === 1;
+          if (document.activeElement === stop) (list.firstElementChild || input).focus({ preventScroll: true });
+          stop.hidden = true;
+        }
       }
-      if (current()) status.textContent = list.childElementCount ?
-        'Matching pages · ' + list.childElementCount : 'No matches. Scans may have no searchable text.';
-    });
+    }
+    form.onsubmit = event => {
+      event.preventDefault();
+      starts.length = 1;
+      query = normalize(input.value).trim();
+      if (hitPage) {
+        hitPage = null;
+        redraw();
+      }
+      if (query) scan();
+      else clear();
+    };
   }
 
   async function start(data) {
@@ -269,7 +338,7 @@ export function createPages({ book, clock, router, store, active }) {
     cancelAnimationFrame(frame);
     task?.cancel();
     loading?.destroy().catch(() => {});
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    releaseSurface();
     archive = null;
   }
   return { start, key, destroy, get reading() { return !!count; } };

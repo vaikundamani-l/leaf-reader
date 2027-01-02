@@ -1,3 +1,4 @@
+import { checkReliability } from './reliability.mjs'
 import { checkIllustrations } from './epub.mjs'
 import { classicBackup, checkPrivateBackup, checkRestore } from './settings.mjs'
 import { checkNotebook, checkPrivateExports } from './notebook.mjs'
@@ -260,6 +261,7 @@ try {
   await checkCalendar({page, button, at})
   await checkRestore({browser, url, backup, before, readStored})
   await checkIllustrations(browser, url)
+  await checkReliability(browser, url)
   assert.deepEqual(errors, [])
 } catch (error) {
   console.error((await at('body').innerText()).slice(0, 440), errors.slice(0,3))

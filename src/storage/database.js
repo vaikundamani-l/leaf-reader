@@ -6,6 +6,7 @@ function openDB() {
       return reject(new Error('IndexedDB is not available in this environment.'));
     }
     const request = indexedDB.open('leaf-reader', 1);
+    let blocked = false;
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains('data')) {
@@ -13,20 +14,38 @@ function openDB() {
       }
     };
     request.onsuccess = () => {
-      resolve(request.result);
+      // A blocked open can still succeed long after its caller has given up.
+      if (blocked) request.result.close();
+      else resolve(request.result);
     };
     request.onerror = () => reject(request.error || new Error('Failed to open database.'));
-    request.onblocked = () => reject(new Error('Database open blocked by another tab.'));
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error('Database open blocked by another tab.'));
+    };
   });
 }
 
 function database() {
-  // Share one in-flight open, and allow another attempt after an open failure.
-  connection ??= openDB().catch(error => {
-    connection = undefined;
+  if (connection) return connection;
+  // Do not replay a failed write. Allow the next operation to open a fresh
+  // connection after storage eviction or another tab's version change.
+  const reset = () => {
+    if (connection === opening) connection = undefined;
+  };
+  const opening = openDB().then(db => {
+    db.onclose = reset;
+    db.onversionchange = () => {
+      db.close();
+      reset();
+    };
+    return db;
+  }, error => {
+    reset();
     throw error;
   });
-  return connection;
+  connection = opening;
+  return opening;
 }
 
 export async function get(key) {

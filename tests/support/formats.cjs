@@ -2,14 +2,16 @@ const Zip = require('../../vendor/jszip.min.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// A two-page, searchable PDF with the standard Helvetica font.
-function samplePdf() {
-  const pages = ['First page', 'Garden path'].map(word => 'BT /F1 20 Tf 20 210 Td (' + word + ') Tj ET');
+// Searchable pages with the standard Helvetica font and ASCII fixture text.
+function samplePdf(labels = ['First page', 'Garden path']) {
+  const font = 3 + labels.length;
+  const kids = labels.map((_, i) => (3 + i) + ' 0 R').join(' ');
+  const pages = labels.map(word => 'BT /F1 20 Tf 20 210 Td (' + word + ') Tj ET');
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>',
-    ...[6, 7].map(n => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 280] ' +
-      '/Resources << /Font << /F1 5 0 R >> >> /Contents ' + n + ' 0 R >>'),
+    '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + kids + '] >>',
+    ...pages.map((_, i) => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 280] ' +
+      '/Resources << /Font << /F1 ' + font + ' 0 R >> >> /Contents ' + (font + i + 1) + ' 0 R >>'),
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     ...pages.map(stream => '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream'),
   ];
@@ -18,8 +20,9 @@ function samplePdf() {
     offsets += String(pdf.length).padStart(10, '0') + ' 00000 n \n';
     pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
   });
-  return pdf + 'xref\n0 8\n0000000000 65535 f \n' + offsets +
-    'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n' + pdf.length + '\n%%EOF\n';
+  const size = objects.length + 1;
+  return pdf + 'xref\n0 ' + size + '\n0000000000 65535 f \n' + offsets +
+    'trailer\n<< /Size ' + size + ' /Root 1 0 R >>\nstartxref\n' + pdf.length + '\n%%EOF\n';
 }
 
 module.exports = async function samples() {
@@ -38,3 +41,5 @@ module.exports = async function samples() {
     'Quiet.m4b': Buffer.from('AAAAHGZ0eXBpc29tAAACAGlzb21pc28ybXA0MQAAAAhmcmVlAAAAgW1kYXTeAgBMYXZjNjEuMTkuMTAxAAIwQA4BGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAADbm1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAZAAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAKZdHJhawAAAFx0a2hkAAAAAwAAAAAAAAAAAAAAAQAAAAAAAAZAAAAAAAAAAAAAAAABAQAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAJGVkdHMAAAAcZWxzdAAAAAAAAAABAAAGQAAABAAAAQAAAAACEW1kaWEAAAAgbWRoZAAAAAAAAAAAAAAAAAAAPoAAAGgAVcQAAAAAAC1oZGxyAAAAAAAAAABzb3VuAAAAAAAAAAAAAAAAU291bmRIYW5kbGVyAAAAAbxtaW5mAAAAEHNtaGQAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAYBzdGJsAAAAfnN0c2QAAAAAAAAAAQAAAG5tcDRhAAAAAAAAAAEAAAAAAAAAAAABABAAAAAAPoAAAAAAADZlc2RzAAAAAAOAgIAlAAEABICAgBdAFQAAAAABDYgAAAJFBYCAgAUUCFblAAaAgIABAgAAABRidHJ0AAAAAAABDYgAAAJFAAAAGHN0dHMAAAAAAAAAAQAAABoAAAQAAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAAaAAAAAQAAAHxzdHN6AAAAAAAAAAAAAAAaAAAAFQAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAUc3RjbwAAAAAAAAABAAAALAAAABpzZ3BkAQAAAHJvbGwAAAACAAAAAf//AAAAHHNiZ3AAAAAAcm9sbAAAAAEAAAAaAAAAAQAAAGF1ZHRhAAAAWW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALGlsc3QAAAAkqXRvbwAAABxkYXRhAAAAAQAAAABMYXZmNjEuNy4xMDM=', 'base64'),
   };
 }
+
+module.exports.samplePdf = samplePdf;

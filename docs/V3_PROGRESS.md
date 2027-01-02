@@ -247,3 +247,10 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - The keyboard and layout test passed in Chromium, Firefox and WebKit. It checks large Tamil text at 24 pixels, one Classic page and two RealBook pages on a 320-pixel viewport. Sampled light and dark views passed automated axe checks. These checks do not replace screen reader or phone testing.
 - The previous branch run exposed a conflict between EPUB.js chapter paths and a blanket ban on base URLs. Restricted base URLs to the same origin and made the upgrade test wait for RealBook layout to finish. Core checks and the offline browser suite against the original 2.1 build passed.
 - Next check resource use on long PDFs, storage reconnection, offline cache boundaries, both complete suites and branch CI.
+
+## 16b · Bounded PDF search and storage recovery
+
+- Search now shows up to 50 matching pages per batch with Stop search, Previous results and Next results. Editing a query or closing the dialog invalidates pending results. Zoom, page changes and close release retired canvas buffers. The PDF canvas budget is four million pixels when the browser reports up to 4 GB of device memory and ten million otherwise.
+- A closed or superseded IndexedDB connection is discarded so the next operation can reopen it without retrying a write. The service worker bypasses no-store and range requests and skips caching no-store responses.
+- A generated 500-page text PDF passed the new offline Chromium test. The test simulated 4 GB of device memory, checked the pixel limit at 400% zoom, switched result groups, canceled a scan, replaced a query, opened the last page and checked released canvases. Two simulated IndexedDB lifecycle events each produced one new connection and preserved the import. This measures render limits and recovery, not total device memory or scanned PDF throughput.
+- The core suite, multi-format browser test and static staging passed. [Mobile and accessibility CI](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53280066750) passed. Next finish both complete suites, large EPUB checks, branch CI and the Phase 17 handoff.
