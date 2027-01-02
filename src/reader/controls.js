@@ -200,6 +200,7 @@ export function bindReaderControls({
   });
 
   function bindPageGestures(surface, active, win) {
+    const interactive = target => target !== surface && isInteractiveSwipeTarget(target);
     const selected = () => win.getSelection()?.toString();
     const options = () => ({ flow: realBook.flow(), swipes: store.prefs.swipes });
     const rtl = () => session.book?.package?.metadata?.direction === 'rtl';
@@ -215,7 +216,7 @@ export function bindReaderControls({
       }
     }
     surface.addEventListener('click', event => {
-      if (!realBook.enabled() || !active() || event.defaultPrevented ||
+      if (surface === $('#book-spine') || !realBook.enabled() || !active() || event.defaultPrevented ||
           isInteractiveSwipeTarget(event.target) || selected()) return;
       tapPage(event.clientX);
     });
@@ -223,7 +224,7 @@ export function bindReaderControls({
     surface.addEventListener('touchstart', e => {
       if (pages.busy()) return;
       cancelGesture();
-      if (!active() || e.touches.length !== 1 || isInteractiveSwipeTarget(e.target) || selected()) return;
+      if (!active() || e.touches.length !== 1 || interactive(e.target) || selected()) return;
       finishTurn();
       const touch = e.touches[0];
       // Screen coordinates are stable when the sheet under the finger moves.
@@ -257,7 +258,7 @@ export function bindReaderControls({
       start = null;
       if (e.touches.length || !active() || selected()) return pages.cancel();
       const touch = Array.from(e.changedTouches).find(t => t.identifier === origin.id);
-      if (!touch || isInteractiveSwipeTarget(e.target)) return pages.cancel();
+      if (!touch || interactive(e.target)) return pages.cancel();
       const dx = touch.screenX - origin.x, dy = touch.screenY - origin.y;
       const direction = swipeDirection(dx, dy, options(), rtl());
       if (direction) {
@@ -277,6 +278,9 @@ export function bindReaderControls({
 
   // A swipe may start on the visible page block outside the EPUB frame.
   bindPageGestures($('#viewer'), realBook.enabled, window);
+  // Handle a finger starting in the gutter like one on a page, including
+  // a direct touchend after a swipe when the browser suppresses a click.
+  bindPageGestures($('#book-spine'), realBook.enabled, window);
 
   function bindContent(contents, openedBook, active) {
     const doc = contents.document;

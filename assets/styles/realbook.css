@@ -16,6 +16,21 @@
   padding: 0;
   overflow: hidden;
 }
+/* Keep the gutter in the app shell. WebKit can block event listeners in
+   sandboxed chapters, including the tap that reveals the reader controls. */
+#book-spine { display: none; }
+.realbook #book-spine {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  inset-block: var(--end);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(24px, 7vw, 44px);
+  padding: 0;
+  background: transparent;
+  touch-action: pinch-zoom;
+}
 .realbook #viewer { touch-action: pinch-zoom; }
 .realbook .reader-mount {
   position: absolute;

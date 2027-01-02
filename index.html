@@ -66,7 +66,8 @@
   </main>
 
   <section id="reader" tabindex="-1" hidden aria-label="Book reader">
-    <div class="reader-top">
+    <button id="book-spine" type="button" aria-label="Reading controls" aria-expanded="false" aria-controls="reader-top reader-bottom"></button>
+    <div id="reader-top" class="reader-top">
       <button id="close-reader" aria-label="Return to library">← Library</button>
       <span id="reader-title"></span>
       <div>
@@ -91,7 +92,7 @@
     </div>
     <div id="viewer" role="region" aria-label="Book reading page"></div>
     <div class="book-binding" aria-hidden="true"><span></span><span></span></div>
-    <div class="reader-bottom">
+    <div id="reader-bottom" class="reader-bottom">
       <button id="leave-quiet" hidden aria-label="Exit quiet mode">Exit quiet</button>
       <button id="previous" aria-label="Previous page">← Previous</button>
       <button id="reader-back" type="button" title="Back to previous reading location" aria-label="Back to previous reading location" hidden>↶</button>

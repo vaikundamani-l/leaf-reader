@@ -7,6 +7,8 @@ export function createRealBook({ session, store, tools }) {
   const reader = $('#reader');
   const viewer = $('#viewer');
   const button = $('#realbook-toggle');
+  const spine = $('#book-spine');
+  spine.onclick = () => showControls(!reader.classList.contains('show-controls'));
   const enabled = () => session.current?.realBook === true;
   const flow = () => enabled() ? 'paginated' : store.prefs.flow;
   const spread = () => enabled() ? 'auto' : store.prefs.spread || 'none';
@@ -17,7 +19,8 @@ export function createRealBook({ session, store, tools }) {
   let reflow;
 
   function showControls(visible) {
-    reader.classList.toggle('show-controls', visible && enabled());
+    const expanded = reader.classList.toggle('show-controls', visible && enabled());
+    spine.setAttribute('aria-expanded', String(expanded));
     tools.expandTools(false);
     if (!visible && reader.contains(document.activeElement) && !viewer.contains(document.activeElement)) {
       reader.focus({ preventScroll: true });
@@ -69,6 +72,7 @@ export function createRealBook({ session, store, tools }) {
     reader.classList.toggle('realbook', active);
     if (!active) reader.classList.remove('ivory');
     reader.classList.remove('show-controls');
+    spine.setAttribute('aria-expanded', 'false');
     button.textContent = active ? 'Classic' : '3D';
     button.title = active ? 'Return to Classic' : 'Open RealBook 3D';
     button.setAttribute('aria-label', button.title);
@@ -79,8 +83,8 @@ export function createRealBook({ session, store, tools }) {
       updateBinding();
       void requestScreen();
       if (showHint) toast(store.prefs.swipes === 'off'
-        ? 'Tap the center for page controls'
-        : 'Swipe to turn · Tap the center for controls');
+        ? 'Tap the spine for page controls'
+        : 'Swipe to turn · Tap the spine for controls');
     } else releaseScreen();
   }
 
@@ -168,6 +172,7 @@ export function createRealBook({ session, store, tools }) {
     reflow = null;
     releaseScreen(close);
     reader.classList.remove('realbook', 'show-controls', 'ivory');
+    spine.setAttribute('aria-expanded', 'false');
   }
 
   return { enabled, flow, spread, minSpreadWidth, updateBinding, displayAt, apply, dispose, toggle, showControls };

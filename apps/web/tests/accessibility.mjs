@@ -14,18 +14,23 @@ const browser = await engine.launch({
 const server = readerServer(() => path.resolve(import.meta.dirname, '../dist'))
 server.listen(0, '127.0.0.1')
 await once(server, 'listening')
-const page = await browser.newPage({viewport:{width:1280, height:800}, reducedMotion:'reduce'})
 const errors = []
-page.on('pageerror', error => errors.push(error.message))
-page.setDefaultTimeout(12000)
+async function openShelf(viewport, hasTouch) {
+  const tab = await browser.newPage({viewport, hasTouch, reducedMotion:'reduce'})
+  tab.on('pageerror', error => errors.push(error.message))
+  tab.setDefaultTimeout(15000)
+  await tab.goto('http://127.0.0.1:' + server.address().port + '/leaf-reader/')
+  await tab.getByRole('button', {name:'Import books'}).waitFor()
+  return tab
+}
+let page
 const at = selector => page.locator(selector)
 const button = name => page.getByRole('button', {name, exact:true})
 const key = name => page.keyboard.press(name)
 const focused = selector => page.waitForFunction(css => document.activeElement.matches(css), selector)
 const closed = () => page.waitForFunction(() => !document.querySelector('#dialog').open && !history.state.leafReader.dialog)
 try {
-  await page.goto('http://127.0.0.1:' + server.address().port + '/leaf-reader/')
-  await button('Import books').waitFor()
+  page = await openShelf({width:1280, height:800}, false)
   await key('Tab')
   await focused('.skip-link')
   await key('Enter')
@@ -97,21 +102,25 @@ try {
   }
   await at('#close-reader').press('Enter')
   await focused(opener)
-  await at('#theme-toggle').click()
+  // A touch device may enter fullscreen automatically and reserve Escape.
+  // Exercise it separately from desktop keyboard navigation.
+  await page.close()
+  page = await openShelf({width:320, height:640}, true)
+  await at('#theme-toggle').tap()
   await at('body.dark').waitFor()
   await at('#files').setInputFiles({
     name:'Tamil.txt', mimeType:'text/plain',
     buffer:Buffer.from('தமிழ் கதைகள். அன்பும் கருணையும் கதையின் கருப்பொருளாகும்.\n\n'.repeat(65)),
   })
-  await button('Open Tamil').click()
+  await button('Open Tamil').tap()
   await at('#viewer iframe[title]').first().waitFor()
-  await at('#appearance').click()
-  await button('Large print').click()
-  await at('#dismiss').click()
+  await at('#appearance').tap()
+  await button('Large print').tap()
+  await at('#dismiss').tap()
   await closed()
   for (const columns of [1, 2]) {
     if (columns === 2) {
-      await at('#realbook-toggle').click()
+      await at('#realbook-toggle').tap()
       await at('#reader.realbook').waitFor()
       await at('#realbook-toggle[aria-busy]').waitFor({state:'detached'})
     }
@@ -125,10 +134,21 @@ try {
       return style.fontSize === '24px' && Math.abs(width - document.querySelector('.reader-mount').clientWidth) <= 2
     }, columns)
   }
+  // Touch the middle of the spread. The app must handle this even when
+  // the browser suppresses events inside a sandboxed chapter.
+  const location = await page.evaluate(() => history.state.leafReader.cfi)
+  // Fullscreen browsers can use a different size than the initial viewport.
+  await button('Reading controls').tap()
+  await at('#book-spine[aria-expanded=true]').waitFor()
+  await button('Return to Classic').waitFor()
+  assert.equal(await page.evaluate(() => history.state.leafReader.cfi), location)
+  await button('Return to Classic').tap()
+  await at('#reader:not(.realbook)').waitFor()
+  await at('#book-spine').waitFor({state:'hidden'})
   assert.deepEqual(errors, [])
   console.log('PASS', name, browser.version(), 'keyboard, navigation, import, EPUB frame, Classic and RealBook tools, mobile controls and Tamil large print')
 } catch (error) {
-  console.error(name, await page.evaluate(() => document.activeElement.outerHTML.slice(0,120)), errors.slice(0,3))
+  console.error(name, await page?.evaluate(() => document.activeElement.outerHTML.slice(0,120)).catch(() => ''), errors.slice(0,3))
   throw error
 } finally {
   await browser.close()

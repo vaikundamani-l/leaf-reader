@@ -209,7 +209,7 @@ export function createAppearance({ router, session, store, realBook }) {
         $('#dialog').close();
         realBook.toggle();
       }, 'realbook-choice');
-      d.append(view, el('small', 'RealBook opens two facing pages. Tap the center for controls.', 'muted'));
+      d.append(view, el('small', 'RealBook opens two facing pages. Tap the spine for controls.', 'muted'));
     }
     d.append(sw);
     if (realBook.enabled()) {
