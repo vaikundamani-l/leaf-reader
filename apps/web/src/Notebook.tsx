@@ -18,7 +18,16 @@ export function Notebook({ runtime }: { runtime: Runtime }) {
   const [query, setQuery] = useState('')
   const [source, setSource] = useState('')
   const [kind, setKind] = useState('')
-  const [editing, setEditing] = useState<Entry>()
+  // Keep drafts while filtering, but never include them in persisted data or exports.
+  const [drafts, setDrafts] = useState(new Map<Entry, string>())
+  function draft(item: Entry, value?: string) {
+    setDrafts(current => {
+      const next = new Map(current)
+      if (value === undefined) next.delete(item)
+      else next.set(item, value)
+      return next
+    })
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [limit, setLimit] = useState(30)
@@ -55,7 +64,7 @@ export function Notebook({ runtime }: { runtime: Runtime }) {
     else items.splice(index, 1)
     try {
       await store.save()
-      if (editing === item && !patch?.color) setEditing(undefined)
+      if (!patch?.color) draft(item)
       if (source && !items.some(row => row.bookId === source)) setSource('')
     } catch {
       if (patch) {
@@ -106,17 +115,18 @@ export function Notebook({ runtime }: { runtime: Runtime }) {
         <small>{item.type || 'Passage'}</small>
         <h2>{title(item)}</h2>
         <p>{item.text}</p>
-        {editing === item ? <form onSubmit={e => {
+        {drafts.has(item) ? <form onSubmit={e => {
           e.preventDefault()
-          void save(item, { note: String(new FormData(e.currentTarget).get('note') ?? '').trim() })
+          void save(item, { note: (drafts.get(item) ?? '').trim() })
         }}>
-          <textarea autoFocus name="note" aria-label="Note" defaultValue={item.note} rows={4} />
+          <textarea autoFocus name="note" aria-label="Note" rows={4} disabled={busy}
+            value={drafts.get(item)} onChange={event => draft(item, event.target.value)} />
           <div><button disabled={busy} className="primary">Save note</button>
-            <button disabled={busy} type="button" onClick={() => setEditing(undefined)}>Cancel</button></div>
+            <button disabled={busy} type="button" onClick={() => draft(item)}>Cancel</button></div>
         </form> : item.note && <p className="reflection">{item.note}</p>}
         <div className="journal-links">
           <button disabled={busy} onClick={() => router.enterReader(books.get(item.bookId)!, item.cfi)}>Go to passage</button>
-          {!editing && <button disabled={busy} onClick={() => setEditing(item)}>Edit note</button>}
+          {!drafts.has(item) && <button disabled={busy} onClick={() => draft(item, item.note ?? '')}>Edit note</button>}
           <button disabled={busy} onClick={() => save(item)}>Delete</button>
         </div>
         {item.type !== 'bookmark' && <details>

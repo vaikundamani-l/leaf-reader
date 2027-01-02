@@ -10,7 +10,7 @@ async function output(page, label) {
 }
 
 export async function checkNotebook({ page, before, button, at, opened, leave, changeSize }) {
-  // Add a highlight alongside the genuine 2.1 bookmark and the PDF bookmark.
+  // Add a highlight alongside the genuine 2.1 bookmark and the Notes bookmark.
   await page.evaluate(async id => {
     const { get, put } = await import('./src/storage/database.js')
     const data = await get('meta')
@@ -34,6 +34,10 @@ export async function checkNotebook({ page, before, button, at, opened, leave, c
   const card = at('.journal article').filter({hasText:'Tamil Sample'}).filter({hasText:'Bookmark at'})
   await card.getByText('Edit note').click()
   await page.getByLabel('Note', {exact:true}).fill('தமிழ்\nPrivate reflection')
+  await page.getByLabel('Search saved passages').fill('no matching passage')
+  assert.equal(await card.count(), 0)
+  await page.getByLabel('Search saved passages').clear()
+  assert.equal(await page.getByLabel('Note', {exact:true}).inputValue(), 'தமிழ்\nPrivate reflection')
   await button('Save note').click()
   await card.locator('.reflection').waitFor()
   await at('.journal[aria-busy=false]').waitFor()
@@ -45,7 +49,7 @@ export async function checkNotebook({ page, before, button, at, opened, leave, c
   assert.deepEqual(rows.map(row => row.bookId), [before.id])
   assert.equal(rows[0].note, 'தமிழ்\nPrivate reflection')
   const md = await output(page, 'Markdown (.md)')
-  assert.ok(md.includes('> தமிழ்\n> Private reflection') && !md.includes('Document'))
+  assert.ok(md.includes('> தமிழ்\n> Private reflection') && !md.includes('## Notes'))
   await button('Clear filters').click()
   await page.getByLabel('Type', {exact:true}).selectOption('highlight')
   await at('.journal summary').click()
@@ -71,7 +75,7 @@ export async function checkPrivateExports(page, id) {
   const rows = JSON.parse(await output(page, 'JSON (.json)'))
   assert.ok(rows.length && rows.every(row => row.bookId !== id))
   const md = await output(page, 'Markdown (.md)')
-  assert.ok(md.includes('Document'))
+  assert.ok(md.includes('## Notes'))
   for (const text of [JSON.stringify(rows), md]) assert.doesNotMatch(text, /Private reflection|Tamil Sample/)
   console.log('PASS private title and note excluded from both ordinary exports')
 }

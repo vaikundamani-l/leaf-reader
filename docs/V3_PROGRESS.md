@@ -80,3 +80,14 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 
 - Migrated Notebook to React with ordinary-book ownership checks, filtered exports, passage jumps, multiline edits, highlight colors and deletion with rollback. Vocabulary remains on the classic controller. TypeScript passed.
 - Next verify migration and private isolation offline, including downloaded export contents.
+
+## 09b · Offline upgrade and privacy checks
+
+- The full root suite passed. The React production build, TypeScript and offline browser suite passed with the separately staged 2.1 release. Verified the exact bookmark location at the original viewport, then tested note editing at 320 px, Tamil search, drafts across filtering, persisted colors and deletion.
+- Checked downloaded Markdown and JSON before and after moving the Tamil book to Private Library. Both formats retained an ordinary Notes bookmark and excluded the private title and reflection. PDF page marks are reader-specific and cannot serve as a second Notebook entry.
+- No storage migration or deployment. Mobile checks used Chromium emulation. Unsaved edits are local to the mounted Notebook.
+
+## Resume here · 10
+
+1. Migrate Vocabulary to React on v3-react. Read src/study/notebook.js, src/study/markdown.js and apps/web/src/SavedMatches.tsx first. Preserve source filters, practice cards, review scheduling, deletion and filtered exports. Check older title-only entries and private transfers.
+2. Repeat both suites and record the results. Continue with Insights and Settings separately. Keep main and production unchanged.

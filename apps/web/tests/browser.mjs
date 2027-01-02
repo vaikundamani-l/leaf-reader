@@ -160,6 +160,10 @@ try {
       await button('Play').click()
       await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0)
     } else await opened(selector)
+    if (title === 'Notes') {
+      await at('#bookmark').click()
+      await at('#bookmark.marked').waitFor()
+    }
     if (title === 'Markdown') {
       await page.waitForFunction(() => !!document.querySelector('#viewer iframe')?.contentDocument?.querySelector('table td'))
     }
