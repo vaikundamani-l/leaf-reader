@@ -70,8 +70,13 @@ Work on `v3-react` from production `e82f8f1`. Keep 2.1 on main. Before continuin
 - Inspected cards and the editor in light and dark Chromium layouts. The editor fit a 320 × 580 viewport. These are browser viewport checks. Physical phones and screen readers still need testing.
 - The full root `npm test` suite passed, including large Tamil books, private transfers and page turns. The React type check, production build and exact 2.1 offline upgrade passed. [GitHub checks for the collection migration](https://github.com/vaikundamani-l/leaf-reader/actions/runs/53173101584) passed. The branch remains an alpha. No production release or database change.
 
-## Resume here · 09
+## Plan after 08
 
 1. Migrate Notebook into React on `v3-react`. Read [the shared Notebook controller](../src/study/notebook.js) and the [React saved search](../apps/web/src/SavedMatches.tsx) first. Keep Vocabulary on its existing controller for this step.
 2. Preserve search and filters, passage navigation, bookmark and note edits, highlight colors, deletion and filtered Markdown and JSON exports. Exercise a real saved passage across a 2.1 upgrade, reload and a private transfer. Verify that ordinary exports exclude private material. Run both test suites and record the checkpoint here.
 3. Follow with separate Vocabulary, Insights and Settings migrations. Benchmark reading engines with Tamil EPUBs, check accessibility and physical devices, and rehearse offline updates, backup restoration and rollback before considering a release.
+
+## 09a · React Notebook
+
+- Migrated Notebook to React with ordinary-book ownership checks, filtered exports, passage jumps, multiline edits, highlight colors and deletion with rollback. Vocabulary remains on the classic controller. TypeScript passed.
+- Next verify migration and private isolation offline, including downloaded export contents.

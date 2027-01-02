@@ -1,3 +1,4 @@
+import { Notebook } from './Notebook'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   BarChart3, BookCheck, BookMarked, BookOpen, ChevronRight, Flame,
@@ -105,7 +106,7 @@ export function App({ runtime }: {runtime?: Runtime}) {
       {runtime ? <CollectionProvider runtime={runtime}>
         {onShelf
           ? <Shelf runtime={runtime} key={[view, runtime.library.revision, runtime.library.selection.filter].join('/')} />
-          : view === 'collections' ? <Collections runtime={runtime} /> : <Panel runtime={runtime} />}
+          : view === 'collections' ? <Collections runtime={runtime} /> : view === 'annotations' ? <Notebook runtime={runtime} /> : <Panel runtime={runtime} />}
       </CollectionProvider>
         : <p role="status" className="startup">Opening your library…</p>}
     </div>

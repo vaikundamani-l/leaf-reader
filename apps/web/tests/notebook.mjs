@@ -10,6 +10,7 @@ async function output(page, label) {
 }
 
 export async function checkNotebook({ page, before, button, at, opened, leave, changeSize }) {
+  // Add a highlight alongside the genuine 2.1 bookmark and the PDF bookmark.
   await page.evaluate(async id => {
     const { get, put } = await import('./src/storage/database.js')
     const data = await get('meta')
@@ -21,13 +22,15 @@ export async function checkNotebook({ page, before, button, at, opened, leave, c
   await button('Open navigation').click()
   await button('Notebook').click()
   await at('.journal article').first().waitFor()
-  await changeSize(320)
+  // Match the original pagination before comparing the exact saved location.
+  await page.setViewportSize({width:1366, height:900})
   await page.getByLabel('Source book', {exact:true}).selectOption(before.id)
   await page.getByLabel('Type', {exact:true}).selectOption('bookmark')
   await button('Go to passage').click()
   await opened('#viewer iframe')
   await page.waitForFunction(cfi => history.state.leafReader.cfi === cfi, before.bookmark)
   await leave()
+  await changeSize(320)
   const card = at('.journal article').filter({hasText:'Tamil Sample'}).filter({hasText:'Bookmark at'})
   await card.getByText('Edit note').click()
   await page.getByLabel('Note', {exact:true}).fill('தமிழ்\nPrivate reflection')

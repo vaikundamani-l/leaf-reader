@@ -1,3 +1,4 @@
+import { checkNotebook, checkPrivateExports } from './notebook.mjs'
 import { checkCollections } from './collections.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -199,6 +200,7 @@ try {
   console.log('PASS saved HTML in Web Reader, offline linked stories and Back')
 
   await checkCollections({ page, button, at, changeSize, readStored })
+  await checkNotebook({ page, before, button, at, opened, leave, changeSize })
   await button('List view').click()
   await at('.tiles.rows').waitFor()
   await button('Filters').click()
@@ -246,8 +248,9 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !history.state.leafReader.dialog)
   await button('Notebook').click()
-  await at('#content h1').waitFor()
-  assert.ok(!(await at('#content').innerText()).includes('Tamil Sample'))
+  await at('.journal h1').waitFor()
+  assert.ok(!(await at('.journal').innerText()).includes('Tamil Sample'))
+  await checkPrivateExports(page, before.id)
   await button('Settings').click()
   await button('Export full backup').waitFor()
   console.log('PASS filters, view changes, favorites, encrypted move, offline unlock, lock, notebook and backup UI')

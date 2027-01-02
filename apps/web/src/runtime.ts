@@ -28,7 +28,7 @@ export interface Runtime {
   app: { view: View }
   store: {
     books: Book[]
-    annotations: Array<{ id: string; bookId: string; cfi: string; text: string; note?: string; type?: string }>
+    annotations: Array<{ id: string; bookId: string; cfi: string; text: string; note?: string; type?: string; color?: string; created?: number }>
     vocabulary: Array<{ id: string; bookId?: string; book?: string; word: string; definition: string }>
     sessions: Array<{ day: string; seconds: number; bookId: string }>
     prefs: { list: boolean; sort: Sort; goal: number }
